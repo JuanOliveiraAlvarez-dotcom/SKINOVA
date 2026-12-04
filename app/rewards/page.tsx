@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarCheck, CheckCircle2, Gift, LifeBuoy, Target, TrendingUp, Zap } from "lucide-react";
-import { useDemo, skinById } from "@/components/demo-store";
+import { Award, CalendarCheck, CheckCircle2, Gift, LifeBuoy, Target, TrendingUp, Zap } from "lucide-react";
+import { achievementProgress, useDemo, skinById } from "@/components/demo-store";
+import { achievements } from "@/lib/achievements";
+import { formatCoins } from "@/lib/economy";
 import { ItemThumb } from "@/components/skin-art";
 import { useNow, useRotation } from "@/components/use-now";
 import { events } from "@/lib/data/events";
@@ -24,7 +26,7 @@ function Card({ icon, title, note, children }: { icon: React.ReactNode; title: s
 const btn = "rounded-lg bg-[#a3f65c] px-4 py-2 text-sm font-bold text-[#101510] transition hover:bg-[#bdff86] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/40";
 
 export default function RewardsPage() {
-  const { state, hydrated, level, checkIn, claimMission, claimRefill, claimSet } = useDemo();
+  const { state, hydrated, level, checkIn, claimMission, claimRefill, claimSet, claimAchievement } = useDemo();
   const now = useNow(30_000);
   const rotation = useRotation();
   const renew = now ? `Renews in ${formatCountdown(nextMidnight(new Date(now)).getTime() - now)} (00:00 your local time)` : "Renews daily at 00:00 local time";
@@ -94,6 +96,25 @@ export default function RewardsPage() {
           </div>
         </Card>
       </div>
+
+      <Card icon={<Award size={19} className="text-[#a3f65c]" />} title="Achievements" note={`One-time goals with demo Nova Coin rewards · ${state.achievements.length}/${achievements.length} claimed.`}>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {achievements.map((a) => {
+            const progress = Math.min(a.metric(achievementProgress(state)), a.goal);
+            const claimed = state.achievements.includes(a.id);
+            const done = progress >= a.goal;
+            return (
+              <div key={a.id} className={`rounded-lg border p-3 ${claimed ? "border-[#a3f65c]/25 bg-[#a3f65c]/[.04]" : "border-white/[.08] bg-black/20"}`}>
+                <div className="flex items-start justify-between gap-2"><div><div className="font-semibold">{a.title}</div><div className="text-sm text-white/50">{a.description}</div></div><span className="shrink-0 text-sm font-bold">{formatCoins(a.reward)}</span></div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-[#a3f65c]" style={{ width: `${(progress / a.goal) * 100}%` }} /></div>
+                <div className="mt-2 flex items-center justify-between text-sm"><span className="tabular-nums text-white/50">{a.goal >= 1000 ? `${formatCoins(progress)} / ${formatCoins(a.goal)}` : `${progress}/${a.goal}`}</span>
+                  <button type="button" className={btn} disabled={!done || claimed} onClick={() => claimAchievement(a.id)}>{claimed ? "Claimed" : "Claim"}</button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
 
       <Card icon={<Gift size={19} className="text-[#a3f65c]" />} title="Collection goals" note="One-time rewards for completing a set (gold knives and gloves are not required).">
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

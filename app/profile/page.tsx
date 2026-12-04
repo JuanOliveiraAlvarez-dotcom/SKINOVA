@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { History, RotateCcw, User } from "lucide-react";
+import { Gift, History, RotateCcw, Trophy, User } from "lucide-react";
 import { caseById, skinById, useDemo } from "@/components/demo-store";
+import { CoinsWithUsd } from "@/components/price";
+import { formatCoins } from "@/lib/economy";
 import { ItemThumb, rarityHex } from "@/components/skin-art";
 import { tierOf, tierRank, tiers } from "@/lib/odds";
 
 export default function ProfilePage() {
-  const { state, hydrated, level, rename, reset } = useDemo();
+  const { state, hydrated, level, value, rename, reset } = useDemo();
   const [name, setName] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   if (!hydrated) return <p className="text-white/50">Loading your demo profile…</p>;
@@ -17,10 +19,15 @@ export default function ProfilePage() {
   const bestSkin = best && skinById.get(best.skinId);
   const stats = [
     ["Cases opened", state.stats.opened.toLocaleString("en-US")],
-    ["Coins spent", `◆ ${state.stats.spent.toLocaleString("en-US")}`],
-    ["Coins earned free", `◆ ${state.stats.earned.toLocaleString("en-US")}`],
-    ["Items recycled", state.stats.recycled.toLocaleString("en-US")],
+    ["Coins spent", formatCoins(state.stats.spent)],
+    ["Coins earned", formatCoins(state.stats.earned)],
+    ["Items sold", state.stats.sold.toLocaleString("en-US")],
+    ["Upgrades won", `${state.stats.upgradesWon}/${state.stats.upgrades}`],
+    ["Trade-up contracts", state.stats.contracts.toLocaleString("en-US")],
+    ["Battles won", `${state.stats.battlesWon}/${state.stats.battles}`],
     ["Items in collection", state.inventory.length.toLocaleString("en-US")],
+    ["Best collection value", formatCoins(Math.max(state.stats.peakValue, value))],
+    ["Achievements", state.achievements.length.toLocaleString("en-US")],
     ["Check-in streak", `${state.streak.count} day${state.streak.count === 1 ? "" : "s"}`]
   ];
 
@@ -48,10 +55,16 @@ export default function ProfilePage() {
           <div className="text-sm text-white/50">Demo balance</div>
           <div className="text-3xl font-black tabular-nums">◆ {state.coins.toLocaleString("en-US")}</div>
           <div className="text-xs text-white/40">Nova Coins · no monetary value</div>
+          <div className="mt-2 border-t border-white/10 pt-2 text-sm text-white/50">Collection <CoinsWithUsd coins={value} className="font-semibold text-white" /></div>
         </div>
       </section>
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="flex flex-wrap gap-2 lg:hidden">
+        <Link href="/rewards" className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-sm font-semibold"><Gift size={15} className="text-[#a3f65c]" />Rewards & achievements</Link>
+        <Link href="/ranking" className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-sm font-semibold"><Trophy size={15} className="text-[#a3f65c]" />Ranking</Link>
+      </div>
+
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {stats.map(([label, value]) => <div key={label} className="rounded-xl border border-white/10 bg-[#121713] p-3"><div className="text-sm text-white/50">{label}</div><div className="mt-1 text-xl font-bold">{value}</div></div>)}
       </section>
 

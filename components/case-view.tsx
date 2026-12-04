@@ -3,19 +3,23 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, Info, Layers, Recycle, X, Zap } from "lucide-react";
+import { ArrowLeft, Coins, Info, Layers, X, Zap } from "lucide-react";
 import { useDemo } from "@/components/demo-store";
+import { PriceNote, Usd, priceTitle } from "@/components/price";
 import { CARD_WIDTH, Roulette, STRIP_LENGTH, WINNER_INDEX } from "@/components/roulette";
 import { CaseArt, ItemThumb, SkinArt, rarityHex } from "@/components/skin-art";
 import { useRotation } from "@/components/use-now";
 import { cases } from "@/lib/data/catalog";
 import { weaponCategory } from "@/lib/data/categories";
 import { events, eventKindLabel } from "@/lib/data/events";
-import { cachedPools, formatChance, itemChance, rollDrop, tierOf } from "@/lib/odds";
-import { EVENT_XP_MULTIPLIER, recycleCredit } from "@/lib/progression";
+import { cachedPools, formatChance, itemChance, rollDrop } from "@/lib/odds";
+
+const byValue = (a: Skin, b: Skin) => itemValue(b.id) - itemValue(a.id);
+import { CASE_MARGIN, caseExpectedValue, caseValueRange, coinsToUsd, formatCoins, formatUsd, itemValue } from "@/lib/economy";
+import { EVENT_XP_MULTIPLIER } from "@/lib/progression";
 import type { Skin } from "@/types/catalog";
 
-type Phase = { kind: "idle" } | { kind: "spinning"; strip: Skin[]; offset: number; result: Skin } | { kind: "result"; result: Skin; resolved: null | "kept" | "recycled" };
+type Phase = { kind: "idle" } | { kind: "spinning"; strip: Skin[]; offset: number; result: Skin } | { kind: "result"; result: Skin; resolved: null | "kept" | "sold" };
 
 export function CaseView({ id }: { id: string }) {
   const item = cases.find((c) => c.id === id)!;
@@ -30,6 +34,8 @@ export function CaseView({ id }: { id: string }) {
   const pendingRef = useRef(false);
   const live = !!item.eventId && rotation.live.includes(item.eventId);
   const affordable = state.coins >= item.coinCost;
+  const range = caseValueRange(item);
+  const ev = caseExpectedValue(item);
 
   // Leaving the page mid-drop keeps the item, so nothing is lost.
   const resolveRef = useRef(resolveDrop);
@@ -46,7 +52,7 @@ export function CaseView({ id }: { id: string }) {
     window.setTimeout(() => document.getElementById("opening-stage")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
   }, [item, openCase, pools]);
 
-  const resolve = (outcome: "kept" | "recycled") => {
+  const resolve = (outcome: "kept" | "sold") => {
     if (phase.kind !== "result" || phase.resolved) return;
     resolveDrop(outcome);
     pendingRef.current = false;
@@ -81,7 +87,12 @@ export function CaseView({ id }: { id: string }) {
               </div>
             ))}
           </div>
-          <p className="mt-2 flex items-start gap-1.5 text-xs text-white/45"><Info size={13} className="mt-0.5 shrink-0" />Rarity odds are identical in every SKINOVA case; the price does not improve them.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
+            <div className="rounded-lg bg-white/[.04] px-3 py-2"><div className="text-xs text-white/45">Items worth</div><div className="font-semibold tabular-nums" title={priceTitle}>{formatUsd(coinsToUsd(range.min))} – {formatUsd(coinsToUsd(range.max))}</div></div>
+            <div className="rounded-lg bg-white/[.04] px-3 py-2"><div className="text-xs text-white/45">Average drop value</div><div className="font-semibold tabular-nums">{formatCoins(ev)}</div></div>
+            <div className="col-span-2 rounded-lg bg-white/[.04] px-3 py-2 sm:col-span-1"><div className="text-xs text-white/45">Case price</div><div className="font-semibold tabular-nums">average × {CASE_MARGIN} → {formatCoins(item.coinCost)}</div></div>
+          </div>
+          <p className="mt-2 flex items-start gap-1.5 text-xs text-white/45"><Info size={13} className="mt-0.5 shrink-0" />Rarity odds are identical in every SKINOVA case; the price only reflects the value of the items inside and does not improve the odds. On average a case returns less than it costs.</p>
           <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
             <button type="button" onClick={start} disabled={!hydrated || busy || !affordable} className="rounded-xl bg-[#a3f65c] px-6 py-3.5 text-base font-black text-[#101510] shadow-[0_0_30px_rgba(163,246,92,.25)] transition hover:bg-[#bdff86] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none">
               {busy ? "Opening…" : `Open for ◆ ${item.coinCost.toLocaleString("en-US")}`}
@@ -104,7 +115,8 @@ export function CaseView({ id }: { id: string }) {
       </div>
 
       <section aria-labelledby="contents-title">
-        <h2 id="contents-title" className="mb-3 text-lg font-bold">Case contents</h2>
+        <h2 id="contents-title" className="text-lg font-bold">Case contents</h2>
+        <PriceNote className="mb-3" />
         <div className="space-y-5">
           {[...pools].reverse().map((p) => (
             <div key={p.tier}>
@@ -115,10 +127,10 @@ export function CaseView({ id }: { id: string }) {
               {p.fromCatalogue ? (
                 <details className="rounded-lg border border-white/[.07] bg-[#121713] p-3 text-sm text-white/55">
                   <summary className="cursor-pointer">This case has no own {p.label} items — show the {p.items.length} possible catalogue items</summary>
-                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{p.items.map((s) => <ContentItem key={s.id} skin={s} chance={itemChance(p)} />)}</div>
+                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{[...p.items].sort(byValue).map((s) => <ContentItem key={s.id} skin={s} chance={itemChance(p)} />)}</div>
                 </details>
               ) : (
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{p.items.map((s) => <ContentItem key={s.id} skin={s} chance={itemChance(p)} />)}</div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{[...p.items].sort(byValue).map((s) => <ContentItem key={s.id} skin={s} chance={itemChance(p)} />)}</div>
               )}
             </div>
           ))}
@@ -134,7 +146,7 @@ export function CaseView({ id }: { id: string }) {
             canOpenAgain={state.coins >= item.coinCost}
             cost={item.coinCost}
             onKeep={() => resolve("kept")}
-            onRecycle={() => resolve("recycled")}
+            onSell={() => resolve("sold")}
             onClose={closeResult}
             onAgain={() => { setPhase({ kind: "idle" }); window.setTimeout(start, 0); }}
           />
@@ -150,18 +162,18 @@ function ContentItem({ skin, chance }: { skin: Skin; chance: number }) {
       <SkinArt skin={skin} />
       <div className="px-1 pt-2 text-xs text-white/50">{skin.weapon} · {weaponCategory(skin.weapon)}</div>
       <div className="truncate px-1 text-sm font-semibold">{skin.name}</div>
-      <div className="px-1 pb-1 text-xs tabular-nums text-white/45">{formatChance(chance)}</div>
+      <div className="flex items-baseline justify-between px-1 pb-1 text-xs tabular-nums"><Usd skinId={skin.id} className="font-semibold text-white/85" /><span className="text-white/45">{formatChance(chance)}</span></div>
     </div>
   );
 }
 
-function ResultDialog({ skin, caseName, resolved, canOpenAgain, cost, onKeep, onRecycle, onClose, onAgain }: {
-  skin: Skin; caseName: string; resolved: null | "kept" | "recycled"; canOpenAgain: boolean; cost: number;
-  onKeep: () => void; onRecycle: () => void; onClose: () => void; onAgain: () => void;
+function ResultDialog({ skin, caseName, resolved, canOpenAgain, cost, onKeep, onSell, onClose, onAgain }: {
+  skin: Skin; caseName: string; resolved: null | "kept" | "sold"; canOpenAgain: boolean; cost: number;
+  onKeep: () => void; onSell: () => void; onClose: () => void; onAgain: () => void;
 }) {
-  const tier = tierOf(skin) ?? "Mil-Spec";
   const color = skin.goldTier ? "#f6d477" : rarityHex(skin.rarity);
-  const credit = recycleCredit[tier];
+  const value = itemValue(skin.id);
+  const diff = value - cost;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -176,17 +188,21 @@ function ResultDialog({ skin, caseName, resolved, canOpenAgain, cost, onKeep, on
         <div className={`mt-3 ${skin.goldTier ? "gold-drop-reveal" : ""}`}><SkinArt skin={skin} large /></div>
         <h2 id="result-title" className="display mt-3 text-3xl font-black leading-tight" style={skin.goldTier ? { color: "#ffe7a3" } : undefined}>{skin.name}</h2>
         <p className="text-sm text-white/60">{skin.weapon} · {weaponCategory(skin.weapon)} · <span style={{ color }}>{skin.goldTier ? "Gold (knife/gloves)" : skin.rarity}</span></p>
-        <p className="mt-1 text-xs text-white/40">From {caseName}. Fictional demo item with no monetary value.</p>
+        <div className="mt-3 flex items-center justify-center gap-3">
+          <span className="text-2xl font-black"><Usd skinId={skin.id} /></span>
+          <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${diff >= 0 ? "bg-[#a3f65c]/15 text-[#c9ff9c]" : "bg-white/[.06] text-white/55"}`}>{diff >= 0 ? "+" : "−"}{formatCoins(Math.abs(diff)).replace("◆ ", "◆")} vs case price</span>
+        </div>
+        <p className="mt-1 text-xs text-white/40">From {caseName}. Approximate market reference, informational only — a fictional demo item.</p>
 
         {resolved === null ? (
           <div className="mt-5 grid gap-2">
             <button type="button" onClick={onKeep} className="flex items-center justify-center gap-2 rounded-xl bg-[#a3f65c] px-4 py-3 text-base font-bold text-[#101510] hover:bg-[#bdff86]"><Layers size={18} /> Add to collection</button>
-            <button type="button" onClick={onRecycle} className="flex items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/80 hover:border-white/35"><Recycle size={16} /> Recycle for ◆ {credit} demo coins</button>
-            <p className="text-xs text-white/40">Recycle credit is a fixed demo amount per rarity, not an item value. Closing this window keeps the item.</p>
+            <button type="button" onClick={onSell} className="flex items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/85 hover:border-white/35"><Coins size={16} /> Sell for {formatCoins(value)}</button>
+            <p className="text-xs text-white/40">Selling pays demo Nova Coins to open more cases. Closing this window keeps the item.</p>
           </div>
         ) : (
           <div className="mt-5 grid gap-2">
-            <p className="rounded-lg bg-white/[.04] px-3 py-2 text-sm text-white/70">{resolved === "kept" ? "Added to your collection." : `Recycled for ◆ ${credit} demo Nova Coins.`}</p>
+            <p className="rounded-lg bg-white/[.04] px-3 py-2 text-sm text-white/70">{resolved === "kept" ? "Added to your collection." : `Sold for ${formatCoins(value)} demo Nova Coins.`}</p>
             <div className="grid grid-cols-2 gap-2">
               <Link href="/collection" className="rounded-xl border border-white/15 px-3 py-3 text-sm font-semibold hover:border-white/35">View collection</Link>
               <button type="button" onClick={onClose} className="rounded-xl border border-white/15 px-3 py-3 text-sm font-semibold hover:border-white/35">Back to case</button>

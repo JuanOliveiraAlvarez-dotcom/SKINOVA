@@ -2,17 +2,20 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Activity, Bot, Trophy } from "lucide-react";
+import { Activity, Bot, Gem, Trophy } from "lucide-react";
 import { caseById, skinById, useDemo } from "@/components/demo-store";
+import { Usd } from "@/components/price";
 import { ItemThumb, rarityHex } from "@/components/skin-art";
 import { useNow } from "@/components/use-now";
-import { botHighlights, recentBotActivity, type ActivityEntry } from "@/lib/demo-activity";
-import { tierOf, tierRank } from "@/lib/odds";
+import { botHighlights, botInventories, recentBotActivity, type ActivityEntry } from "@/lib/demo-activity";
+import { coinsToUsd, formatCoins, formatUsd, itemValue } from "@/lib/economy";
+import { tierOf } from "@/lib/odds";
+import type { Skin } from "@/types/catalog";
 
 const periods = [
   { id: "today", label: "Today" },
   { id: "week", label: "This week" },
-  { id: "all", label: "All time (30 days)" }
+  { id: "all", label: "30 days" }
 ] as const;
 
 function ago(ms: number) {
@@ -23,15 +26,18 @@ function ago(ms: number) {
   return h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago`;
 }
 
-function PlayerTag({ e }: { e: ActivityEntry }) {
-  return e.bot
-    ? <span className="inline-flex items-center gap-1 text-amber-200/75"><Bot size={13} />{e.player} <span className="rounded bg-amber-300/10 px-1 text-[11px]">demo bot</span></span>
-    : <span className="text-[#c9ff9c]">{e.player} <span className="rounded bg-[#a3f65c]/10 px-1 text-[11px]">you · demo</span></span>;
+function PlayerTag({ player, bot }: { player: string; bot: boolean }) {
+  return bot
+    ? <span className="inline-flex items-center gap-1 text-amber-200/75"><Bot size={13} />{player} <span className="rounded bg-amber-300/10 px-1 text-[11px]">demo bot</span></span>
+    : <span className="text-[#c9ff9c]">{player} <span className="rounded bg-[#a3f65c]/10 px-1 text-[11px]">you · demo</span></span>;
 }
 
+type Board = "drops" | "value";
+
 export default function RankingPage() {
-  const { state, hydrated } = useDemo();
+  const { state, hydrated, value } = useDemo();
   const now = useNow(30_000);
+  const [board, setBoard] = useState<Board>("drops");
   const [period, setPeriod] = useState<(typeof periods)[number]["id"]>("today");
 
   const mine = useMemo<ActivityEntry[]>(() => (hydrated ? state.drops : []).flatMap((d) => {
@@ -43,12 +49,19 @@ export default function RankingPage() {
 
   const ranking = useMemo(() => {
     if (now === null) return [];
-    const start = period === "today" ? new Date(new Date(now).setHours(0, 0, 0, 0)).getTime() : period === "week" ? now - 7 * 86400000 : 0;
+    const start = period === "today" ? new Date(new Date(now).setHours(0, 0, 0, 0)).getTime() : period === "week" ? now - 7 * 86400000 : now - 30 * 86400000;
     return [...botHighlights(now), ...mine]
       .filter((e) => e.at >= start && e.at <= now)
-      .sort((a, b) => tierRank[b.tier] - tierRank[a.tier] || b.at - a.at)
+      .sort((a, b) => itemValue(b.skin.id) - itemValue(a.skin.id) || b.at - a.at)
       .slice(0, 30);
   }, [now, period, mine]);
+
+  const values = useMemo(() => {
+    if (now === null) return [];
+    const best = state.inventory.reduce<Skin | null>((a, i) => { const s = skinById.get(i.skinId)!; return !a || itemValue(s.id) > itemValue(a.id) ? s : a; }, null);
+    const you = hydrated ? [{ player: state.name, bot: false, value, items: state.inventory.length, best }] : [];
+    return [...botInventories(now).map((b) => ({ ...b, bot: true })), ...you].sort((a, b) => b.value - a.value);
+  }, [now, hydrated, state.inventory, state.name, value]);
 
   const recent = useMemo(() => (now === null ? [] : [...mine.slice(0, 10), ...recentBotActivity(now, 20)].sort((a, b) => b.at - a.at).slice(0, 20)), [now, mine]);
 
@@ -57,35 +70,63 @@ export default function RankingPage() {
       <div>
         <h1 className="display text-4xl font-black">Ranking & activity</h1>
         <p className="mt-1 rounded-lg border border-amber-300/25 bg-amber-300/[.06] px-3 py-2 text-sm text-amber-100/80">
-          <strong>Demo data.</strong> Entries marked “demo bot” are simulated by SKINOVA to show how the ranking works — they are not real players or real results. Entries marked “you” are your own demo drops in this browser.
+          <strong>Demo data.</strong> Entries marked “demo bot” are simulated by SKINOVA to show how the ranking works — they are not real players or real results. Entries marked “you” are your own demo profile in this browser. $ values are approximate market references, informational only.
         </p>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section className="rounded-2xl border border-white/10 bg-[#121713] p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-bold"><Trophy size={18} className="text-[#a3f65c]" />Best demo drops</h2>
-            <div className="flex flex-wrap gap-1 rounded-lg border border-white/10 p-1" role="tablist">
-              {periods.map((p) => <button key={p.id} type="button" role="tab" aria-selected={period === p.id} onClick={() => setPeriod(p.id)} className={`rounded-md px-3 py-1.5 text-sm font-semibold ${period === p.id ? "bg-white/[.08]" : "text-white/55 hover:text-white"}`}>{p.label}</button>)}
+            <div className="flex gap-1 rounded-lg border border-white/10 p-1" role="tablist">
+              <button type="button" role="tab" aria-selected={board === "drops"} onClick={() => setBoard("drops")} className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold ${board === "drops" ? "bg-white/[.08]" : "text-white/55 hover:text-white"}`}><Trophy size={15} />Best drops</button>
+              <button type="button" role="tab" aria-selected={board === "value"} onClick={() => setBoard("value")} className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold ${board === "value" ? "bg-white/[.08]" : "text-white/55 hover:text-white"}`}><Gem size={15} />Collection value</button>
             </div>
+            {board === "drops" && (
+              <div className="flex flex-wrap gap-1 rounded-lg border border-white/10 p-1" role="tablist" aria-label="Period">
+                {periods.map((p) => <button key={p.id} type="button" role="tab" aria-selected={period === p.id} onClick={() => setPeriod(p.id)} className={`rounded-md px-3 py-1.5 text-sm font-semibold ${period === p.id ? "bg-white/[.08]" : "text-white/55 hover:text-white"}`}>{p.label}</button>)}
+              </div>
+            )}
           </div>
-          <ol className="divide-y divide-white/[.06]">
-            {ranking.map((e, i) => {
-              const color = e.skin.goldTier ? "#f6d477" : rarityHex(e.skin.rarity);
-              return (
-                <li key={e.key} className="flex items-center gap-3 py-2.5">
-                  <span className="w-6 text-right font-bold tabular-nums text-white/45">{i + 1}</span>
-                  <ItemThumb skin={e.skin} className="h-12 w-14" />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-semibold">{e.skin.weapon} | {e.skin.name}</div>
-                    <div className="truncate text-sm sm:hidden"><PlayerTag e={e} /></div>
-                    <div className="truncate text-sm"><span style={{ color }}>{e.skin.goldTier ? "★ Gold" : e.skin.rarity}</span><span className="text-white/45"> · <Link href={`/case/${e.caseItem.id}`} className="hover:underline">{e.caseItem.name}</Link></span></div>
-                  </div>
-                  <div className="hidden text-right text-sm sm:block"><PlayerTag e={e} /><div className="text-xs text-white/40">{now ? ago(now - e.at) : ""}</div></div>
-                </li>
-              );
-            })}
-            {now !== null && ranking.length === 0 && <li className="py-8 text-center text-sm text-white/45">No Classified or better drops in this period yet.</li>}
-          </ol>
+
+          {board === "drops" ? (
+            <ol className="divide-y divide-white/[.06]">
+              {ranking.map((e, i) => {
+                const color = e.skin.goldTier ? "#f6d477" : rarityHex(e.skin.rarity);
+                return (
+                  <li key={e.key} className="flex items-center gap-3 py-2.5">
+                    <span className="w-6 text-right font-bold tabular-nums text-white/45">{i + 1}</span>
+                    <ItemThumb skin={e.skin} className="h-12 w-14" />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-semibold">{e.skin.weapon} | {e.skin.name}</div>
+                      <div className="truncate text-sm"><span style={{ color }}>{e.skin.goldTier ? "★ Gold" : e.skin.rarity}</span><span className="text-white/45"> · <Link href={`/case/${e.caseItem.id}`} className="hover:underline">{e.caseItem.name}</Link></span></div>
+                      <div className="truncate text-sm"><PlayerTag player={e.player} bot={e.bot} /> <span className="text-xs text-white/40">· {now ? ago(now - e.at) : ""}</span></div>
+                    </div>
+                    <Usd skinId={e.skin.id} className="shrink-0 font-bold" />
+                  </li>
+                );
+              })}
+              {now !== null && ranking.length === 0 && <li className="py-8 text-center text-sm text-white/45">No Classified or better drops in this period yet.</li>}
+            </ol>
+          ) : (
+            <>
+              <p className="mb-2 text-sm text-white/50">Total reference value of each demo collection. Demo bot collections are simulated and refresh daily.</p>
+              <ol className="divide-y divide-white/[.06]">
+                {values.map((v, i) => (
+                  <li key={`${v.player}-${i}`} className={`flex items-center gap-3 py-2.5 ${v.bot ? "" : "rounded-lg bg-[#a3f65c]/[.05]"}`}>
+                    <span className="w-6 text-right font-bold tabular-nums text-white/45">{i + 1}</span>
+                    {v.best ? <ItemThumb skin={v.best} className="h-12 w-14" /> : <span className="h-12 w-14 rounded-lg bg-white/5" />}
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm"><PlayerTag player={v.player} bot={v.bot} /></div>
+                      <div className="truncate text-xs text-white/45">{v.items} items{v.best ? ` · best: ${v.best.weapon} | ${v.best.name}` : ""}</div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <div className="font-bold tabular-nums">{formatUsd(coinsToUsd(v.value))}</div>
+                      <div className="text-xs tabular-nums text-white/40">{formatCoins(v.value)}</div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
         </section>
         <section className="rounded-2xl border border-white/10 bg-[#121713] p-4">
           <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Activity size={18} className="text-[#a3f65c]" />Recent openings</h2>
@@ -95,8 +136,9 @@ export default function RankingPage() {
                 <ItemThumb skin={e.skin} />
                 <div className="min-w-0 flex-1 text-sm">
                   <div className="truncate font-semibold">{e.skin.weapon} | {e.skin.name}</div>
-                  <div className="truncate text-xs"><PlayerTag e={e} /> <span className="text-white/40">· {e.caseItem.name} · {now ? ago(now - e.at) : ""}</span></div>
+                  <div className="truncate text-xs"><PlayerTag player={e.player} bot={e.bot} /> <span className="text-white/40">· {e.caseItem.name} · {now ? ago(now - e.at) : ""}</span></div>
                 </div>
+                <Usd skinId={e.skin.id} className="shrink-0 text-xs font-semibold text-white/70" />
               </li>
             ))}
           </ul>

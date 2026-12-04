@@ -1,0 +1,53 @@
+// Demo economy. Every item has an approximate market reference price in USD (a fixed snapshot, see
+// lib/data/prices.ts). Inside SKINOVA that reference only sets a value in fictional Nova Coins:
+// 1 USD of reference = 100 Nova Coins. Nova Coins cannot be bought, withdrawn or exchanged for anything real.
+import { referencePrices, PRICE_SNAPSHOT } from "@/lib/data/prices";
+import { cachedPools } from "@/lib/odds";
+import type { CaseItem } from "@/types/catalog";
+
+export { PRICE_SNAPSHOT };
+export const COINS_PER_USD = 100;
+/** A case costs its expected content value plus 10 %, so opening is never a guaranteed profit. */
+export const CASE_MARGIN = 1.1;
+
+export function itemUsd(skinId: string): number {
+  return referencePrices[skinId]?.price ?? 0;
+}
+
+export function itemWear(skinId: string): string | null {
+  return referencePrices[skinId]?.wear ?? null;
+}
+
+/** Demo value in Nova Coins: what selling the item inside the simulator pays. */
+export function itemValue(skinId: string): number {
+  return Math.max(1, Math.round(itemUsd(skinId) * COINS_PER_USD));
+}
+
+export function caseExpectedValue(item: CaseItem): number {
+  return cachedPools(item).reduce((sum, pool) => {
+    if (!pool.items.length) return sum;
+    const avg = pool.items.reduce((a, s) => a + itemValue(s.id), 0) / pool.items.length;
+    return sum + (pool.chance / 100) * avg;
+  }, 0);
+}
+
+const rangeCache = new Map<string, { min: number; max: number }>();
+export function caseValueRange(item: CaseItem) {
+  if (!rangeCache.has(item.id)) {
+    const values = cachedPools(item).flatMap((p) => p.items.map((s) => itemValue(s.id)));
+    rangeCache.set(item.id, { min: Math.min(...values), max: Math.max(...values) });
+  }
+  return rangeCache.get(item.id)!;
+}
+
+export const formatUsd = (usd: number) =>
+  `$${usd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** USD reference for an amount of Nova Coins (display only). */
+export const coinsToUsd = (coins: number) => coins / COINS_PER_USD;
+
+export const formatCoins = (n: number) => `◆ ${Math.round(n).toLocaleString("en-US")}`;
+
+export function sumValue(ids: string[]) {
+  return ids.reduce((a, id) => a + itemValue(id), 0);
+}

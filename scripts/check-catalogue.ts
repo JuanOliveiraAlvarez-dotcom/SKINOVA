@@ -4,6 +4,8 @@ import { cases, skins } from "../lib/data/catalog";
 import { weaponCategory, skinCategories } from "../lib/data/categories";
 import { events } from "../lib/data/events";
 import { casePools } from "../lib/odds";
+import { referencePrices } from "../lib/data/prices";
+import { CASE_MARGIN, caseExpectedValue } from "../lib/economy";
 
 const errors: string[] = [];
 const ids = new Set<string>();
@@ -31,5 +33,7 @@ const unknownWeapons = [...new Set(skins.map((s) => s.weapon))].filter((w) => we
 if (unknownWeapons.length) errors.push(`weapons defaulting to Rifles: ${unknownWeapons.join(", ")}`);
 for (const c of cases) console.log(`${String(c.coinCost).padStart(6)}  ${c.id.padEnd(18)} ${casePools(c).map((p) => `${p.tier}:${p.fromCatalogue ? "cat" : p.items.length}`).join(" ")}`);
 console.log(`${skins.length} items, ${cases.length} cases, ${events.length} events`);
+for (const s of skins) if (!referencePrices[s.id]) errors.push(`${s.id} has no reference price`);
+for (const c of cases) if (c.coinCost < caseExpectedValue(c) * CASE_MARGIN - 1e-6) errors.push(`${c.id} costs less than its expected value × margin — rerun scripts/price-cases.ts`);
 if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
 console.log("catalogue OK");

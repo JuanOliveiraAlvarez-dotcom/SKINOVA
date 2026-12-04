@@ -7,11 +7,6 @@ import type { Tier } from "@/lib/odds";
 
 export const STARTING_COINS = 10000;
 
-/**
- * Fixed demo recycle credit per rarity tier. It is NOT an item valuation and does not depend on the case:
- * it is deliberately low so recycling never makes a case "pay for itself".
- */
-export const recycleCredit: Record<Tier, number> = { "Mil-Spec": 1, Restricted: 3, Classified: 10, Covert: 40, Gold: 250 };
 
 // ---------- Levels ----------
 export const xpForDrop: Record<Tier, number> = { "Mil-Spec": 10, Restricted: 15, Classified: 25, Covert: 50, Gold: 160 };
@@ -34,23 +29,25 @@ export const levelCoinReward = (level: number) => 150 + 100 * level;
 /** Fictional collection items granted at milestone levels. */
 export const levelItemRewards: Record<number, string> = {
   3: "zeus-olympus",
-  5: "glock-fade",
-  10: "awp-asiimov",
-  15: "m4a1s-printstream",
-  20: "gold-karambit-tiger-tooth"
+  5: "mp5-phosphor",
+  10: "famas-afterimage",
+  15: "awp-asiimov",
+  20: "kukri-knife-case-hardened"
 };
 
 // ---------- Daily (renew at local midnight) ----------
 export const CHECK_IN_BASE = 300;
 export const checkInReward = (streak: number) => CHECK_IN_BASE + 100 * Math.min(streak, 7);
 
-export type MissionId = "open-3" | "open-event" | "restricted-plus" | "recycle-1" | "keep-5";
+export type MissionId = "open-3" | "open-event" | "restricted-plus" | "keep-5" | "sell-1" | "trade-1" | "battle-1";
 export const missions: { id: MissionId; title: string; goal: number; reward: number }[] = [
   { id: "open-3", title: "Open 3 cases", goal: 3, reward: 300 },
   { id: "open-event", title: "Open 1 event case", goal: 1, reward: 400 },
   { id: "restricted-plus", title: "Get a Restricted drop or better", goal: 1, reward: 500 },
   { id: "keep-5", title: "Add 5 items to your collection", goal: 5, reward: 250 },
-  { id: "recycle-1", title: "Recycle 1 item", goal: 1, reward: 150 }
+  { id: "sell-1", title: "Sell 1 item", goal: 1, reward: 150 },
+  { id: "trade-1", title: "Try an upgrade or a trade-up contract", goal: 1, reward: 400 },
+  { id: "battle-1", title: "Play 1 case battle", goal: 1, reward: 400 }
 ];
 
 /** Limited bonus: one free refill per day, only when the balance cannot open the cheapest case. */

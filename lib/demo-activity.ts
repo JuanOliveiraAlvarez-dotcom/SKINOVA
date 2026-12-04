@@ -2,6 +2,7 @@
 // They are generated deterministically from the clock with a seeded RNG and are ALWAYS labelled as demo bots
 // in the UI — they are not real users and not real results.
 import { cases } from "@/lib/data/catalog";
+import { itemValue } from "@/lib/economy";
 import { cachedPools, rollDrop, tierOf, tierRank, type Tier } from "@/lib/odds";
 import type { CaseItem, Skin } from "@/types/catalog";
 
@@ -71,4 +72,27 @@ export function botHighlights(now: number) {
   }
   historyCache = { slot: last, entries };
   return entries;
+}
+
+export type BotInventory = { player: string; value: number; items: number; best: Skin };
+
+let inventoryCache: { day: number; list: BotInventory[] } | null = null;
+
+/**
+ * Simulated collections for the demo inventory-value ranking. Each demo bot's collection is rebuilt from a
+ * seed that changes once a day, so the board moves a little every day. Not real players, not real items.
+ */
+export function botInventories(now: number): BotInventory[] {
+  const day = Math.floor(now / 86400000);
+  if (inventoryCache?.day === day) return inventoryCache.list;
+  const list = botNames.map((player, b) => {
+    const rng = mulberry32(Math.imul(b + 1, 0x85ebca6b) ^ Math.imul(day, 0xc2b2ae35));
+    const count = 15 + Math.floor(rng() * 60);
+    const drops = Array.from({ length: count }, () => rollDrop(cachedPools(pickCase(rng)), rng));
+    const value = drops.reduce((sum, s) => sum + itemValue(s.id), 0);
+    const best = drops.reduce((a, s) => (itemValue(s.id) > itemValue(a.id) ? s : a));
+    return { player, value, items: count, best };
+  });
+  inventoryCache = { day, list };
+  return list;
 }

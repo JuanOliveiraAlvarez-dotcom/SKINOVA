@@ -26,8 +26,10 @@
 ## Phase 3 — Social demo features
 - [ ] User profiles with display names and avatars
 - [ ] Friends and invite links
-- [ ] Simulated case battles with deterministic round history
-- [ ] Demo leaderboard based on activity, not item value
+- [x] Case battles against labelled demo bots
+- [x] Approximate $ reference per item, selling for demo coins, upgrader and trade-up contracts
+- [x] Achievements and a demo collection-value leaderboard
+- [ ] Refresh the price snapshot from a scheduled script
 
 ## Phase 4 — Release readiness
 - [ ] Security and dependency audit

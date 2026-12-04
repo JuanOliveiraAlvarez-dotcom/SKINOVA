@@ -1,6 +1,7 @@
 import type { CaseItem, Skin } from "@/types/catalog";
 import { extraCatalogueEntries, extraPools } from "@/lib/data/event-items";
 import { eventCases } from "@/lib/data/events";
+import { casePrices } from "@/lib/data/case-prices";
 
 // Illustrative CS2-inspired catalogue. Demo items are not redeemable or transferable.
 const catalogueEntries: Omit<Skin, "image">[] = [
@@ -97,7 +98,10 @@ for (const item of standardCases) {
   item.featuredSkinIds = item.id === "all-access" ? skins.map((skin) => skin.id) : [...new Set([...item.featuredSkinIds, ...(extraPools[item.id] ?? [])])];
 }
 
-export const cases: CaseItem[] = [...standardCases, ...eventCases].sort((a, b) => a.coinCost - b.coinCost);
+// Prices come from lib/data/case-prices.ts (expected content value + 10 %); the hand-written costs are only a fallback.
+export const cases: CaseItem[] = [...standardCases, ...eventCases]
+  .map((c) => ({ ...c, coinCost: casePrices[c.id] ?? c.coinCost }))
+  .sort((a, b) => a.coinCost - b.coinCost);
 
 export const demoDrops = [
   { user: "pixelghost", item: "AK-47 | Vulcan", tone: "blue", time: "just now" },
