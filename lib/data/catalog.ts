@@ -44,7 +44,8 @@ export const skins: Skin[] = [
   { id: "p2000-fire", name: "Fire Elemental", weapon: "P2000", rarity: "Covert", tone: "red", code: "P2" },
   { id: "butterfly-doppler", name: "Doppler", weapon: "Butterfly Knife", rarity: "Covert", tone: "violet", code: "BF" },
   { id: "ursus-ultraviolet", name: "Ultraviolet", weapon: "Ursus Knife", rarity: "Covert", tone: "violet", code: "U" },
-  { id: "paracord-crimson", name: "Crimson Web", weapon: "Paracord Knife", rarity: "Covert", tone: "red", code: "P" }
+  { id: "paracord-crimson", name: "Crimson Web", weapon: "Paracord Knife", rarity: "Covert", tone: "red", code: "P" },
+  { id: "zeus-olympus", name: "Olympus", weapon: "Zeus x27", rarity: "Classified", tone: "lime", code: "Z" }
 ];
 
 const ids = (...values: string[]) => values;
