@@ -19,7 +19,8 @@
 - [x] Item renders and case art for every card
 - [ ] Add automated unit and component tests
 - [ ] Add accessibility review and reduced-motion support
-- [ ] Add persistent demo profile and collection (no economic value)
+- [x] Persistent demo profile, collection, levels, missions and coin history in localStorage (no economic value)
+- [x] Case-first redesign with dedicated case pages, recycle option, ranking and profile
 - [ ] Add admin-only catalogue editor
 
 ## Phase 3 — Social demo features

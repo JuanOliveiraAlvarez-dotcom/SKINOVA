@@ -46,14 +46,27 @@ export function itemChance(pool: TierPool) {
   return pool.chance / pool.items.length;
 }
 
-export function rollDrop(pools: TierPool[]): Skin {
-  let roll = Math.random() * 100;
+export function rollDrop(pools: TierPool[], rng: () => number = Math.random): Skin {
+  let roll = rng() * 100;
   for (const pool of pools) {
-    if (roll < pool.chance) return pool.items[Math.floor(Math.random() * pool.items.length)];
+    if (roll < pool.chance) return pool.items[Math.floor(rng() * pool.items.length)];
     roll -= pool.chance;
   }
   const last = pools[pools.length - 1];
-  return last.items[Math.floor(Math.random() * last.items.length)];
+  return last.items[Math.floor(rng() * last.items.length)];
+}
+
+const poolCache = new Map<string, TierPool[]>();
+/** Memoised casePools – case contents are static. */
+export function cachedPools(item: CaseItem): TierPool[] {
+  if (!poolCache.has(item.id)) poolCache.set(item.id, casePools(item));
+  return poolCache.get(item.id)!;
+}
+
+export const tierRank: Record<Tier, number> = { "Mil-Spec": 0, Restricted: 1, Classified: 2, Covert: 3, Gold: 4 };
+
+export function tierColor(tier: Tier) {
+  return tiers.find((t) => t.tier === tier)!.color;
 }
 
 export function formatChance(value: number) {

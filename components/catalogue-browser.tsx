@@ -20,7 +20,7 @@ for (const item of cases) {
   }
 }
 
-export const selectClass = "rounded-lg border border-white/10 bg-[#141915] px-3 py-2.5 text-[11px] text-white outline-none focus:border-[#a3f65c]/50";
+export const selectClass = "field";
 
 export function CatalogueBrowser() {
   const [query, setQuery] = useState("");
@@ -83,13 +83,13 @@ export function CatalogueBrowser() {
           const count = skins.filter((s) => weaponCategory(s.weapon) === c).length;
           const active = category === c;
           return (
-            <button key={c} type="button" aria-pressed={active} onClick={() => reset(() => { setCategory(active ? "all" : c); setWeapon("all"); })} className={`rounded-md border px-3 py-1.5 text-[9px] font-bold uppercase tracking-widest transition ${active ? "border-[#a3f65c]/40 bg-[#a3f65c]/10 text-[#a3f65c]" : "border-white/10 text-white/45 hover:border-white/30"}`}>
+            <button key={c} type="button" aria-pressed={active} onClick={() => reset(() => { setCategory(active ? "all" : c); setWeapon("all"); })} className={`rounded-md border px-3 py-1.5 text-xs font-bold uppercase  transition ${active ? "border-[#a3f65c]/40 bg-[#a3f65c]/10 text-[#a3f65c]" : "border-white/10 text-white/45 hover:border-white/30"}`}>
               {c} <span className="text-white/30">{count}</span>
             </button>
           );
         })}
       </div>
-      <p className="mb-3 text-[10px] text-white/35">{filtered.length} of {skins.length} items</p>
+      <p className="mb-3 text-xs text-white/35">{filtered.length} of {skins.length} items</p>
       {filtered.length === 0 ? (
         <div className="rounded-xl border border-dashed border-white/10 py-12 text-center text-xs text-white/40">No items match these filters.</div>
       ) : (
@@ -98,9 +98,9 @@ export function CatalogueBrowser() {
             <div key={s.id} className="soft-border rounded-xl bg-[#171d18] p-2 transition hover:-translate-y-1 hover:border-[#a3f65c]/30">
               <SkinArt skin={s} />
               <div className="px-1 pb-1 pt-3">
-                <div className="truncate text-[10px] font-bold text-white/45">{s.weapon} · {weaponCategory(s.weapon)}</div>
+                <div className="truncate text-xs font-bold text-white/45">{s.weapon} · {weaponCategory(s.weapon)}</div>
                 <div className="display truncate text-lg font-bold">{s.name}</div>
-                <div className="mt-1 text-[8px] font-bold uppercase tracking-widest" style={{ color: s.goldTier ? "#f6d477" : rarityHex(s.rarity) }}>{s.goldTier ? "★ Gold drop" : s.rarity}</div>
+                <div className="mt-1 text-xs font-bold uppercase " style={{ color: s.goldTier ? "#f6d477" : rarityHex(s.rarity) }}>{s.goldTier ? "★ Gold drop" : s.rarity}</div>
               </div>
             </div>
           ))}
@@ -108,7 +108,7 @@ export function CatalogueBrowser() {
       )}
       {filtered.length > limit && (
         <div className="mt-6 text-center">
-          <button type="button" onClick={() => setLimit((l) => l + PAGE)} className="rounded-lg border border-white/15 px-5 py-3 text-[10px] font-bold uppercase tracking-widest text-white/70 transition hover:border-[#a3f65c]/40 hover:text-white">
+          <button type="button" onClick={() => setLimit((l) => l + PAGE)} className="rounded-lg border border-white/15 px-5 py-3 text-xs font-bold uppercase  text-white/70 transition hover:border-[#a3f65c]/40 hover:text-white">
             Show more ({filtered.length - limit} left)
           </button>
         </div>

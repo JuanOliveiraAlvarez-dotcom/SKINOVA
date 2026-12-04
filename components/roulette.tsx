@@ -1,0 +1,48 @@
+"use client";
+
+import { motion } from "framer-motion";
+import { ItemThumb, rarityHex } from "@/components/skin-art";
+import type { Skin } from "@/types/catalog";
+
+// Geometry: every card is CARD_WIDTH wide with CARD_GAP between cards.
+export const CARD_WIDTH = 152;
+export const CARD_GAP = 10;
+export const WINNER_INDEX = 42;
+export const STRIP_LENGTH = 50;
+
+/**
+ * Horizontal roulette. The strip is padded so card 0 starts centred under the marker; moving it by
+ * WINNER_INDEX * (width + gap) centres the winner, and `stopOffset` (always < half a card) only moves
+ * the stop point inside that same card. The item under the marker is therefore always the awarded item.
+ */
+export function Roulette({ strip, stopOffset, durationMs, onDone }: { strip: Skin[]; stopOffset: number; durationMs: number; onDone: () => void }) {
+  const distance = WINNER_INDEX * (CARD_WIDTH + CARD_GAP) + stopOffset;
+  return (
+    <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#0a0d0b] py-3" aria-hidden="true">
+      <div className="pointer-events-none absolute inset-y-0 left-0 z-20 w-16 bg-gradient-to-r from-[#0a0d0b] to-transparent sm:w-28" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-16 bg-gradient-to-l from-[#0a0d0b] to-transparent sm:w-28" />
+      <div data-roulette-marker className="absolute inset-y-0 left-1/2 z-30 w-[3px] -translate-x-1/2 bg-[#a3f65c] shadow-[0_0_18px_4px_rgba(163,246,92,.5)]" />
+      <div className="absolute left-1/2 top-0 z-30 h-0 w-0 -translate-x-1/2 border-x-[9px] border-t-[11px] border-x-transparent border-t-[#a3f65c]" />
+      <div className="absolute bottom-0 left-1/2 z-30 h-0 w-0 -translate-x-1/2 border-x-[9px] border-b-[11px] border-x-transparent border-b-[#a3f65c]" />
+      <motion.div
+        className="flex w-max"
+        style={{ gap: CARD_GAP, paddingLeft: `calc(50% - ${CARD_WIDTH / 2}px)` }}
+        initial={{ x: 0 }}
+        animate={{ x: -distance }}
+        transition={{ duration: durationMs / 1000, ease: [0.12, 0.8, 0.14, 1] }}
+        onAnimationComplete={onDone}
+      >
+        {strip.map((item, index) => {
+          const color = item.goldTier ? "#f6d477" : rarityHex(item.rarity);
+          return (
+            <div key={`${item.id}-${index}`} data-roulette-card data-name={`${item.weapon} | ${item.name}`} className="shrink-0 rounded-lg border border-white/[.07] bg-[#151b16] p-1.5" style={{ width: CARD_WIDTH, boxShadow: `inset 0 -3px 0 ${color}` }}>
+              <ItemThumb skin={item} className="h-24 w-full" />
+              <div className="mt-1.5 truncate px-0.5 text-xs font-semibold text-white/80">{item.weapon}</div>
+              <div className="truncate px-0.5 pb-1 text-xs text-white/50">{item.name}</div>
+            </div>
+          );
+        })}
+      </motion.div>
+    </div>
+  );
+}

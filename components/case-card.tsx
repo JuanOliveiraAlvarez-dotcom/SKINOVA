@@ -1,45 +1,37 @@
 "use client";
 
-import { motion } from "framer-motion";
+import Link from "next/link";
+import { Zap } from "lucide-react";
 import { CaseArt } from "@/components/skin-art";
 import { events, eventKindLabel } from "@/lib/data/events";
 import type { CaseItem } from "@/types/catalog";
 
-export function CaseCard({ item, coins, opening, onView, onOpen }: { item: CaseItem; coins: number; opening: boolean; onView: () => void; onOpen: () => void }) {
+export function priceTier(cost: number) {
+  return cost <= 100 ? "Budget" : cost <= 5000 ? "Standard" : "Premium";
+}
+
+export function CaseCard({ item, live = false, affordable = true }: { item: CaseItem; live?: boolean; affordable?: boolean }) {
   const event = events.find((e) => e.id === item.eventId);
   return (
-    <motion.article
-      whileHover={{ y: -7, scale: 1.015 }}
-      transition={{ type: "spring", stiffness: 280, damping: 20 }}
-      className="case-card soft-border flex flex-col rounded-xl bg-[#141915] p-3"
-      style={event ? { borderColor: `${event.accent}55` } : undefined}
+    <Link
+      href={`/case/${item.id}`}
+      className="case-card group flex flex-col rounded-xl border border-white/[.07] bg-[#131814] p-2.5 transition hover:-translate-y-1 hover:border-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a3f65c]"
+      style={event ? { borderColor: `${event.accent}40` } : undefined}
+      aria-label={`${item.name} — ${item.coinCost.toLocaleString("en-US")} Nova Coins. View contents and odds`}
     >
-      <button type="button" onClick={onView} className="block w-full text-left" aria-label={`View contents and odds of ${item.name}`}>
-        <CaseArt item={item} accent={event?.accent} />
-      </button>
-      <div className="flex flex-1 flex-col px-1 pb-1 pt-4">
-        {event && (
-          <div className="mb-1 text-[8px] font-black uppercase tracking-[.2em]" style={{ color: event.accent }}>
-            {eventKindLabel[event.kind]} event · {event.name}
-          </div>
-        )}
-        <h3 className="display text-2xl font-bold">{item.name}</h3>
-        <p className="mt-1 min-h-8 text-[10px] text-white/40">{item.description}</p>
-        <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-          <span className="text-xs font-bold">
-            <span className="mr-1 text-[#a3f65c]">◆</span>
-            {item.coinCost.toLocaleString("en-US")} <span className="text-[9px] font-medium text-white/35">NOVA COINS</span>
-          </span>
-          <div className="flex gap-1.5">
-            <button type="button" onClick={onView} className="rounded-md border border-white/15 px-2.5 py-2 text-[9px] font-bold uppercase tracking-wider text-white/70 transition hover:border-white/40">
-              Contents
-            </button>
-            <button type="button" onClick={onOpen} disabled={coins < item.coinCost || opening} className="rounded-md bg-[#a3f65c] px-3 py-2 text-[9px] font-black uppercase tracking-wider text-[#101510] transition hover:bg-[#c1ff8a] disabled:opacity-40">
-              {opening ? "Opening…" : "Open"}
-            </button>
-          </div>
+      <div className="relative">
+        <CaseArt item={item} accent={event?.accent} height="h-40" showMeta={false} />
+        <span className="absolute left-2 top-2 z-20 rounded bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white/85">{event ? `${eventKindLabel[event.kind]} event` : item.tag.toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}</span>
+        {live && <span className="absolute right-2 top-2 z-20 flex items-center gap-1 rounded bg-[#a3f65c] px-2 py-0.5 text-[11px] font-bold text-[#101510]"><Zap size={12} /> XP ×2</span>}
+      </div>
+      <div className="flex flex-1 flex-col px-1 pt-3">
+        <h3 className="display truncate text-xl font-bold leading-tight">{item.name}</h3>
+        <p className="mt-0.5 line-clamp-1 text-xs text-white/45">{event ? event.name : item.description}</p>
+        <div className="mt-3 flex items-center justify-between">
+          <span className={`rounded-md px-2.5 py-1 text-sm font-bold tabular-nums ${affordable ? "bg-[#a3f65c]/10 text-[#c9ff9c]" : "bg-white/5 text-white/45"}`}>◆ {item.coinCost.toLocaleString("en-US")}</span>
+          <span className="text-xs text-white/40">{item.featuredSkinIds.length} items</span>
         </div>
       </div>
-    </motion.article>
+    </Link>
   );
 }

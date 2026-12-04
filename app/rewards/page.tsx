@@ -1,0 +1,119 @@
+"use client";
+
+import Link from "next/link";
+import { CalendarCheck, CheckCircle2, Gift, LifeBuoy, Target, TrendingUp, Zap } from "lucide-react";
+import { useDemo, skinById } from "@/components/demo-store";
+import { ItemThumb } from "@/components/skin-art";
+import { useNow, useRotation } from "@/components/use-now";
+import { events } from "@/lib/data/events";
+import {
+  CHECK_IN_BASE, EVENT_XP_MULTIPLIER, REFILL_AMOUNT, REFILL_THRESHOLD, checkInReward, collectionSets, formatCountdown, isYesterday,
+  levelCoinReward, levelItemRewards, missions, nextMidnight, xpForDrop
+} from "@/lib/progression";
+
+function Card({ icon, title, note, children }: { icon: React.ReactNode; title: string; note?: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-white/10 bg-[#121713] p-4 md:p-5">
+      <h2 className="flex items-center gap-2 text-lg font-bold">{icon}{title}</h2>
+      {note && <p className="mt-0.5 text-sm text-white/50">{note}</p>}
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+const btn = "rounded-lg bg-[#a3f65c] px-4 py-2 text-sm font-bold text-[#101510] transition hover:bg-[#bdff86] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/40";
+
+export default function RewardsPage() {
+  const { state, hydrated, level, checkIn, claimMission, claimRefill, claimSet } = useDemo();
+  const now = useNow(30_000);
+  const rotation = useRotation();
+  const renew = now ? `Renews in ${formatCountdown(nextMidnight(new Date(now)).getTime() - now)} (00:00 your local time)` : "Renews daily at 00:00 local time";
+  const nextStreak = state.streak.last && (state.daily.checkedIn || isYesterday(state.streak.last)) ? state.streak.count + (state.daily.checkedIn ? 0 : 1) : 1;
+  const owned = new Set(state.inventory.map((i) => i.skinId));
+  const nextItemLevel = Object.keys(levelItemRewards).map(Number).find((l) => l > level.level);
+
+  if (!hydrated) return <p className="text-white/50">Loading your demo profile…</p>;
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="display text-4xl font-black">Free rewards</h1>
+        <p className="text-sm text-white/55">Earn demo Nova Coins and fictional collection items for free. They only work inside SKINOVA and cannot be bought, withdrawn or exchanged.</p>
+      </div>
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
+        <Card icon={<CalendarCheck size={19} className="text-[#a3f65c]" />} title="Daily check-in" note={`Once per day. ${renew}.`}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-2xl font-black">◆ {(state.daily.checkedIn ? checkInReward(state.streak.count) : checkInReward(nextStreak)).toLocaleString("en-US")}</div>
+              <div className="text-sm text-white/55">Streak: day {state.daily.checkedIn ? state.streak.count : nextStreak} · {CHECK_IN_BASE} + 100 per streak day (max 7)</div>
+            </div>
+            <button type="button" className={btn} onClick={checkIn} disabled={state.daily.checkedIn}>{state.daily.checkedIn ? "Claimed today" : "Check in"}</button>
+          </div>
+        </Card>
+
+        <Card icon={<TrendingUp size={19} className="text-[#a3f65c]" />} title={`Level ${level.level}`} note="XP comes from every resolved drop: higher rarity, more XP.">
+          <div className="h-3 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#a3f65c]" style={{ width: `${(level.into / level.needed) * 100}%` }} /></div>
+          <div className="mt-1.5 flex justify-between text-sm text-white/55"><span>{level.into} / {level.needed} XP</span><span>Next level: ◆ {levelCoinReward(level.level + 1)}</span></div>
+          <p className="mt-2 text-sm text-white/50">XP per drop: {Object.entries(xpForDrop).map(([t, x]) => `${t === "Gold" ? "Gold" : t} ${x}`).join(" · ")}.</p>
+          {nextItemLevel && <div className="mt-3 flex items-center gap-3 rounded-lg bg-white/[.04] p-2"><ItemThumb skin={skinById.get(levelItemRewards[nextItemLevel])!} /><span className="text-sm">Level {nextItemLevel} bonus item: <strong>{skinById.get(levelItemRewards[nextItemLevel])!.weapon} | {skinById.get(levelItemRewards[nextItemLevel])!.name}</strong> (fictional)</span></div>}
+        </Card>
+      </div>
+
+      <Card icon={<Target size={19} className="text-[#a3f65c]" />} title="Daily missions" note={`${missions.length} missions per day. ${renew}.`}>
+        <ul className="divide-y divide-white/[.06]">
+          {missions.map((m) => {
+            const progress = Math.min(state.daily.progress[m.id] ?? 0, m.goal);
+            const claimed = state.daily.claimed.includes(m.id);
+            return (
+              <li key={m.id} className="flex flex-wrap items-center gap-3 py-3">
+                {claimed ? <CheckCircle2 size={20} className="text-[#a3f65c]" /> : <span className="h-5 w-5 rounded-full border-2 border-white/20" />}
+                <div className="min-w-[180px] flex-1">
+                  <div className="font-semibold">{m.title}</div>
+                  <div className="mt-1 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-white/10"><div className="h-full bg-[#a3f65c]" style={{ width: `${(progress / m.goal) * 100}%` }} /></div>
+                </div>
+                <span className="w-14 text-sm tabular-nums text-white/55">{progress}/{m.goal}</span>
+                <span className="w-20 text-sm font-bold">◆ {m.reward}</span>
+                <button type="button" className={btn} disabled={claimed || progress < m.goal} onClick={() => claimMission(m.id)}>{claimed ? "Claimed" : "Claim"}</button>
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
+        <Card icon={<LifeBuoy size={19} className="text-[#a3f65c]" />} title="Limited bonus: free refill" note={`+${REFILL_AMOUNT.toLocaleString("en-US")} once per day, only when your balance is below ${REFILL_THRESHOLD} (the cheapest case). ${renew}.`}>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm text-white/60">{state.daily.refillUsed ? "Used today." : state.coins >= REFILL_THRESHOLD ? "Available when you can no longer open any case." : "Available now."}</span>
+            <button type="button" className={btn} onClick={claimRefill} disabled={state.daily.refillUsed || state.coins >= REFILL_THRESHOLD}>Claim refill</button>
+          </div>
+        </Card>
+        <Card icon={<Zap size={19} className="text-[#a3f65c]" />} title={`Limited bonus: event XP ×${EVENT_XP_MULTIPLIER}`} note={rotation.endsAt && now ? `Live events rotate weekly. Next rotation in ${formatCountdown(rotation.endsAt.getTime() - now)} (Monday 00:00 local time).` : "Live events rotate weekly."}>
+          <div className="flex flex-wrap gap-2">
+            {rotation.live.map((id) => { const ev = events.find((e) => e.id === id)!; return <span key={id} className="rounded-lg border px-3 py-1.5 text-sm font-semibold" style={{ borderColor: `${ev.accent}66`, color: ev.accent }}>{ev.name}</span>; })}
+          </div>
+        </Card>
+      </div>
+
+      <Card icon={<Gift size={19} className="text-[#a3f65c]" />} title="Collection goals" note="One-time rewards for completing a set (gold knives and gloves are not required).">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {collectionSets.map((set) => {
+            const have = set.itemIds.filter((id) => owned.has(id)).length;
+            const done = have === set.itemIds.length;
+            const claimed = state.claimedSets.includes(set.id);
+            return (
+              <div key={set.id} className="rounded-lg border border-white/[.08] bg-black/20 p-3">
+                <div className="flex items-center justify-between gap-2"><span className="font-semibold">{set.name}</span><span className="text-sm font-bold">◆ {set.reward}</span></div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full" style={{ width: `${(have / set.itemIds.length) * 100}%`, background: set.accent }} /></div>
+                <div className="mt-2 flex items-center justify-between text-sm"><span className="text-white/55">{have}/{set.itemIds.length} items</span>
+                  <button type="button" className={btn} disabled={!done || claimed} onClick={() => claimSet(set.id)}>{claimed ? "Claimed" : "Claim"}</button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <Link href="/collection#sets" className="mt-3 inline-block text-sm font-semibold text-[#a3f65c] hover:underline">See missing items per set</Link>
+      </Card>
+    </div>
+  );
+}

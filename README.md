@@ -31,19 +31,22 @@ Open http://localhost:3000.
 
 ## Current MVP
 
-- 20 cases from 5 to 25,000 free Nova Coins, including 7 event cases (Major, map, operation and season themes)
-- 201 catalogue items across rifles, pistols, SMGs, shotguns, machine guns, knives, gloves and Zeus x27
-- Case details with every possible item, its rarity, its exact drop chance and the case price before opening
-- Roulette opening that always stops on the awarded item, with rarity colours and a special gold reveal
-- Case filters (search, item type, event, price, sort) and catalogue filters (search, type, weapon, rarity, event)
-- Session-only collection that receives every drop automatically; free demo-wallet refill
-- Demo leaderboard and coming-soon Battles section
+- Case-first home: compact top bar, live event rotation, featured cases, weapon-type chips, budget / standard / premium sections and top demo drops
+- Dedicated case page (`/case/[id]`) with art, price, per-rarity odds, every possible item and its chance
+- Roulette that always stops on the awarded item; result screen with **Add to collection** or **Recycle** (fixed demo credit per rarity, not an item value) and no pressure to keep opening
+- Free progression: daily check-in with streak, 5 daily missions, levels with coin and item rewards, collection sets, weekly event XP ×2 and a once-a-day free refill — all limits and renewal times are shown
+- Collection (`/collection`): your items, sets to complete and the full 201-item catalogue with filters
+- Ranking (`/ranking`): best drops today / this week / 30 days and recent openings. Simulated entries are always labelled **demo bot**
+- Profile (`/profile`): level, balance, Nova Coin history, stats and reset
+- Demo profile stored in `localStorage` only (`components/demo-store.tsx`)
 
 ## Data and odds
 
 - `lib/data/catalog.ts` – hand-written items and standard cases.
 - `lib/data/event-items.ts` – items generated from CSGO-API for event cases and weapon-class coverage.
 - `lib/data/events.ts` – event definitions and event cases. Add an event there, then cases with its `eventId`.
+- `lib/progression.ts` – levels, missions, check-in, refill, sets, recycle credit and weekly event rotation.
+- `lib/demo-activity.ts` – deterministic, clearly labelled demo-bot activity for the feed and ranking.
 - `lib/odds.ts` – published CS2 tier odds (79.92 / 15.98 / 3.20 / 0.64 / 0.26 %), the same for every case.
   A tier with no case items falls back to catalogue items of the case weapon types, then to the whole catalogue.
 - `npx tsx scripts/check-catalogue.ts` checks ids, images, event links and that odds add up to 100 %.
