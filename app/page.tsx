@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDownRight, ArrowRight, ChevronDown, CircleHelp, Crown, Flame, Menu, Package, ShieldCheck, Sparkles, Swords, Trophy, X, Zap } from "lucide-react";
+import { ArrowDownRight, ArrowRight, Flame, Menu, Package, ShieldCheck, Sparkles, Swords, Trophy, X } from "lucide-react";
 
 type CaseItem = { name: string; tag: string; credits: number; tone: string; icon: string; description: string };
 type Skin = { name: string; weapon: string; rarity: string; tone: string; code: string };
@@ -54,6 +54,7 @@ export default function Home() {
   const [credits, setCredits] = useState(2500);
   const [opened, setOpened] = useState<Skin | null>(null);
   const [opening, setOpening] = useState(false);
+  const [inventory, setInventory] = useState<Skin[]>([]);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [notice, setNotice] = useState("Demo mode · Credits and drops have no monetary value.");
 
@@ -66,7 +67,7 @@ export default function Home() {
       const result = skins[Math.floor(Math.random() * skins.length)];
       setOpened(result);
       setOpening(false);
-      setNotice(`Demo drop: ${result.weapon} | ${result.name}`);
+      setNotice(`Demo drop ready: ${result.weapon} | ${result.name}`);
     }, 1350);
   }
 
@@ -78,7 +79,7 @@ export default function Home() {
       <div className="mx-auto flex h-[76px] max-w-[1320px] items-center justify-between px-5 lg:px-8">
         <Brand />
         <nav className="hidden items-center gap-8 text-[12px] font-bold uppercase tracking-[.12em] text-white/55 md:flex">
-          <a className="text-[#a3f65c]" href="#cases">Cases</a><a className="transition hover:text-white" href="#collection">Collection</a><a className="transition hover:text-white" href="#battles">Battles</a><a className="transition hover:text-white" href="#leaderboard">Leaderboard</a>
+          <a className="text-[#a3f65c]" href="#cases">Cases</a><a className="transition hover:text-white" href="#my-inventory">My collection</a><a className="transition hover:text-white" href="#battles">Battles</a><a className="transition hover:text-white" href="#leaderboard">Leaderboard</a>
         </nav>
         <div className="hidden items-center gap-3 md:flex">
           <div className="rounded-lg border border-white/10 bg-white/[.04] px-4 py-2 text-xs"><span className="mr-2 text-[#a3f65c]">◆</span><span className="font-bold tabular-nums">{credits.toLocaleString("en-US")}</span><span className="ml-2 text-white/40">DEMO CREDITS</span></div>
@@ -86,7 +87,7 @@ export default function Home() {
         </div>
         <button onClick={() => setMobileMenu(!mobileMenu)} className="rounded-lg border border-white/10 p-2 md:hidden" aria-label="Toggle navigation">{mobileMenu ? <X size={20}/> : <Menu size={20}/>}</button>
       </div>
-      <AnimatePresence>{mobileMenu && <motion.nav initial={{height:0,opacity:0}} animate={{height:"auto",opacity:1}} exit={{height:0,opacity:0}} className="overflow-hidden border-t border-white/10 px-5 md:hidden"><div className="flex flex-col gap-4 py-5 text-sm font-bold uppercase tracking-widest"><a href="#cases" onClick={()=>setMobileMenu(false)}>Cases</a><a href="#collection" onClick={()=>setMobileMenu(false)}>Collection</a><a href="#battles" onClick={()=>setMobileMenu(false)}>Battles</a><a href="#leaderboard" onClick={()=>setMobileMenu(false)}>Leaderboard</a></div></motion.nav>}</AnimatePresence>
+      <AnimatePresence>{mobileMenu && <motion.nav initial={{height:0,opacity:0}} animate={{height:"auto",opacity:1}} exit={{height:0,opacity:0}} className="overflow-hidden border-t border-white/10 px-5 md:hidden"><div className="flex flex-col gap-4 py-5 text-sm font-bold uppercase tracking-widest"><a href="#cases" onClick={()=>setMobileMenu(false)}>Cases</a><a href="#my-inventory" onClick={()=>setMobileMenu(false)}>My collection</a><a href="#battles" onClick={()=>setMobileMenu(false)}>Battles</a><a href="#leaderboard" onClick={()=>setMobileMenu(false)}>Leaderboard</a></div></motion.nav>}</AnimatePresence>
     </header>
 
     <section className="site-grid relative">
@@ -120,12 +121,22 @@ export default function Home() {
         <div className={`case-art relative flex h-48 items-center justify-center rounded-lg tone-${item.tone}`}><span className="absolute left-3 top-3 rounded bg-black/35 px-2 py-1 text-[8px] font-black tracking-[.15em] text-white/70">{item.tag}</span><div className="relative text-center"><div className="display text-7xl font-black text-white/90 drop-shadow-2xl">{item.icon}</div><div className="display mt-1 text-2xl font-bold tracking-widest text-white/80">{item.name}</div></div><div className="absolute bottom-3 right-3 text-[9px] font-bold uppercase tracking-widest text-white/40">SKINOVA SERIES</div></div>
         <div className="px-1 pb-1 pt-4"><h3 className="display text-2xl font-bold">{item.name}</h3><p className="mt-1 text-[10px] text-white/40">{item.description}</p><div className="mt-4 flex items-center justify-between"><span className="text-xs font-bold"><span className="mr-1 text-[#a3f65c]">◆</span>{item.credits} <span className="text-[9px] font-medium text-white/35">CREDITS</span></span><button onClick={()=>openCase(item)} disabled={credits<item.credits||opening} className="rounded-md bg-[#a3f65c] px-3 py-2 text-[9px] font-black uppercase tracking-wider text-[#101510] transition hover:bg-[#c1ff8a] disabled:cursor-not-allowed disabled:opacity-40">{opening?"Opening…":"Open case"}</button></div></div>
       </motion.article>)}</div>
-      <AnimatePresence>{(opening||opened)&&<motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} exit={{opacity:0}} className="mt-6 rounded-xl border border-[#a3f65c]/25 bg-[#a3f65c]/[.06] p-5 text-center">{opening?<><div className="display animate-pulse text-3xl font-bold text-[#a3f65c]">OPENING YOUR CASE…</div><p className="mt-1 text-xs text-white/40">Demo animation in progress</p></>:opened&&<div className="mx-auto max-w-sm"><div className="mb-2 text-[10px] font-bold uppercase tracking-[.2em] text-[#a3f65c]">Your simulated drop</div><SkinArt skin={opened}/><div className="mt-3 display text-2xl font-bold">{opened.weapon} | {opened.name}</div><p className="mt-1 text-[10px] text-white/40">Added to this demo session only. No real item is awarded.</p><button onClick={()=>setOpened(null)} className="mt-4 text-[10px] font-bold uppercase tracking-widest text-[#a3f65c]">Close result</button></div>}</motion.div>}</AnimatePresence>
+      <AnimatePresence>{(opening||opened)&&<motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} exit={{opacity:0}} className="mt-6 rounded-xl border border-[#a3f65c]/25 bg-[#a3f65c]/[.06] p-5 text-center">{opening?<><div className="display animate-pulse text-3xl font-bold text-[#a3f65c]">OPENING YOUR CASE…</div><p className="mt-1 text-xs text-white/40">Demo animation in progress</p></>:opened&&<div className="mx-auto max-w-sm"><div className="mb-2 text-[10px] font-bold uppercase tracking-[.2em] text-[#a3f65c]">Your simulated drop</div><SkinArt skin={opened}/><div className="mt-3 display text-2xl font-bold">{opened.weapon} | {opened.name}</div><p className="mt-1 text-[10px] text-white/40">This is a fictional demo item. Add it to your temporary collection below.</p><div className="mt-4 flex justify-center gap-3"><button onClick={()=>{setInventory(items=>[...items,opened]);setNotice(`${opened.weapon} | ${opened.name} added to your demo collection`);setOpened(null);}} className="rounded-md bg-[#a3f65c] px-4 py-2 text-[10px] font-black uppercase tracking-widest text-[#101510]">Add to collection</button><button onClick={()=>setOpened(null)} className="rounded-md border border-white/15 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white/60">Close</button></div></div>}</motion.div>}</AnimatePresence>
     </section>
 
     <section id="collection" className="border-y border-white/[.06] bg-[#111612] py-20">
       <div className="mx-auto max-w-[1320px] px-5 lg:px-8"><div className="mb-9 flex flex-wrap items-end justify-between gap-4"><div><div className="mb-3 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[.2em] text-[#a3f65c]"><Package size={14}/> The showcase</div><h2 className="display text-5xl font-black sm:text-6xl">ICONIC <span className="text-white/35">FINISHES</span></h2><p className="mt-2 text-xs text-white/40">Recognisable CS2 skin names shown as illustrative catalogue entries.</p></div><span className="text-[10px] font-bold uppercase tracking-widest text-white/35">06 featured items</span></div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">{skins.map(s=><div key={s.name} className="soft-border rounded-xl bg-[#171d18] p-2 transition hover:-translate-y-1 hover:border-[#a3f65c]/30"><SkinArt skin={s}/><div className="px-1 pb-1 pt-3"><div className="truncate text-[10px] font-bold text-white/45">{s.weapon}</div><div className="display truncate text-lg font-bold">{s.name}</div><div className="mt-1 text-[8px] font-bold uppercase tracking-widest text-[#a3f65c]/70">{s.rarity}</div></div></div>)}</div>
+      </div>
+    </section>
+
+    <section id="my-inventory" className="mx-auto max-w-[1320px] px-5 pb-20 lg:px-8">
+      <div className="rounded-2xl border border-[#a3f65c]/15 bg-[#141a15] p-6 md:p-8">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div><div className="mb-2 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[.2em] text-[#a3f65c]"><Package size={14}/> Your session</div><h2 className="display text-4xl font-black">MY COLLECTION</h2><p className="mt-1 text-xs text-white/40">Temporary items collected during this browser session.</p></div>
+          <span className="rounded-full border border-white/10 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-white/55">{inventory.length} ITEMS</span>
+        </div>
+        {inventory.length===0 ? <div className="rounded-xl border border-dashed border-white/10 py-10 text-center"><Package className="mx-auto mb-3 text-white/25" size={25}/><p className="text-sm font-bold text-white/65">Your collection is waiting</p><p className="mt-1 text-xs text-white/35">Open a demo case and add your first drop.</p><a href="#cases" className="mt-4 inline-flex rounded-md bg-[#a3f65c] px-4 py-2 text-[10px] font-black uppercase tracking-widest text-[#101510]">Browse cases</a></div> : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">{inventory.map((item,index)=><div key={index} className="soft-border rounded-xl bg-[#0f140f] p-2"><SkinArt skin={item}/><div className="px-1 pb-1 pt-3"><div className="text-[9px] font-bold text-white/40">{item.weapon}</div><div className="display truncate text-lg font-bold">{item.name}</div></div></div>)}</div>}
       </div>
     </section>
 
