@@ -6,6 +6,10 @@
 - [x] Simulated case opening
 - [x] Session-only collection inventory
 - [x] Demo leaderboard and Battles preview
+- [x] Expanded catalogue spanning 42 weapon types and 44 illustrative skin entries
+- [x] Twelve themed cases with case-specific drop pools
+- [x] Animated roulette-style case opening and reveal transition
+- [x] Case search and responsive case vault
 - [x] Loading and not-found states
 
 ## Phase 2 — Product foundations
