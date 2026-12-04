@@ -7,7 +7,7 @@ export type Skin = {
   rarity: string;
   tone: SkinTone;
   code: string;
-  exclusive?: boolean;
+  goldTier?: boolean;
 };
 
 export type CaseItem = {
