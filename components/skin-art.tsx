@@ -56,11 +56,15 @@ export function SkinArt({ skin, large = false }: { skin: Skin; large?: boolean }
   );
 }
 
-export function CaseArt({ item }: { item: CaseItem }) {
+export function CaseArt({ item, accent, height = "h-48", showMeta = true }: { item: CaseItem; accent?: string; height?: string; showMeta?: boolean }) {
   const [failed, setFailed] = useState(false);
+  const contain = item.imageFit === "contain";
   return (
-    <div className={`case-art tone-${item.tone} relative flex h-48 items-center justify-center rounded-lg`}>
-      <span className="absolute left-3 top-3 z-20 rounded bg-black/45 px-2 py-1 text-[8px] font-black tracking-[.15em] text-white/75">{item.tag}</span>
+    <div
+      className={`case-art tone-${item.tone} relative flex ${height} items-center justify-center rounded-lg`}
+      style={accent ? { background: `radial-gradient(ellipse at 50% 45%, ${accent}55, transparent 62%), linear-gradient(145deg, #1b2230, #0d1014 72%)` } : undefined}
+    >
+      {showMeta && <span className="absolute left-3 top-3 z-20 rounded bg-black/45 px-2 py-1 text-[8px] font-black tracking-[.15em] text-white/75">{item.tag}</span>}
       {failed ? (
         <div role="img" aria-label={`${item.name} case artwork (image unavailable)`} className="relative z-10 text-center">
           <div className="display text-2xl font-bold tracking-widest text-white/80">{item.name}</div>
@@ -70,17 +74,17 @@ export function CaseArt({ item }: { item: CaseItem }) {
         // eslint-disable-next-line @next/next/no-img-element -- local WebP artwork with a client-side fallback
         <img
           src={item.image}
-          alt={`${item.name} case — original SKINOVA weapon-case illustration`}
+          alt={contain ? `${item.name} event case — CS2 case artwork` : `${item.name} case — original SKINOVA weapon-case illustration`}
           width={352}
           height={352}
           loading="lazy"
           decoding="async"
           draggable={false}
           onError={() => setFailed(true)}
-          className="case-image relative z-0 h-full w-full rounded-lg object-cover"
+          className={contain ? "case-image relative z-0 h-[78%] w-auto max-w-[80%] object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,.7)]" : "case-image relative z-0 h-full w-full rounded-lg object-cover"}
         />
       )}
-      <div className="absolute bottom-3 right-3 z-20 rounded bg-black/45 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-white/60">{item.featuredSkinIds.length} SKINS IN POOL</div>
+      {showMeta && <div className="absolute bottom-3 right-3 z-20 rounded bg-black/45 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-white/60">{item.featuredSkinIds.length} ITEMS IN POOL</div>}
     </div>
   );
 }

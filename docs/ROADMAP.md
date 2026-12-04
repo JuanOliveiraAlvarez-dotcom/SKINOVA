@@ -13,8 +13,10 @@
 - [x] Loading and not-found states
 
 ## Phase 2 — Product foundations
-- [ ] Extract reusable navigation, case, skin and collection components
-- [ ] Move catalogue and case configuration into typed data modules
+- [x] Extract reusable case, skin, opening and catalogue components
+- [x] Move catalogue, event and case configuration into typed data modules
+- [x] Event cases (Major, map, operation, season) with per-case odds and item lists
+- [x] Item renders and case art for every card
 - [ ] Add automated unit and component tests
 - [ ] Add accessibility review and reduced-motion support
 - [ ] Add persistent demo profile and collection (no economic value)

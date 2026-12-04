@@ -1,4 +1,6 @@
 import type { CaseItem, Skin } from "@/types/catalog";
+import { extraCatalogueEntries, extraPools } from "@/lib/data/event-items";
+import { eventCases } from "@/lib/data/events";
 
 // Illustrative CS2-inspired catalogue. Demo items are not redeemable or transferable.
 const catalogueEntries: Omit<Skin, "image">[] = [
@@ -70,11 +72,12 @@ const catalogueEntries: Omit<Skin, "image">[] = [
 
 // Item renders come from the community CSGO-API catalogue (https://github.com/ByMykel/CSGO-API).
 // They were downloaded once and are served from /public/items so the demo never hotlinks Steam's CDN.
-export const skins: Skin[] = catalogueEntries.map((entry) => ({ ...entry, image: `/items/${entry.id}.webp` }));
+export const skins: Skin[] = [...catalogueEntries, ...extraCatalogueEntries].map((entry) => ({ ...entry, image: `/items/${entry.id}.webp` }));
 
 const ids = (...values: string[]) => values;
 
-export const cases: CaseItem[] = [
+const standardCases: CaseItem[] = [
+  { id: "starter-drop", image: "/cases/starter-drop.webp", name: "STARTER DROP", tag: "BUDGET", coinCost: 5, tone: "blue", icon: "", description: "A cheap first case covering every weapon class.", featuredSkinIds: [] },
   { id: "neon-strike", image: "/cases/neon-strike.webp", name: "NEON STRIKE", tag: "POPULAR", coinCost: 25, tone: "lime", icon: "✦", description: "Bright finishes. Bold energy.", featuredSkinIds: ids("m9-gamma-doppler", "mp5-phosphor", "p250-see", "ak-vulcan") },
   { id: "redline", image: "/cases/redline.webp", name: "REDLINE", tag: "COMMUNITY PICK", coinCost: 50, tone: "red", icon: "◈", description: "Red-hot rifles and ruthless finishes.", featuredSkinIds: ids("karambit-ruby", "awp-asiimov", "m4a4-how", "ump-primalsaber", "usp-kill-confirmed") },
   { id: "gold-rush", image: "/cases/gold-rush.webp", name: "GOLD RUSH", tag: "PREMIUM LOOK", coinCost: 100, tone: "gold", icon: "✧", description: "Iconic finishes, including rare knife and glove drops.", featuredSkinIds: ids("awp-dragon-lore", "deagle-blaze", "glock-fade", "r8-fade", "nova-antique", "gold-karambit-tiger-tooth", "gold-butterfly-fade", "gold-sport-gloves-hedge-maze", "gold-specialist-gloves-crimson-kimono") },
@@ -86,8 +89,15 @@ export const cases: CaseItem[] = [
   { id: "heavy-metal", image: "/cases/heavy-metal.webp", name: "HEAVY METAL", tag: "HEAVY CLASS", coinCost: 7500, tone: "red", icon: "✹", description: "Shotguns and machine-gun mayhem.", featuredSkinIds: ids("nova-antique", "xm-incinegator", "mag-justice", "sawedoff-apocalypto", "negev-mjolnir", "m249-spectre") },
   { id: "knife-dreams", image: "/cases/knife-dreams.webp", name: "KNIFE DREAMS", tag: "KNIFE EDITION", coinCost: 10000, tone: "violet", icon: "★", description: "A curated virtual knife showcase.", featuredSkinIds: ids("karambit-ruby", "m9-gamma-doppler", "butterfly-doppler", "ursus-ultraviolet", "paracord-crimson") },
   { id: "glove-game", image: "/cases/glove-game.webp", name: "GLOVE GAME", tag: "GLOVE EDITION", coinCost: 15000, tone: "blue", icon: "✧", description: "Standout glove designs for your showcase.", featuredSkinIds: ids("sport-gloves-pandora", "gloves-crimson-kimono") },
-  { id: "all-access", image: "/cases/all-access.webp", name: "ALL ACCESS", tag: "FULL ARMOURY", coinCost: 25000, tone: "gold", icon: "✺", description: "A little bit of everything in one case.", featuredSkinIds: skins.map((skin) => skin.id) }
+  { id: "all-access", image: "/cases/all-access.webp", name: "ALL ACCESS", tag: "FULL ARMOURY", coinCost: 25000, tone: "gold", icon: "✺", description: "A little bit of everything in one case.", featuredSkinIds: [] }
 ];
+
+// Append generated items to the hand-written pools; ALL ACCESS contains the whole catalogue.
+for (const item of standardCases) {
+  item.featuredSkinIds = item.id === "all-access" ? skins.map((skin) => skin.id) : [...new Set([...item.featuredSkinIds, ...(extraPools[item.id] ?? [])])];
+}
+
+export const cases: CaseItem[] = [...standardCases, ...eventCases].sort((a, b) => a.coinCost - b.coinCost);
 
 export const demoDrops = [
   { user: "pixelghost", item: "AK-47 | Vulcan", tone: "blue", time: "just now" },
