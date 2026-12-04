@@ -22,7 +22,9 @@ export default function Home() {
     setOpening(true);
     setOpened(null);
     window.setTimeout(() => {
-      const result = skins[Math.floor(Math.random() * skins.length)];
+      const eligible = skins.filter((skin) => item.featuredSkinIds.includes(skin.id));
+      const pool = eligible.length > 0 ? eligible : skins;
+      const result = pool[Math.floor(Math.random() * pool.length)];
       setOpened(result);
       setOpening(false);
       setNotice(`Demo drop ready: ${result.weapon} | ${result.name}`);
