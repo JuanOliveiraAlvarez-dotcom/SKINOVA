@@ -25,3 +25,12 @@ a{color:inherit;text-decoration:none}
 .case-art{isolation:isolate}
 .case-art:before{content:"";position:absolute;inset:-40%;z-index:1;pointer-events:none;background:linear-gradient(110deg,transparent 42%,rgba(255,255,255,.13) 50%,transparent 58%);animation:item-shine 4s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Distinct visual identities for the case vault */
+.case-art.tone-lime{background:radial-gradient(ellipse at 50% 35%,rgba(163,246,92,.3),transparent 58%),linear-gradient(145deg,#293b25,#101510 72%)}
+.case-art.tone-red{background:radial-gradient(ellipse at 50% 35%,rgba(255,73,73,.3),transparent 58%),linear-gradient(145deg,#3b2022,#150e10 72%)}
+.case-art.tone-gold{background:radial-gradient(ellipse at 50% 35%,rgba(235,184,76,.32),transparent 58%),linear-gradient(145deg,#3b3220,#15120d 72%)}
+.case-art.tone-violet{background:radial-gradient(ellipse at 50% 35%,rgba(166,112,255,.3),transparent 58%),linear-gradient(145deg,#30233d,#120f18 72%)}
+.case-art.tone-blue{background:radial-gradient(ellipse at 50% 35%,rgba(78,157,255,.3),transparent 58%),linear-gradient(145deg,#203246,#0d131b 72%)}
+.case-art.tone-orange{background:radial-gradient(ellipse at 50% 35%,rgba(255,133,64,.3),transparent 58%),linear-gradient(145deg,#3b2a20,#17100c 72%)}
