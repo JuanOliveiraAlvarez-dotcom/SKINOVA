@@ -1,6 +1,6 @@
 import type { CaseItem, Skin } from "@/types/catalog";
 
-// Illustrative catalogue entries only. These are not redeemable or transferable CS2 items.
+// Illustrative CS2-inspired catalogue. Demo items are not redeemable or transferable.
 export const skins: Skin[] = [
   { id: "awp-dragon-lore", name: "Dragon Lore", weapon: "AWP", rarity: "Covert", tone: "gold", code: "AWP" },
   { id: "karambit-ruby", name: "Ruby", weapon: "Karambit", rarity: "Extraordinary", tone: "red", code: "★" },
@@ -57,7 +57,7 @@ const ids = (...values: string[]) => values;
 export const cases: CaseItem[] = [
   { id: "neon-strike", name: "NEON STRIKE", tag: "POPULAR", credits: 250, tone: "lime", icon: "✦", description: "Bright finishes. Bold energy.", featuredSkinIds: ids("m9-gamma-doppler", "mp5-phosphor", "p250-see", "ak-vulcan") },
   { id: "redline", name: "REDLINE", tag: "COMMUNITY PICK", credits: 350, tone: "red", icon: "◈", description: "Red-hot rifles and ruthless finishes.", featuredSkinIds: ids("karambit-ruby", "awp-asiimov", "m4a4-how", "ump-primalsaber", "usp-kill-confirmed") },
-  { id: "gold-rush", name: "GOLD RUSH", tag: "PREMIUM LOOK", credits: 500, tone: "gold", icon: "✧", description: "Golden finishes and iconic pulls.", featuredSkinIds: ids("awp-dragon-lore", "deagle-blaze", "glock-fade", "r8-fade", "nova-antique") },
+  { id: "gold-rush", name: "GOLD RUSH", tag: "PREMIUM LOOK", credits: 500, tone: "gold", icon: "✧", description: "Iconic finishes, including rare knife and glove drops.", featuredSkinIds: ids("awp-dragon-lore", "deagle-blaze", "glock-fade", "r8-fade", "nova-antique", "gold-karambit-tiger-tooth", "gold-butterfly-fade", "gold-sport-gloves-hedge-maze", "gold-specialist-gloves-crimson-kimono") },
   { id: "phantom", name: "PHANTOM", tag: "RARE FINDS", credits: 650, tone: "violet", icon: "⬡", description: "Dark tones. Legendary style.", featuredSkinIds: ids("sport-gloves-pandora", "butterfly-doppler", "ursus-ultraviolet", "mp9-starlight") },
   { id: "rifle-lab", name: "RIFLE LAB", tag: "RIFLE SPECIAL", credits: 300, tone: "blue", icon: "⌁", description: "A showcase of iconic assault rifles.", featuredSkinIds: ids("ak-vulcan", "m4a4-how", "m4a1s-printstream", "galil-chatterbox", "famas-afterimage", "aug-akihabara", "sg-integrale") },
   { id: "sniper-elite", name: "SNIPER ELITE", tag: "PRECISION", credits: 450, tone: "orange", icon: "⌖", description: "Long-range legends and precision finishes.", featuredSkinIds: ids("awp-dragon-lore", "awp-asiimov", "ssg-dragonfire", "scar-cyrex", "g3-high-seas") },
