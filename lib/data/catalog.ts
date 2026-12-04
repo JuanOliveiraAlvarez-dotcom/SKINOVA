@@ -1,7 +1,7 @@
 import type { CaseItem, Skin } from "@/types/catalog";
 
 // Illustrative CS2-inspired catalogue. Demo items are not redeemable or transferable.
-export const skins: Skin[] = [
+const catalogueEntries: Omit<Skin, "image">[] = [
   { id: "awp-dragon-lore", name: "Dragon Lore", weapon: "AWP", rarity: "Covert", tone: "gold", code: "AWP" },
   { id: "karambit-ruby", name: "Ruby", weapon: "Karambit", rarity: "Extraordinary", tone: "red", code: "★", goldTier: true },
   { id: "m9-gamma-doppler", name: "Gamma Doppler", weapon: "M9 Bayonet", rarity: "Extraordinary", tone: "lime", code: "M9", goldTier: true },
@@ -68,21 +68,25 @@ export const skins: Skin[] = [
   { id: "gold-specialist-gloves-crimson-kimono", name: "Crimson Kimono", weapon: "Specialist Gloves", rarity: "★ Extraordinary", tone: "gold", code: "★", goldTier: true }
 ];
 
+// Item renders come from the community CSGO-API catalogue (https://github.com/ByMykel/CSGO-API).
+// They were downloaded once and are served from /public/items so the demo never hotlinks Steam's CDN.
+export const skins: Skin[] = catalogueEntries.map((entry) => ({ ...entry, image: `/items/${entry.id}.webp` }));
+
 const ids = (...values: string[]) => values;
 
 export const cases: CaseItem[] = [
-  { id: "neon-strike", name: "NEON STRIKE", tag: "POPULAR", coinCost: 25, tone: "lime", icon: "✦", description: "Bright finishes. Bold energy.", featuredSkinIds: ids("m9-gamma-doppler", "mp5-phosphor", "p250-see", "ak-vulcan") },
-  { id: "redline", name: "REDLINE", tag: "COMMUNITY PICK", coinCost: 50, tone: "red", icon: "◈", description: "Red-hot rifles and ruthless finishes.", featuredSkinIds: ids("karambit-ruby", "awp-asiimov", "m4a4-how", "ump-primalsaber", "usp-kill-confirmed") },
-  { id: "gold-rush", name: "GOLD RUSH", tag: "PREMIUM LOOK", coinCost: 100, tone: "gold", icon: "✧", description: "Iconic finishes, including rare knife and glove drops.", featuredSkinIds: ids("awp-dragon-lore", "deagle-blaze", "glock-fade", "r8-fade", "nova-antique", "gold-karambit-tiger-tooth", "gold-butterfly-fade", "gold-sport-gloves-hedge-maze", "gold-specialist-gloves-crimson-kimono") },
-  { id: "phantom", name: "PHANTOM", tag: "RARE FINDS", coinCost: 250, tone: "violet", icon: "⬡", description: "Dark tones. Legendary style.", featuredSkinIds: ids("sport-gloves-pandora", "butterfly-doppler", "ursus-ultraviolet", "mp9-starlight") },
-  { id: "rifle-lab", name: "RIFLE LAB", tag: "RIFLE SPECIAL", coinCost: 500, tone: "blue", icon: "⌁", description: "A showcase of iconic assault rifles.", featuredSkinIds: ids("ak-vulcan", "m4a4-how", "m4a1s-printstream", "galil-chatterbox", "famas-afterimage", "aug-akihabara", "sg-integrale") },
-  { id: "sniper-elite", name: "SNIPER ELITE", tag: "PRECISION", coinCost: 1000, tone: "orange", icon: "⌖", description: "Long-range legends and precision finishes.", featuredSkinIds: ids("awp-dragon-lore", "awp-asiimov", "ssg-dragonfire", "scar-cyrex", "g3-high-seas") },
-  { id: "sidearm-showdown", name: "SIDEARM SHOWDOWN", tag: "PISTOL SPECIAL", coinCost: 2500, tone: "gold", icon: "⌁", description: "Small arms. Big personality.", featuredSkinIds: ids("glock-fade", "usp-kill-confirmed", "deagle-blaze", "five-seveN-monkey", "tec9-fuel", "p250-see", "cz-tacticat", "dual-berettas-heist", "r8-fade", "p2000-fire") },
-  { id: "smg-rush", name: "SMG RUSH", tag: "FAST ACTION", coinCost: 5000, tone: "lime", icon: "≫", description: "Fast-firing favourites from every corner.", featuredSkinIds: ids("mp9-starlight", "mac10-neon", "p90-asiimov", "ump-primalsaber", "mp7-bloodsport", "mp5-phosphor", "bizon-highroller") },
-  { id: "heavy-metal", name: "HEAVY METAL", tag: "HEAVY CLASS", coinCost: 7500, tone: "red", icon: "✹", description: "Shotguns and machine-gun mayhem.", featuredSkinIds: ids("nova-antique", "xm-incinegator", "mag-justice", "sawedoff-apocalypto", "negev-mjolnir", "m249-spectre") },
-  { id: "knife-dreams", name: "KNIFE DREAMS", tag: "KNIFE EDITION", coinCost: 10000, tone: "violet", icon: "★", description: "A curated virtual knife showcase.", featuredSkinIds: ids("karambit-ruby", "m9-gamma-doppler", "butterfly-doppler", "ursus-ultraviolet", "paracord-crimson") },
-  { id: "glove-game", name: "GLOVE GAME", tag: "GLOVE EDITION", coinCost: 15000, tone: "blue", icon: "✧", description: "Standout glove designs for your showcase.", featuredSkinIds: ids("sport-gloves-pandora", "gloves-crimson-kimono") },
-  { id: "all-access", name: "ALL ACCESS", tag: "FULL ARMOURY", coinCost: 25000, tone: "gold", icon: "✺", description: "A little bit of everything in one case.", featuredSkinIds: skins.map((skin) => skin.id) }
+  { id: "neon-strike", image: "/cases/neon-strike.webp", name: "NEON STRIKE", tag: "POPULAR", coinCost: 25, tone: "lime", icon: "✦", description: "Bright finishes. Bold energy.", featuredSkinIds: ids("m9-gamma-doppler", "mp5-phosphor", "p250-see", "ak-vulcan") },
+  { id: "redline", image: "/cases/redline.webp", name: "REDLINE", tag: "COMMUNITY PICK", coinCost: 50, tone: "red", icon: "◈", description: "Red-hot rifles and ruthless finishes.", featuredSkinIds: ids("karambit-ruby", "awp-asiimov", "m4a4-how", "ump-primalsaber", "usp-kill-confirmed") },
+  { id: "gold-rush", image: "/cases/gold-rush.webp", name: "GOLD RUSH", tag: "PREMIUM LOOK", coinCost: 100, tone: "gold", icon: "✧", description: "Iconic finishes, including rare knife and glove drops.", featuredSkinIds: ids("awp-dragon-lore", "deagle-blaze", "glock-fade", "r8-fade", "nova-antique", "gold-karambit-tiger-tooth", "gold-butterfly-fade", "gold-sport-gloves-hedge-maze", "gold-specialist-gloves-crimson-kimono") },
+  { id: "phantom", image: "/cases/phantom.webp", name: "PHANTOM", tag: "RARE FINDS", coinCost: 250, tone: "violet", icon: "⬡", description: "Dark tones. Legendary style.", featuredSkinIds: ids("sport-gloves-pandora", "butterfly-doppler", "ursus-ultraviolet", "mp9-starlight") },
+  { id: "rifle-lab", image: "/cases/rifle-lab.webp", name: "RIFLE LAB", tag: "RIFLE SPECIAL", coinCost: 500, tone: "blue", icon: "⌁", description: "A showcase of iconic assault rifles.", featuredSkinIds: ids("ak-vulcan", "m4a4-how", "m4a1s-printstream", "galil-chatterbox", "famas-afterimage", "aug-akihabara", "sg-integrale") },
+  { id: "sniper-elite", image: "/cases/sniper-elite.webp", name: "SNIPER ELITE", tag: "PRECISION", coinCost: 1000, tone: "orange", icon: "⌖", description: "Long-range legends and precision finishes.", featuredSkinIds: ids("awp-dragon-lore", "awp-asiimov", "ssg-dragonfire", "scar-cyrex", "g3-high-seas") },
+  { id: "sidearm-showdown", image: "/cases/sidearm-showdown.webp", name: "SIDEARM SHOWDOWN", tag: "PISTOL SPECIAL", coinCost: 2500, tone: "gold", icon: "⌁", description: "Small arms. Big personality.", featuredSkinIds: ids("glock-fade", "usp-kill-confirmed", "deagle-blaze", "five-seveN-monkey", "tec9-fuel", "p250-see", "cz-tacticat", "dual-berettas-heist", "r8-fade", "p2000-fire") },
+  { id: "smg-rush", image: "/cases/smg-rush.webp", name: "SMG RUSH", tag: "FAST ACTION", coinCost: 5000, tone: "lime", icon: "≫", description: "Fast-firing favourites from every corner.", featuredSkinIds: ids("mp9-starlight", "mac10-neon", "p90-asiimov", "ump-primalsaber", "mp7-bloodsport", "mp5-phosphor", "bizon-highroller") },
+  { id: "heavy-metal", image: "/cases/heavy-metal.webp", name: "HEAVY METAL", tag: "HEAVY CLASS", coinCost: 7500, tone: "red", icon: "✹", description: "Shotguns and machine-gun mayhem.", featuredSkinIds: ids("nova-antique", "xm-incinegator", "mag-justice", "sawedoff-apocalypto", "negev-mjolnir", "m249-spectre") },
+  { id: "knife-dreams", image: "/cases/knife-dreams.webp", name: "KNIFE DREAMS", tag: "KNIFE EDITION", coinCost: 10000, tone: "violet", icon: "★", description: "A curated virtual knife showcase.", featuredSkinIds: ids("karambit-ruby", "m9-gamma-doppler", "butterfly-doppler", "ursus-ultraviolet", "paracord-crimson") },
+  { id: "glove-game", image: "/cases/glove-game.webp", name: "GLOVE GAME", tag: "GLOVE EDITION", coinCost: 15000, tone: "blue", icon: "✧", description: "Standout glove designs for your showcase.", featuredSkinIds: ids("sport-gloves-pandora", "gloves-crimson-kimono") },
+  { id: "all-access", image: "/cases/all-access.webp", name: "ALL ACCESS", tag: "FULL ARMOURY", coinCost: 25000, tone: "gold", icon: "✺", description: "A little bit of everything in one case.", featuredSkinIds: skins.map((skin) => skin.id) }
 ];
 
 export const demoDrops = [

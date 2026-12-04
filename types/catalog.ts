@@ -7,6 +7,8 @@ export type Skin = {
   rarity: string;
   tone: SkinTone;
   code: string;
+  /** Local path of the item render (from the CSGO-API community catalogue). */
+  image: string;
   goldTier?: boolean;
   caseEligible?: boolean;
 };
@@ -18,6 +20,8 @@ export type CaseItem = {
   coinCost: number;
   tone: SkinTone;
   icon: string;
+  /** Local path of the original SKINOVA case illustration. */
+  image: string;
   description: string;
   featuredSkinIds: string[];
 };

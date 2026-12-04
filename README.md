@@ -7,7 +7,8 @@ SKINOVA is an independent fan-made demo. It uses fictional credits and simulated
 ## Safety and scope
 
 - No deposits, cash wagers, paid credits, withdrawals, transfers or cash-equivalent prizes.
-- Catalogue entries use CS2 item names as illustrative references; the current UI uses original CSS artwork, not official item renders.
+- Catalogue entries use CS2 item names as illustrative references. Item cards show the public CS2 item renders listed by the community [CSGO-API](https://github.com/ByMykel/CSGO-API) catalogue, stored locally in `public/items/`. Case covers in `public/cases/` are original SKINOVA illustrations, not official case art.
+- Every image has descriptive alt text and a text fallback if it fails to load.
 - No Steam trading or inventory integration.
 - No affiliation with Valve.
 
