@@ -45,7 +45,11 @@ export const skins: Skin[] = [
   { id: "butterfly-doppler", name: "Doppler", weapon: "Butterfly Knife", rarity: "Covert", tone: "violet", code: "BF" },
   { id: "ursus-ultraviolet", name: "Ultraviolet", weapon: "Ursus Knife", rarity: "Covert", tone: "violet", code: "U" },
   { id: "paracord-crimson", name: "Crimson Web", weapon: "Paracord Knife", rarity: "Covert", tone: "red", code: "P" },
-  { id: "zeus-olympus", name: "Olympus", weapon: "Zeus x27", rarity: "Classified", tone: "lime", code: "Z" }
+  { id: "zeus-olympus", name: "Olympus", weapon: "Zeus x27", rarity: "Classified", tone: "lime", code: "Z" },
+  { id: "skinova-aurum-one", name: "AURUM // 01", weapon: "SKINOVA Relic", rarity: "SKINOVA EXCLUSIVE", tone: "gold", code: "01", exclusive: true },
+  { id: "skinova-solstice", name: "SOLSTICE", weapon: "SKINOVA Relic", rarity: "SKINOVA EXCLUSIVE", tone: "gold", code: "SOL", exclusive: true },
+  { id: "skinova-gilded-phantom", name: "GILDED PHANTOM", weapon: "SKINOVA Relic", rarity: "SKINOVA EXCLUSIVE", tone: "gold", code: "GP", exclusive: true },
+  { id: "skinova-crown-zero", name: "CROWN ZERO", weapon: "SKINOVA Relic", rarity: "SKINOVA EXCLUSIVE", tone: "gold", code: "0", exclusive: true }
 ];
 
 const ids = (...values: string[]) => values;
