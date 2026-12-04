@@ -1,0 +1,32 @@
+# SKINOVA — Product roadmap
+
+## Phase 1 — Visual MVP
+- [x] Premium dark visual identity and responsive homepage
+- [x] Featured demo cases and fictional credits
+- [x] Simulated case opening
+- [x] Session-only collection inventory
+- [x] Demo leaderboard and Battles preview
+- [x] Loading and not-found states
+
+## Phase 2 — Product foundations
+- [ ] Extract reusable navigation, case, skin and collection components
+- [ ] Move catalogue and case configuration into typed data modules
+- [ ] Add automated unit and component tests
+- [ ] Add accessibility review and reduced-motion support
+- [ ] Add persistent demo profile and collection (no economic value)
+- [ ] Add admin-only catalogue editor
+
+## Phase 3 — Social demo features
+- [ ] User profiles with display names and avatars
+- [ ] Friends and invite links
+- [ ] Simulated case battles with deterministic round history
+- [ ] Demo leaderboard based on activity, not item value
+
+## Phase 4 — Release readiness
+- [ ] Security and dependency audit
+- [ ] Performance and mobile QA
+- [ ] Error monitoring and privacy-conscious analytics
+- [ ] Deployment pipeline and production environment
+
+## Product guardrails
+SKINOVA remains a free-play collection simulator. Do not add deposits, paid credits, cash wagers, withdrawals, Steam trading, transferable rewards, cash-equivalent prizes or mechanisms that imply real-world item value.
