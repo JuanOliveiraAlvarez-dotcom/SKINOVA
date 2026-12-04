@@ -8,13 +8,14 @@ export type Skin = {
   tone: SkinTone;
   code: string;
   goldTier?: boolean;
+  caseEligible?: boolean;
 };
 
 export type CaseItem = {
   id: string;
   name: string;
   tag: string;
-  credits: number;
+  coinCost: number;
   tone: SkinTone;
   icon: string;
   description: string;
