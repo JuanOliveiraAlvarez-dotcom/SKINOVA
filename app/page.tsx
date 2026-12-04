@@ -1,54 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { Brand } from "@/components/brand";
+import { SkinArt } from "@/components/skin-art";
+import { cases, skins } from "@/lib/data/catalog";
+import type { CaseItem, Skin } from "@/types/catalog";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDownRight, ArrowRight, Flame, Menu, Package, ShieldCheck, Sparkles, Swords, Trophy, X } from "lucide-react";
-
-type CaseItem = { name: string; tag: string; credits: number; tone: string; icon: string; description: string };
-type Skin = { name: string; weapon: string; rarity: string; tone: string; code: string };
-
-const cases: CaseItem[] = [
-  { name: "NEON STRIKE", tag: "POPULAR", credits: 250, tone: "lime", icon: "✦", description: "Bright finishes. Bold energy." },
-  { name: "REDLINE", tag: "COMMUNITY PICK", credits: 500, tone: "red", icon: "◈", description: "A collection with an edge." },
-  { name: "GOLD RUSH", tag: "PREMIUM LOOK", credits: 900, tone: "gold", icon: "✧", description: "Iconic gold-inspired finishes." },
-  { name: "PHANTOM", tag: "RARE FINDS", credits: 1200, tone: "violet", icon: "⬡", description: "Dark tones. Legendary style." }
-];
-
-const skins: Skin[] = [
-  { name: "Dragon Lore", weapon: "AWP", rarity: "Covert", tone: "gold", code: "AWP" },
-  { name: "Ruby", weapon: "Karambit", rarity: "Extraordinary", tone: "red", code: "★" },
-  { name: "Gamma Doppler", weapon: "M9 Bayonet", rarity: "Covert", tone: "lime", code: "M9" },
-  { name: "Pandora's Box", weapon: "Sport Gloves", rarity: "Extraordinary", tone: "violet", code: "G" },
-  { name: "Vulcan", weapon: "AK-47", rarity: "Covert", tone: "blue", code: "AK" },
-  { name: "Asiimov", weapon: "AWP", rarity: "Covert", tone: "orange", code: "AWP" }
-];
-
-const recent = [
-  { user: "pixelghost", item: "AK-47 | Vulcan", tone: "blue", time: "just now" },
-  { user: "n0va.exe", item: "AWP | Asiimov", tone: "orange", time: "12 sec ago" },
-  { user: "clutchking", item: "Karambit | Ruby", tone: "red", time: "28 sec ago" },
-  { user: "lunar", item: "M9 Bayonet | Gamma Doppler", tone: "lime", time: "41 sec ago" }
-];
-
-function Brand() {
-  return <a href="#" className="flex items-center gap-2.5" aria-label="Skinova home">
-    <span className="grid h-10 w-10 place-items-center rounded-xl border border-[#a3f65c]/40 bg-[#a3f65c]/10 text-[#a3f65c] shadow-[0_0_24px_rgba(163,246,92,.12)]">
-      <svg viewBox="0 0 40 40" className="h-7 w-7" fill="none" aria-hidden="true"><path d="M28.7 8.5H16.2c-4.1 0-6.7 2.2-6.7 5.7 0 3.2 2.3 4.7 6.1 5.6l8.4 2c2.4.6 3.7 1.4 3.7 3.2 0 2-1.6 3.1-4.1 3.1H10.2" stroke="currentColor" strokeWidth="4" strokeLinecap="square"/><path d="m27.5 8.5 3.2 3.2-3.2 3.2" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
-    </span>
-    <span className="display text-[27px] font-extrabold tracking-[.04em]">SKINOVA<span className="text-[#a3f65c]">.</span></span>
-  </a>;
-}
-
-function SkinArt({ skin, large = false }: { skin: Skin; large?: boolean }) {
-  return <div className={`relative flex items-center justify-center overflow-hidden rounded-xl border border-white/[.08] ${large ? "h-44" : "h-32"} tone-${skin.tone}`}>
-    <div className="absolute inset-0 opacity-80" style={{ background: skin.tone === "gold" ? "radial-gradient(circle at 50% 40%,#a8792b66,transparent 65%)" : skin.tone === "red" ? "radial-gradient(circle at 50% 40%,#b52e3e66,transparent 65%)" : skin.tone === "violet" ? "radial-gradient(circle at 50% 40%,#8454c766,transparent 65%)" : skin.tone === "blue" ? "radial-gradient(circle at 50% 40%,#397cc766,transparent 65%)" : skin.tone === "orange" ? "radial-gradient(circle at 50% 40%,#c46c3266,transparent 65%)" : "radial-gradient(circle at 50% 40%,#8bcf4d66,transparent 65%)" }} />
-    <div className="relative z-10 text-center">
-      <div className="display text-5xl font-black tracking-tighter text-white/90 drop-shadow-[0_8px_20px_rgba(0,0,0,.7)]">{skin.code}</div>
-      <div className="mt-1 text-[9px] font-bold uppercase tracking-[.25em] text-white/50">CS2 COLLECTION</div>
-    </div>
-    <span className="absolute bottom-2 right-3 text-[9px] font-bold uppercase tracking-widest text-white/50">{skin.rarity}</span>
-  </div>;
-}
 
 export default function Home() {
   const [credits, setCredits] = useState(2500);
