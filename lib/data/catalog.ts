@@ -46,10 +46,10 @@ export const skins: Skin[] = [
   { id: "ursus-ultraviolet", name: "Ultraviolet", weapon: "Ursus Knife", rarity: "Covert", tone: "violet", code: "U" },
   { id: "paracord-crimson", name: "Crimson Web", weapon: "Paracord Knife", rarity: "Covert", tone: "red", code: "P" },
   { id: "zeus-olympus", name: "Olympus", weapon: "Zeus x27", rarity: "Classified", tone: "lime", code: "Z" },
-  { id: "skinova-aurum-one", name: "AURUM // 01", weapon: "SKINOVA Relic", rarity: "SKINOVA EXCLUSIVE", tone: "gold", code: "01", exclusive: true },
-  { id: "skinova-solstice", name: "SOLSTICE", weapon: "SKINOVA Relic", rarity: "SKINOVA EXCLUSIVE", tone: "gold", code: "SOL", exclusive: true },
-  { id: "skinova-gilded-phantom", name: "GILDED PHANTOM", weapon: "SKINOVA Relic", rarity: "SKINOVA EXCLUSIVE", tone: "gold", code: "GP", exclusive: true },
-  { id: "skinova-crown-zero", name: "CROWN ZERO", weapon: "SKINOVA Relic", rarity: "SKINOVA EXCLUSIVE", tone: "gold", code: "0", exclusive: true }
+  { id: "gold-karambit-tiger-tooth", name: "Tiger Tooth", weapon: "Karambit", rarity: "★ Extraordinary", tone: "gold", code: "★", goldTier: true },
+  { id: "gold-butterfly-fade", name: "Fade", weapon: "Butterfly Knife", rarity: "★ Extraordinary", tone: "gold", code: "★", goldTier: true },
+  { id: "gold-sport-gloves-hedge-maze", name: "Hedge Maze", weapon: "Sport Gloves", rarity: "★ Extraordinary", tone: "gold", code: "★", goldTier: true },
+  { id: "gold-specialist-gloves-crimson-kimono", name: "Crimson Kimono", weapon: "Specialist Gloves", rarity: "★ Extraordinary", tone: "gold", code: "★", goldTier: true }
 ];
 
 const ids = (...values: string[]) => values;
