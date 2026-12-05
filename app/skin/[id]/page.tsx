@@ -1,0 +1,82 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, ArrowUpCircle } from "lucide-react";
+import { PriceNote, Usd } from "@/components/price";
+import { SkinArt, ItemThumb } from "@/components/skin-art";
+import { rarityHex } from "@/lib/rarity";
+import { cases, skins } from "@/lib/data/catalog";
+import { weaponCategory } from "@/lib/data/categories";
+import { formatMoney, itemValue, itemWear } from "@/lib/economy";
+import { cachedPools, formatChance, itemChance } from "@/lib/odds";
+
+export function generateStaticParams() {
+  return skins.map((s) => ({ id: s.id }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const skin = skins.find((s) => s.id === id);
+  return { title: skin ? `${skin.weapon} | ${skin.name} — SKINOVA` : "Item not found — SKINOVA" };
+}
+
+export default async function SkinPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const skin = skins.find((s) => s.id === id);
+  if (!skin) notFound();
+  const color = skin.goldTier ? "#f6d477" : rarityHex(skin.rarity);
+  const foundIn = cases.flatMap((c) => {
+    const pool = cachedPools(c).find((p) => !p.fromCatalogue && p.items.some((s) => s.id === skin.id));
+    return pool ? [{ c, chance: itemChance(pool) }] : [];
+  }).sort((a, b) => b.chance - a.chance);
+  const similar = skins.filter((s) => s.id !== skin.id && (s.weapon === skin.weapon || (s.goldTier && skin.goldTier && weaponCategory(s.weapon) === weaponCategory(skin.weapon)))).sort((a, b) => Math.abs(itemValue(a.id) - itemValue(skin.id)) - Math.abs(itemValue(b.id) - itemValue(skin.id))).slice(0, 6);
+
+  return (
+    <div className="space-y-6">
+      <Link href="/collection#catalogue" className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/60 hover:text-white"><ArrowLeft size={16} /> All items</Link>
+      <section className="panel grid gap-6 p-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:p-8" style={{ background: `radial-gradient(600px 300px at 30% 50%, ${color}22, transparent 70%), #151720` }}>
+        <SkinArt skin={skin} large />
+        <div>
+          <div className="text-sm font-bold uppercase tracking-[.18em]" style={{ color }}>{skin.goldTier ? "★ Knife / Gloves" : skin.rarity}</div>
+          <h1 className="display mt-1 text-5xl font-black leading-[.95]">{skin.name}</h1>
+          <p className="text-white/60">{skin.weapon} · {weaponCategory(skin.weapon)}{itemWear(skin.id) ? ` · ${itemWear(skin.id)}` : ""}</p>
+          <div className="mt-5 grid grid-cols-2 gap-3">
+            <div className="rounded-xl bg-black/30 p-3"><div className="text-xs text-white/45">Market reference</div><div className="text-3xl font-black"><Usd skinId={skin.id} /></div></div>
+            <div className="rounded-xl bg-black/30 p-3"><div className="text-xs text-white/45">Sells in SKINOVA for</div><div className="text-3xl font-black tabular-nums">{formatMoney(itemValue(skin.id))}</div></div>
+          </div>
+          <Link href="/upgrade" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold hover:border-white/35"><ArrowUpCircle size={16} className="text-[#ffa31a]" /> Aim for it in the upgrader</Link>
+          <PriceNote className="mt-4" />
+        </div>
+      </section>
+
+      <section>
+        <h2 className="mb-3 text-xl font-bold">Drops from</h2>
+        {foundIn.length === 0 ? <p className="text-sm text-white/50">Not in a specific case — it can come from catalogue fallbacks, trade-ups, battles or the upgrader.</p> : (
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {foundIn.map(({ c, chance }) => (
+              <Link key={c.id} href={`/case/${c.id}`} className="panel flex items-center gap-3 p-2.5 transition hover:border-white/20">
+                {/* eslint-disable-next-line @next/next/no-img-element -- local case art */}
+                <img src={c.image} alt="" className="h-12 w-16 object-contain" />
+                <div className="min-w-0 flex-1"><div className="truncate font-semibold">{c.name}</div><div className="text-xs text-white/45">{formatMoney(c.coinCost)} per case</div></div>
+                <span className="text-sm font-bold tabular-nums">{formatChance(chance)}</span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {similar.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-xl font-bold">Similar items</h2>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            {similar.map((s) => (
+              <Link key={s.id} href={`/skin/${s.id}`} className="panel flex items-center gap-2 p-2 transition hover:border-white/20">
+                <ItemThumb skin={s} />
+                <div className="min-w-0 text-sm"><div className="truncate font-semibold">{s.name}</div><Usd skinId={s.id} className="text-xs text-white/60" /></div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
