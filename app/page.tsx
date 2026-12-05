@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, ArrowUpCircle, CalendarClock, FileSignature, Gift, Search, Swords, Zap } from "lucide-react";
+import { ArrowRight, ArrowUpCircle, CalendarClock, CircleDollarSign, FileSignature, Gift, Search, Swords, Zap } from "lucide-react";
 import { CaseCard, priceTier, priceTiers } from "@/components/case-card";
 import { HeroShowcase } from "@/components/hero-showcase";
+import { BonusCases } from "@/components/bonus-cases";
 import { useDemo } from "@/components/demo-store";
 import { BotBadge, Usd } from "@/components/price";
 import { ItemThumb, rarityHex } from "@/components/skin-art";
@@ -46,7 +47,8 @@ const modes = [
   { href: "/battles", title: "Case battles", note: "Up to 4 players · highest value takes all", icon: Swords, color: "#ff4d6d" },
   { href: "/upgrade", title: "Upgrader", note: "Turn your skins into a better one", icon: ArrowUpCircle, color: "#4e9dff" },
   { href: "/upgrade#contracts", title: "Contracts", note: "10 skins in, 1 higher rarity out", icon: FileSignature, color: "#a670ff" },
-  { href: "/rewards", title: "Free rewards", note: "Daily bonus, missions and levels", icon: Gift, color: "#ffa31a" }
+  { href: "/rewards", title: "Free rewards", note: "Daily bonus, missions and levels", icon: Gift, color: "#ffa31a" },
+  { href: "#bonus-cases", title: "Bonus cases", note: "68% bonus hit · rare CS2 item jackpots", icon: CircleDollarSign, color: "#56d5c7" }
 ];
 
 export default function Home() {
@@ -75,14 +77,14 @@ export default function Home() {
   const standard = cases.filter((c) => !c.eventId);
   const eventCases = cases.filter((c) => c.eventId);
   const liveEvents = rotation.live.length ? rotation.live : events.slice(0, 2).map((e) => e.id);
-  const jump = [...priceTiers.map((t) => ({ id: t.id.toLowerCase(), label: t.title })), { id: "events", label: "Events" }];
+  const jump = [{ id: "bonus-cases", label: "Bonus cases" }, ...priceTiers.map((t) => ({ id: t.id.toLowerCase(), label: t.title })), { id: "events", label: "Events" }];
 
   return (
     <div className="space-y-10">
       <HeroShowcase />
 
       {/* Game modes */}
-      <section className="grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="Game modes">
+      <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" aria-label="Game modes">
         {modes.map(({ href, title, note, icon: Icon, color }) => (
           <Link key={title} href={href} className="group relative overflow-hidden rounded-xl border border-white/[.06] bg-[#151720] p-4 transition hover:-translate-y-0.5 hover:border-white/15">
             <span className="absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-25 blur-2xl transition group-hover:opacity-50" style={{ background: color }} />
@@ -117,6 +119,8 @@ export default function Home() {
         </Section>
       ) : (
         <>
+          <BonusCases />
+
           {priceTiers.map((t) => {
             const list = standard.filter((c) => priceTier(c.coinCost) === t.id);
             return <Section key={t.id} id={t.id.toLowerCase()} title={t.title} note={t.note} count={list.length}><div className={grid}>{list.map(card)}</div></Section>;
