@@ -99,7 +99,7 @@ for (const item of standardCases) {
   item.featuredSkinIds = item.id === "all-access" ? skins.map((skin) => skin.id) : [...new Set([...item.featuredSkinIds, ...(extraPools[item.id] ?? [])])];
 }
 
-// Fictional Nova Coin prices come from lib/data/case-prices.ts (expected item value and target return); hand-written costs are only fallbacks.
+// Fictional demo-dollar prices come from lib/data/case-prices.ts (expected item value and target return); hand-written costs are only fallbacks.
 export const cases: CaseItem[] = [...standardCases, ...classicCases, ...eventCases]
   .map((c) => ({ ...c, coinCost: casePrices[c.id] ?? c.coinCost }))
   .sort((a, b) => a.coinCost - b.coinCost);

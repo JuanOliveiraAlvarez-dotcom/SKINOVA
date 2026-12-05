@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpCircle, Box, Coins, Gift, Layers, Plus, Swords, Trophy, User, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowUpCircle, Box, Gift, Layers, Plus, Swords, Trophy, User, Volume2, VolumeX, X } from "lucide-react";
 import { onSoundChange, setSoundEnabled, sfx, soundEnabled } from "@/components/fx";
 import { formatMoney } from "@/lib/economy";
 import { useDemo } from "@/components/demo-store";
@@ -69,11 +69,11 @@ export function TopBar() {
         <div className="ml-auto flex items-center gap-2">
           <SoundToggle />
           <div className="flex h-10 items-stretch overflow-hidden rounded-lg border border-white/10 bg-[#151720]">
-            <Link href="/profile" className="flex flex-col justify-center px-3 text-right" title="Nova Coins · fictional demo balance">
-              <span className="flex items-center justify-end gap-1 text-[9px] font-bold uppercase tracking-[.14em] text-white/40"><Coins size={10} className="text-[#ffa31a]" />Nova Coins</span>
-              <span className="block text-sm font-black tabular-nums text-[#ffa31a]">{hydrated ? state.coins.toLocaleString("en-US") : "—"}</span>
+            <Link href="/profile" className="flex flex-col justify-center px-3 text-right" title="Fictional demo-dollar balance — no cash value">
+              <span className="block text-[9px] font-bold uppercase tracking-[.14em] text-white/40"><span className="hidden sm:inline">Demo </span>balance</span>
+              <span className="block text-sm font-black tabular-nums text-[#ffa31a]">{hydrated ? formatMoney(state.coins) : "—"}</span>
             </Link>
-            <Link href="/rewards" aria-label="Get free Nova Coins" title="Free Nova Coins" className="grid w-10 place-items-center bg-[#ffa31a] text-[#1a1206] transition hover:bg-[#ffb84d]"><Plus size={18} strokeWidth={3} /></Link>
+            <Link href="/rewards" aria-label="Get free demo balance" title="Free demo balance" className="grid w-10 place-items-center bg-[#ffa31a] text-[#1a1206] transition hover:bg-[#ffb84d]"><Plus size={18} strokeWidth={3} /></Link>
           </div>
           <Link href="/profile" className="relative grid h-10 w-10 place-items-center rounded-lg border border-white/10 bg-gradient-to-br from-[#262a3c] to-[#151720] transition hover:border-white/25" aria-label={`Your profile, level ${hydrated ? level.level : ""}`}>
             <User size={18} className="text-white/70" />
@@ -175,7 +175,7 @@ export function SiteFooter() {
         <Logo />
         <div className="space-y-2 md:pl-8">
           <p><strong className="text-white/70">SKINOVA is an independent CS2 collection simulator and is not affiliated with, endorsed by or connected to Valve.</strong> CS2 names, item renders and case art belong to their owners; images come from the community CSGO-API catalogue.</p>
-          <p>Nova Coins, cases and drops are a free-play demo with no real value. Coins cannot be bought, withdrawn, traded, transferred or sent to Steam. Drop odds are shown for every case and a higher price does not improve them. Dollar figures are approximate market references from a fixed public snapshot, shown for information only; SKINOVA never buys or sells items for money. Rankings, live feeds and battle opponents include simulated bots, always tagged “sim bot”.</p>
+          <p>The dollar balance, cases and drops are a free demo with no real value. They cannot be bought, withdrawn, traded, transferred or sent to Steam. Drop odds are shown for every case and a higher price does not improve them. Dollar amounts are approximate market references from a fixed public snapshot, shown for information only; SKINOVA never buys or sells items for money. Rankings, live feeds and battle opponents include simulated bots, always tagged “sim bot”.</p>
           <p><Link href="/how-it-works" className="font-semibold text-[#ffa31a] hover:underline">How it works: balance, odds, prices and bots</Link></p>
         </div>
       </div>

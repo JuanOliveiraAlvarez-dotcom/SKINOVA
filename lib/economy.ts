@@ -1,12 +1,12 @@
-// Demo economy. A fixed market-reference snapshot (lib/data/prices.ts) determines fictional Nova Coin values.
-// Balances use integer coin units and cannot be purchased, withdrawn, transferred or exchanged for anything real.
+// Demo economy. A fixed market-reference snapshot (lib/data/prices.ts) sets a fictional dollar balance stored in cents.
+// Demo dollars cannot be purchased, withdrawn, transferred or exchanged for anything real.
 import { referencePrices, PRICE_SNAPSHOT } from "@/lib/data/prices";
 import { cachedPools } from "@/lib/odds";
 import type { CaseItem, Skin } from "@/types/catalog";
 
 export { PRICE_SNAPSHOT };
 export const COINS_PER_USD = 100;
-/** Target long-run demo-coin return: 95 % of a case's expected item value. */
+/** Target long-run demo-dollar return: 95 % of a case's expected item value. */
 export const CASE_RETURN_TARGET = 0.95;
 /** A case is priced from its expected item value at the disclosed target return. */
 export const CASE_MARGIN = 1 / CASE_RETURN_TARGET;
@@ -19,7 +19,7 @@ export function itemWear(skinId: string): string | null {
   return referencePrices[skinId]?.wear ?? null;
 }
 
-/** Fictional Nova Coin amount paid when selling an item inside the simulator. */
+/** Fictional demo-dollar amount paid when selling an item inside the simulator. */
 export function itemValue(skinId: string): number {
   return Math.max(1, Math.round(itemUsd(skinId) * COINS_PER_USD));
 }
@@ -32,7 +32,7 @@ export function caseExpectedValue(item: CaseItem): number {
   }, 0);
 }
 
-/** Long-run expected item value as a share of the case's demo-coin cost. */
+/** Long-run expected item value as a share of the case's demo-dollar cost. */
 export function caseReturnPercent(item: CaseItem): number {
   return item.coinCost > 0 ? (caseExpectedValue(item) / item.coinCost) * 100 : 0;
 }
@@ -49,11 +49,11 @@ export function caseValueRange(item: CaseItem) {
 export const formatUsd = (usd: number) =>
   `$${usd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-/** Convert fictional Nova Coins to their informational USD reference equivalent. */
+/** Convert demo-dollar cents to their informational USD reference equivalent. */
 export const coinsToUsd = (coins: number) => coins / COINS_PER_USD;
 
-/** Format a fictional Nova Coin amount. */
-export const formatMoney = (coins: number) => `${Math.round(coins).toLocaleString("en-US")} NC`;
+/** Format an amount of fictional demo dollars stored in cents. */
+export const formatMoney = (cents: number) => formatUsd(Math.round(cents) / 100);
 
 export function sumValue(ids: string[]) {
   return ids.reduce((a, id) => a + itemValue(id), 0);

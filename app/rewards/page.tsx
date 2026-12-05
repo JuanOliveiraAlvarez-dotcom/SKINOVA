@@ -98,7 +98,7 @@ export default function RewardsPage() {
         </Card>
       </div>
 
-      <Card icon={<Award size={19} className="text-[#ffa31a]" />} title="Achievements" note={`One-time goals with demo coin rewards · ${state.achievements.length}/${achievements.length} claimed.`}>
+      <Card icon={<Award size={19} className="text-[#ffa31a]" />} title="Achievements" note={`One-time goals with demo dollar rewards · ${state.achievements.length}/${achievements.length} claimed.`}>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {achievements.map((a) => {
             const progress = Math.min(a.metric(achievementProgress(state)), a.goal);

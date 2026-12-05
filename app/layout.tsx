@@ -18,7 +18,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <DemoProvider>
           <div className="bg-[#ffa31a]/[.07] px-4 py-1 text-center text-[11px] text-white/50">
-            Independent CS2 simulator · Nova Coins demo only — no purchases, withdrawals or real value · not affiliated with Valve ·{" "}
+            Independent CS2 simulator · Demo dollars only — no purchases, withdrawals or real value · not affiliated with Valve ·{" "}
             <Link href="/how-it-works" className="font-semibold text-[#ffa31a] hover:underline">How it works</Link>
           </div>
           <TopBar />

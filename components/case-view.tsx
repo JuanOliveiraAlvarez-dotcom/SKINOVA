@@ -127,7 +127,7 @@ export function CaseView({ id }: { id: string }) {
             <span>Average drop <strong className="text-white/75">{formatMoney(ev)}</strong></span>
             <span>Average return <strong className="text-white/75">{caseReturnPercent(item).toFixed(1)}%</strong> of case cost</span>
           </div>
-          <p className="mx-auto mt-2 flex max-w-3xl items-start justify-center gap-1.5 text-center text-[11px] text-white/35"><Info size={12} className="mt-0.5 shrink-0" />The average is calculated across many simulated openings; one opening can return more or less. Rarity odds stay the same across cases, so a higher price never improves them. Nova Coins and item values are fictional and cannot be withdrawn or transferred. The average does not guarantee any single result.</p>
+          <p className="mx-auto mt-2 flex max-w-3xl items-start justify-center gap-1.5 text-center text-[11px] text-white/35"><Info size={12} className="mt-0.5 shrink-0" />The average is calculated across many simulated openings; one opening can return more or less. Rarity odds stay the same across cases, so a higher price never improves them. Demo dollars and item values are fictional and cannot be withdrawn or transferred. The average does not guarantee any single result.</p>
         </div>
       </section>
 
@@ -215,7 +215,7 @@ function ResultDialog({ skin, caseName, resolved, canOpenAgain, cost, onKeep, on
           <div className="mt-5 grid gap-2">
             <button type="button" onClick={onKeep} className="flex items-center justify-center gap-2 rounded-xl bg-[#ffa31a] px-4 py-3 text-base font-bold text-[#1a1206] hover:bg-[#ffb84d]"><Layers size={18} /> Add to collection</button>
             <button type="button" onClick={onSell} className="flex items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/85 hover:border-white/35"><Coins size={16} /> Sell for {formatMoney(value)}</button>
-            <p className="text-xs text-white/40">Selling adds fictional Nova Coins to your balance. Closing this window keeps the item.</p>
+            <p className="text-xs text-white/40">Selling adds the fictional dollar value to your balance. Closing this window keeps the item.</p>
           </div>
         ) : (
           <div className="mt-5 grid gap-2">

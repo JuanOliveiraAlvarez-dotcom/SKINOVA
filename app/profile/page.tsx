@@ -54,7 +54,7 @@ export default function ProfilePage() {
         <div className="rounded-xl border border-white/10 bg-black/25 px-5 py-3 text-right">
           <div className="text-sm text-white/50">Balance</div>
           <div className="text-3xl font-black tabular-nums">{formatMoney(state.coins)}</div>
-          <div className="text-xs text-white/40">Nova Coins · demo only, no real value</div>
+          <div className="text-xs text-white/40">Demo dollars · no cash value</div>
           <div className="mt-2 border-t border-white/10 pt-2 text-sm text-white/50">Collection <CoinsWithUsd coins={value} className="font-semibold text-white" /></div>
         </div>
       </section>
@@ -109,7 +109,7 @@ export default function ProfilePage() {
 
       <section className="rounded-2xl border border-white/10 bg-[#171923] p-4">
         <h2 className="text-lg font-bold">Reset profile</h2>
-        <p className="text-sm text-white/50">Clears your level, collection, missions and coin history in this browser and starts again with the starting balance.</p>
+        <p className="text-sm text-white/50">Clears your level, collection, missions and balance history in this browser and starts again with the starting balance.</p>
         {confirmReset ? (
           <div className="mt-3 flex gap-2">
             <button type="button" onClick={() => { reset(); setConfirmReset(false); }} className="rounded-lg bg-red-400/90 px-4 py-2 text-sm font-bold text-black">Yes, reset everything</button>

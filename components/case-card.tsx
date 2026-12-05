@@ -31,7 +31,7 @@ export function CaseCard({ item, live = false, affordable = true }: { item: Case
       href={`/case/${item.id}`}
       className="case-tile group relative flex flex-col items-center rounded-2xl px-2 pb-4 pt-3 text-center transition duration-300 hover:bg-white/[.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ffa31a]"
       style={{ ["--tile-glow" as string]: `${glow}55` }}
-      aria-label={`${item.name}, ${formatMoney(item.coinCost)} demo balance. View contents and odds`}
+      aria-label={`${item.name}, ${formatMoney(item.coinCost)} demo dollars. View contents and odds`}
     >
       {live && <span className="absolute right-2 top-2 z-20 flex items-center gap-1 rounded-md bg-[#ffa31a] px-1.5 py-0.5 text-[10px] font-black uppercase text-[#1a1206]"><Zap size={10} /> XP ×2</span>}
       {event && <span className="absolute left-2 top-2 z-20 rounded-md bg-black/50 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider" style={{ color: event.accent }}>Event</span>}
@@ -51,7 +51,7 @@ export function CaseCard({ item, live = false, affordable = true }: { item: Case
       <div className={`mt-2 inline-flex items-center rounded-lg px-4 py-1.5 text-sm font-black tabular-nums transition ${affordable ? "bg-[#ffa31a] text-[#1a1206] shadow-[0_6px_18px_-6px_rgba(255,163,26,.7)] group-hover:bg-[#ffb84d]" : "bg-white/[.06] text-white/45"}`}>
         {formatMoney(item.coinCost)}
       </div>
-      <div className="mt-1 text-[10px] font-semibold tabular-nums text-white/40">~{caseReturnPercent(item).toFixed(1)}% average coin return</div>
+      <div className="mt-1 text-[10px] font-semibold tabular-nums text-white/40">~{caseReturnPercent(item).toFixed(1)}% average return</div>
     </Link>
   );
 }

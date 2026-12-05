@@ -14,7 +14,7 @@ export function Usd({ skinId, className = "" }: { skinId: string; className?: st
   return <span className={`tabular-nums ${className}`} title={priceTitle}>{formatUsd(itemUsd(skinId))}</span>;
 }
 
-/** A fictional Nova Coin balance amount. */
+/** A fictional demo-dollar balance amount. */
 export function CoinsWithUsd({ coins, className = "" }: { coins: number; className?: string }) {
   return (
     <span className={`tabular-nums ${className}`}>
@@ -26,7 +26,7 @@ export function CoinsWithUsd({ coins, className = "" }: { coins: number; classNa
 export function PriceNote({ className = "" }: { className?: string }) {
   return (
     <p className={`text-xs text-white/40 ${className}`}>
-      $ = approximate market reference ({PRICE_SNAPSHOT.source}, {PRICE_SNAPSHOT.date}), informational only. The snapshot only sets fictional Nova Coin values; coins cannot be bought, withdrawn, transferred or exchanged for anything real.
+      $ = approximate market reference ({PRICE_SNAPSHOT.source}, {PRICE_SNAPSHOT.date}), informational only. The snapshot sets fictional demo-dollar values; this balance cannot be bought, withdrawn, transferred or exchanged for anything real.
     </p>
   );
 }
