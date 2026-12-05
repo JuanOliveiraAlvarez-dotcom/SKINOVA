@@ -6,7 +6,7 @@ import { SkinArt, ItemThumb } from "@/components/skin-art";
 import { rarityHex } from "@/lib/rarity";
 import { cases, skins } from "@/lib/data/catalog";
 import { weaponCategory } from "@/lib/data/categories";
-import { formatCoins, itemValue, itemWear } from "@/lib/economy";
+import { formatMoney, itemValue, itemWear } from "@/lib/economy";
 import { cachedPools, formatChance, itemChance } from "@/lib/odds";
 
 export function generateStaticParams() {
@@ -33,7 +33,7 @@ export default async function SkinPage({ params }: { params: Promise<{ id: strin
   return (
     <div className="space-y-6">
       <Link href="/collection#catalogue" className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/60 hover:text-white"><ArrowLeft size={16} /> All items</Link>
-      <section className="panel grid gap-6 p-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:p-8" style={{ background: `radial-gradient(600px 300px at 30% 50%, ${color}22, transparent 70%), #111512` }}>
+      <section className="panel grid gap-6 p-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:p-8" style={{ background: `radial-gradient(600px 300px at 30% 50%, ${color}22, transparent 70%), #151720` }}>
         <SkinArt skin={skin} large />
         <div>
           <div className="text-sm font-bold uppercase tracking-[.18em]" style={{ color }}>{skin.goldTier ? "★ Knife / Gloves" : skin.rarity}</div>
@@ -41,9 +41,9 @@ export default async function SkinPage({ params }: { params: Promise<{ id: strin
           <p className="text-white/60">{skin.weapon} · {weaponCategory(skin.weapon)}{itemWear(skin.id) ? ` · ${itemWear(skin.id)}` : ""}</p>
           <div className="mt-5 grid grid-cols-2 gap-3">
             <div className="rounded-xl bg-black/30 p-3"><div className="text-xs text-white/45">Market reference</div><div className="text-3xl font-black"><Usd skinId={skin.id} /></div></div>
-            <div className="rounded-xl bg-black/30 p-3"><div className="text-xs text-white/45">Sells in SKINOVA for</div><div className="text-3xl font-black tabular-nums">{formatCoins(itemValue(skin.id))}</div></div>
+            <div className="rounded-xl bg-black/30 p-3"><div className="text-xs text-white/45">Sells in SKINOVA for</div><div className="text-3xl font-black tabular-nums">{formatMoney(itemValue(skin.id))}</div></div>
           </div>
-          <Link href="/upgrade" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold hover:border-white/35"><ArrowUpCircle size={16} className="text-[#a3f65c]" /> Aim for it in the upgrader</Link>
+          <Link href="/upgrade" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold hover:border-white/35"><ArrowUpCircle size={16} className="text-[#ffa31a]" /> Aim for it in the upgrader</Link>
           <PriceNote className="mt-4" />
         </div>
       </section>
@@ -56,7 +56,7 @@ export default async function SkinPage({ params }: { params: Promise<{ id: strin
               <Link key={c.id} href={`/case/${c.id}`} className="panel flex items-center gap-3 p-2.5 transition hover:border-white/20">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local case art */}
                 <img src={c.image} alt="" className="h-12 w-16 object-contain" />
-                <div className="min-w-0 flex-1"><div className="truncate font-semibold">{c.name}</div><div className="text-xs text-white/45">{formatCoins(c.coinCost)} per case</div></div>
+                <div className="min-w-0 flex-1"><div className="truncate font-semibold">{c.name}</div><div className="text-xs text-white/45">{formatMoney(c.coinCost)} per case</div></div>
                 <span className="text-sm font-bold tabular-nums">{formatChance(chance)}</span>
               </Link>
             ))}

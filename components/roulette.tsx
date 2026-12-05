@@ -27,12 +27,12 @@ export function Roulette({ strip, stopOffset, durationMs, onDone }: { strip: Ski
     if (card !== lastCard.current) { lastCard.current = card; sfx.tick(); }
   };
   return (
-    <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#0a0d0b] py-3" aria-hidden="true">
-      <div className="pointer-events-none absolute inset-y-0 left-0 z-20 w-16 bg-gradient-to-r from-[#0a0d0b] to-transparent sm:w-28" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-16 bg-gradient-to-l from-[#0a0d0b] to-transparent sm:w-28" />
-      <div data-roulette-marker className="absolute inset-y-0 left-1/2 z-30 w-[3px] -translate-x-1/2 bg-[#a3f65c] shadow-[0_0_18px_4px_rgba(163,246,92,.5)]" />
-      <div className="absolute left-1/2 top-0 z-30 h-0 w-0 -translate-x-1/2 border-x-[9px] border-t-[11px] border-x-transparent border-t-[#a3f65c]" />
-      <div className="absolute bottom-0 left-1/2 z-30 h-0 w-0 -translate-x-1/2 border-x-[9px] border-b-[11px] border-x-transparent border-b-[#a3f65c]" />
+    <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#0b0c12] py-3" aria-hidden="true">
+      <div className="pointer-events-none absolute inset-y-0 left-0 z-20 w-16 bg-gradient-to-r from-[#0b0c12] to-transparent sm:w-28" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-16 bg-gradient-to-l from-[#0b0c12] to-transparent sm:w-28" />
+      <div data-roulette-marker className="absolute inset-y-0 left-1/2 z-30 w-[3px] -translate-x-1/2 bg-[#ffa31a] shadow-[0_0_18px_4px_rgba(255,163,26,.5)]" />
+      <div className="absolute left-1/2 top-0 z-30 h-0 w-0 -translate-x-1/2 border-x-[9px] border-t-[11px] border-x-transparent border-t-[#ffa31a]" />
+      <div className="absolute bottom-0 left-1/2 z-30 h-0 w-0 -translate-x-1/2 border-x-[9px] border-b-[11px] border-x-transparent border-b-[#ffa31a]" />
       <motion.div
         className="flex w-max"
         style={{ gap: CARD_GAP, paddingLeft: `calc(50% - ${CARD_WIDTH / 2}px)` }}
@@ -45,7 +45,7 @@ export function Roulette({ strip, stopOffset, durationMs, onDone }: { strip: Ski
         {strip.map((item, index) => {
           const color = item.goldTier ? "#f6d477" : rarityHex(item.rarity);
           return (
-            <div key={`${item.id}-${index}`} data-roulette-card data-name={`${item.weapon} | ${item.name}`} className={`shrink-0 rounded-lg border bg-[#151b16] p-1.5 transition-transform duration-300 ${stopped && index === WINNER_INDEX ? "winner-flash scale-105 border-white/40" : "border-white/[.07]"} ${stopped && index !== WINNER_INDEX ? "opacity-40" : ""}`} style={{ width: CARD_WIDTH, boxShadow: `inset 0 -3px 0 ${color}`, ["--win" as string]: color }}>
+            <div key={`${item.id}-${index}`} data-roulette-card data-name={`${item.weapon} | ${item.name}`} className={`shrink-0 rounded-lg border bg-[#191b26] p-1.5 transition-transform duration-300 ${stopped && index === WINNER_INDEX ? "winner-flash scale-105 border-white/40" : "border-white/[.07]"} ${stopped && index !== WINNER_INDEX ? "opacity-40" : ""}`} style={{ width: CARD_WIDTH, boxShadow: `inset 0 -3px 0 ${color}`, ["--win" as string]: color }}>
               <ItemThumb skin={item} className="h-24 w-full" />
               <div className="mt-1.5 truncate px-0.5 text-xs font-semibold text-white/80">{item.weapon}</div>
               <div className="truncate px-0.5 pb-1 text-xs text-white/50">{item.name}</div>

@@ -1,6 +1,6 @@
 // Demo economy. Every item has an approximate market reference price in USD (a fixed snapshot, see
 // lib/data/prices.ts). Inside SKINOVA that reference only sets a value in fictional Nova Coins:
-// 1 USD of reference = 100 Nova Coins. Nova Coins cannot be bought, withdrawn or exchanged for anything real.
+// Balances are stored in cents of a demo dollar that cannot be deposited, withdrawn or exchanged for anything real.
 import { referencePrices, PRICE_SNAPSHOT } from "@/lib/data/prices";
 import { cachedPools } from "@/lib/odds";
 import type { CaseItem, Skin } from "@/types/catalog";
@@ -18,7 +18,7 @@ export function itemWear(skinId: string): string | null {
   return referencePrices[skinId]?.wear ?? null;
 }
 
-/** Demo value in Nova Coins: what selling the item inside the simulator pays. */
+/** Demo value in cents: what selling the item inside the simulator pays. */
 export function itemValue(skinId: string): number {
   return Math.max(1, Math.round(itemUsd(skinId) * COINS_PER_USD));
 }
@@ -43,10 +43,11 @@ export function caseValueRange(item: CaseItem) {
 export const formatUsd = (usd: number) =>
   `$${usd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-/** USD reference for an amount of Nova Coins (display only). */
+/** USD reference for an amount in cents (display only). */
 export const coinsToUsd = (coins: number) => coins / COINS_PER_USD;
 
-export const formatCoins = (n: number) => `◆ ${Math.round(n).toLocaleString("en-US")}`;
+/** Demo balance in cents → "$1,234.56". */
+export const formatMoney = (cents: number) => formatUsd(Math.round(cents) / 100);
 
 export function sumValue(ids: string[]) {
   return ids.reduce((a, id) => a + itemValue(id), 0);

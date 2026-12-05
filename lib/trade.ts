@@ -1,5 +1,5 @@
 // Trade-up contracts, the upgrader and case battles. Pure functions: the demo store applies the results.
-// All items and Nova Coins involved are fictional and have no monetary value.
+// All items and the demo balance involved are fictional and have no monetary value.
 import { cases, skins } from "@/lib/data/catalog";
 import { itemValue } from "@/lib/economy";
 import { cachedPools, rollDrop, tierOf, type Tier } from "@/lib/odds";

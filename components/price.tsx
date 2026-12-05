@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 import { SkinArt, rarityHex } from "@/components/skin-art";
-import { PRICE_SNAPSHOT, coinsToUsd, formatCoins, formatUsd, itemUsd, itemValue, itemWear } from "@/lib/economy";
+import { PRICE_SNAPSHOT, formatMoney, formatUsd, itemUsd, itemWear } from "@/lib/economy";
 import type { Skin } from "@/types/catalog";
 
 export const priceTitle = `Approximate market reference (${PRICE_SNAPSHOT.source}, snapshot ${PRICE_SNAPSHOT.date}). Shown for information only — SKINOVA items cannot be sold for real money.`;
@@ -14,11 +14,11 @@ export function Usd({ skinId, className = "" }: { skinId: string; className?: st
   return <span className={`tabular-nums ${className}`} title={priceTitle}>{formatUsd(itemUsd(skinId))}</span>;
 }
 
-/** A Nova Coin amount with its USD reference next to it. */
+/** A demo balance amount. */
 export function CoinsWithUsd({ coins, className = "" }: { coins: number; className?: string }) {
   return (
     <span className={`tabular-nums ${className}`}>
-      {formatCoins(coins)} <span className="font-normal text-white/40" title={priceTitle}>≈ {formatUsd(coinsToUsd(coins))} ref.</span>
+      {formatMoney(coins)}
     </span>
   );
 }
@@ -26,7 +26,7 @@ export function CoinsWithUsd({ coins, className = "" }: { coins: number; classNa
 export function PriceNote({ className = "" }: { className?: string }) {
   return (
     <p className={`text-xs text-white/40 ${className}`}>
-      $ = approximate market reference ({PRICE_SNAPSHOT.source}, {PRICE_SNAPSHOT.date}), informational only. In SKINOVA items sell for demo Nova Coins (1 $ ref. = ◆ 100), which have no monetary value and cannot be withdrawn.
+      $ = approximate market reference ({PRICE_SNAPSHOT.source}, {PRICE_SNAPSHOT.date}), informational only. Selling adds that amount to your demo balance, which has no real value and cannot be withdrawn.
     </p>
   );
 }
@@ -38,21 +38,18 @@ export function ItemTile({ skin, subtitle, selected, onClick, disabled, children
   const color = rarityColor(skin);
   const body = (
     <>
-      {selected && <span className="absolute right-2 top-2 z-10 grid h-5 w-5 place-items-center rounded-full bg-[#a3f65c] text-[#101510]"><Check size={13} strokeWidth={3} /></span>}
+      {selected && <span className="absolute right-2 top-2 z-10 grid h-5 w-5 place-items-center rounded-full bg-[#ffa31a] text-[#1a1206]"><Check size={13} strokeWidth={3} /></span>}
       <SkinArt skin={skin} />
       <div className={`px-1 ${compact ? "pt-1.5" : "pt-2"}`}>
         <div className="truncate text-[11px] text-white/45">{skin.weapon}{itemWear(skin.id) ? ` · ${itemWear(skin.id)}` : ""}</div>
         <div className="truncate text-sm font-semibold">{skin.name}</div>
         {subtitle && <div className="truncate text-[11px]" style={{ color }}>{subtitle}</div>}
-        <div className="mt-1 flex items-baseline justify-between gap-1">
-          <Usd skinId={skin.id} className="text-sm font-bold text-white" />
-          <span className="text-[11px] tabular-nums text-white/40">{formatCoins(itemValue(skin.id))}</span>
-        </div>
+        <Usd skinId={skin.id} className="mt-1 block text-sm font-bold text-white" />
       </div>
       {children}
     </>
   );
-  const cls = `relative rounded-xl border bg-[#121713] p-1.5 text-left transition ${selected ? "border-[#a3f65c]/70 ring-1 ring-[#a3f65c]/40" : "border-white/[.07]"}`;
+  const cls = `relative rounded-xl border bg-[#171923] p-1.5 text-left transition ${selected ? "border-[#ffa31a]/70 ring-1 ring-[#ffa31a]/40" : "border-white/[.07]"}`;
   const style = { boxShadow: `inset 0 -2px 0 ${color}` };
   return onClick ? (
     <button type="button" onClick={onClick} disabled={disabled} aria-pressed={selected} className={`${cls} hover:border-white/25 disabled:cursor-not-allowed disabled:opacity-40`} style={style}>{body}</button>

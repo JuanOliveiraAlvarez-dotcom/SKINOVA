@@ -1,4 +1,4 @@
-// One-time achievements. Rewards are demo Nova Coins only.
+// One-time achievements. Rewards are demo balance only.
 export type AchievementProgress = {
   opened: number;
   sold: number;
@@ -6,7 +6,7 @@ export type AchievementProgress = {
   contracts: number;
   battlesWon: number;
   level: number;
-  peakValue: number; // highest collection value reached, in Nova Coins
+  peakValue: number; // highest collection value reached, in cents
   bestRank: number; // best tier ever obtained: 0 Mil-Spec … 3 Covert, 4 Gold
 };
 
@@ -23,7 +23,7 @@ export const achievements: Achievement[] = [
   { id: "contract-1", title: "Trade-up", description: "Complete a trade-up contract", goal: 1, reward: 800, metric: (p) => p.contracts },
   { id: "battle-win", title: "Battle winner", description: "Win a case battle", goal: 1, reward: 1000, metric: (p) => p.battlesWon },
   { id: "battle-5", title: "Arena champion", description: "Win 5 case battles", goal: 5, reward: 3000, metric: (p) => p.battlesWon },
-  { id: "value-50k", title: "Growing collection", description: "Reach a collection value of ◆ 50,000", goal: 50_000, reward: 2000, metric: (p) => p.peakValue },
-  { id: "value-500k", title: "Showcase", description: "Reach a collection value of ◆ 500,000", goal: 500_000, reward: 10_000, metric: (p) => p.peakValue },
+  { id: "value-50k", title: "Growing collection", description: "Reach a collection value of $500", goal: 50_000, reward: 2000, metric: (p) => p.peakValue },
+  { id: "value-500k", title: "Showcase", description: "Reach a collection value of $5,000", goal: 500_000, reward: 10_000, metric: (p) => p.peakValue },
   { id: "level-10", title: "Veteran", description: "Reach level 10", goal: 10, reward: 2500, metric: (p) => p.level }
 ];

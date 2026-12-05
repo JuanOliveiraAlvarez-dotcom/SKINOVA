@@ -85,7 +85,7 @@ export function CatalogueBrowser() {
           const count = skins.filter((s) => weaponCategory(s.weapon) === c).length;
           const active = category === c;
           return (
-            <button key={c} type="button" aria-pressed={active} onClick={() => reset(() => { setCategory(active ? "all" : c); setWeapon("all"); })} className={`rounded-md border px-3 py-1.5 text-xs font-bold uppercase  transition ${active ? "border-[#a3f65c]/40 bg-[#a3f65c]/10 text-[#a3f65c]" : "border-white/10 text-white/45 hover:border-white/30"}`}>
+            <button key={c} type="button" aria-pressed={active} onClick={() => reset(() => { setCategory(active ? "all" : c); setWeapon("all"); })} className={`rounded-md border px-3 py-1.5 text-xs font-bold uppercase  transition ${active ? "border-[#ffa31a]/40 bg-[#ffa31a]/10 text-[#ffa31a]" : "border-white/10 text-white/45 hover:border-white/30"}`}>
               {c} <span className="text-white/30">{count}</span>
             </button>
           );
@@ -97,7 +97,7 @@ export function CatalogueBrowser() {
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {filtered.slice(0, limit).map((s) => (
-            <Link key={s.id} href={`/skin/${s.id}`} className="soft-border block rounded-xl bg-[#171d18] p-2 transition hover:-translate-y-1 hover:border-[#a3f65c]/30">
+            <Link key={s.id} href={`/skin/${s.id}`} className="soft-border block rounded-xl bg-[#1b1d28] p-2 transition hover:-translate-y-1 hover:border-[#ffa31a]/30">
               <SkinArt skin={s} />
               <div className="px-1 pb-1 pt-3">
                 <div className="truncate text-xs font-bold text-white/45">{s.weapon} · {weaponCategory(s.weapon)}</div>
@@ -110,7 +110,7 @@ export function CatalogueBrowser() {
       )}
       {filtered.length > limit && (
         <div className="mt-6 text-center">
-          <button type="button" onClick={() => setLimit((l) => l + PAGE)} className="rounded-lg border border-white/15 px-5 py-3 text-xs font-bold uppercase  text-white/70 transition hover:border-[#a3f65c]/40 hover:text-white">
+          <button type="button" onClick={() => setLimit((l) => l + PAGE)} className="rounded-lg border border-white/15 px-5 py-3 text-xs font-bold uppercase  text-white/70 transition hover:border-[#ffa31a]/40 hover:text-white">
             Show more ({filtered.length - limit} left)
           </button>
         </div>

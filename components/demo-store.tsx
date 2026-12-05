@@ -4,7 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { achievements, type AchievementProgress } from "@/lib/achievements";
 import { cases, skins } from "@/lib/data/catalog";
-import { itemValue } from "@/lib/economy";
+import { formatMoney, itemValue } from "@/lib/economy";
 import { cachedPools, rollDrop, tierOf, tierRank, type Tier } from "@/lib/odds";
 import {
   EVENT_XP_MULTIPLIER, REFILL_AMOUNT, REFILL_THRESHOLD, STARTING_COINS, checkInReward, collectionSets, dayKey, eventRotation,
@@ -122,7 +122,7 @@ function addXp(s: DemoState, amount: number, notes: string[]): DemoState {
   const after = levelFromXp(next.xp).level;
   for (let lvl = before + 1; lvl <= after; lvl++) {
     next = addCoins(next, levelCoinReward(lvl), `Level ${lvl} reward`);
-    notes.push(`Level ${lvl}! +${levelCoinReward(lvl)} demo Nova Coins`);
+    notes.push(`Level ${lvl}! +${formatMoney(levelCoinReward(lvl))} demo balance`);
     const itemId = levelItemRewards[lvl];
     if (itemId && skinById.has(itemId)) {
       next = addItems(next, [{ skinId: itemId, caseId: null, source: "level" }]);
@@ -257,7 +257,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   const openCase = useCallback((item: CaseItem): OpenResult => {
     const s = rollDay(ref.current);
     if (s.pending) return { error: "Resolve your current drop first." };
-    if (s.coins < item.coinCost) return { error: "Not enough demo Nova Coins." };
+    if (s.coins < item.coinCost) return { error: "Not enough demo balance." };
     const skin = rollDrop(cachedPools(item));
     const id = uid();
     commit((cur) => {
@@ -309,7 +309,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     if (list.length === 0 || list.length !== caseIds.length || list.length > BATTLE_MAX_ROUNDS) return { error: `Pick 1–${BATTLE_MAX_ROUNDS} cases.` };
     if (bots < 1 || bots > 3) return { error: "Choose 1–3 bot opponents." };
     const cost = list.reduce((a, c) => a + c.coinCost, 0);
-    if (s.coins < cost) return { error: "Not enough demo Nova Coins." };
+    if (s.coins < cost) return { error: "Not enough demo balance." };
     if (s.pending) return { error: "Resolve your current drop first." };
     const result = simulateBattle(caseIds, bots, s.name);
     const won = result.winner === 0;

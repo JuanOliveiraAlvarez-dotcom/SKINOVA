@@ -9,7 +9,7 @@ import { sfx } from "@/components/fx";
 import { CoinsWithUsd, ItemTile, PriceNote } from "@/components/price";
 import { ItemThumb } from "@/components/skin-art";
 import { skinCategories, weaponCategory } from "@/lib/data/categories";
-import { formatCoins, itemValue } from "@/lib/economy";
+import { formatMoney, itemValue } from "@/lib/economy";
 import { tierOf, tierRank, tiers } from "@/lib/odds";
 import { collectionSets } from "@/lib/progression";
 
@@ -61,14 +61,14 @@ export default function CollectionPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="display text-4xl font-black">Collection</h1>
-          <p className="text-sm text-white/55">Keep your best drops, sell the rest for Nova Coins, or use them in the upgrader, trade-up contracts and battles.</p>
+          <p className="text-sm text-white/55">Keep your best drops, sell the rest to top up your demo balance, or use them in the upgrader, trade-up contracts and battles.</p>
         </div>
-        <div className="rounded-xl border border-white/10 bg-[#121713] px-4 py-2.5 text-right">
+        <div className="rounded-xl border border-white/10 bg-[#171923] px-4 py-2.5 text-right">
           <div className="text-xs text-white/45">Collection value</div>
           <div className="text-xl font-black">{hydrated ? <CoinsWithUsd coins={value} /> : "—"}</div>
         </div>
       </div>
-      <div className="flex gap-1 rounded-xl border border-white/10 bg-[#121713] p-1" role="tablist">
+      <div className="flex gap-1 rounded-xl border border-white/10 bg-[#171923] p-1" role="tablist">
         {tabs.map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${tab === id ? "bg-white/[.08] text-white" : "text-white/55 hover:text-white"}`}>{label}</button>
         ))}
@@ -93,7 +93,7 @@ export default function CollectionPage() {
           {!hydrated ? <p className="text-white/50">Loading…</p> : items.length === 0 ? (
             <div className="rounded-xl border border-dashed border-white/10 py-12 text-center">
               <p className="font-semibold text-white/70">{state.inventory.length ? "No items match these filters." : "Your collection is empty."}</p>
-              {!state.inventory.length && <Link href="/" className="mt-3 inline-block rounded-lg bg-[#a3f65c] px-4 py-2 text-sm font-bold text-[#101510]">Open a case</Link>}
+              {!state.inventory.length && <Link href="/" className="mt-3 inline-block rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206]">Open a case</Link>}
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
@@ -106,16 +106,16 @@ export default function CollectionPage() {
 
           {selected.length > 0 && (
             <div className="fixed inset-x-0 bottom-16 z-40 px-3 lg:bottom-4">
-              <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-2xl border border-white/15 bg-[#151b16]/95 p-3 shadow-2xl backdrop-blur">
+              <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-2xl border border-white/15 bg-[#191b26]/95 p-3 shadow-2xl backdrop-blur">
                 <div className="mr-auto text-sm"><strong>{selected.length}</strong> selected · <CoinsWithUsd coins={selectedValue} className="font-bold" /></div>
                 {confirm ? (
                   <>
-                    <button type="button" onClick={() => { sellOwned(selected); sfx.coin(); setSelected([]); setConfirm(false); }} className="rounded-lg bg-[#a3f65c] px-4 py-2 text-sm font-bold text-[#101510]">Confirm: sell for {formatCoins(selectedValue)}</button>
+                    <button type="button" onClick={() => { sellOwned(selected); sfx.coin(); setSelected([]); setConfirm(false); }} className="rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206]">Confirm: sell for {formatMoney(selectedValue)}</button>
                     <button type="button" onClick={() => setConfirm(false)} className="rounded-lg border border-white/15 px-3 py-2 text-sm">Cancel</button>
                   </>
                 ) : (
                   <>
-                    <button type="button" onClick={() => setConfirm(true)} className="flex items-center gap-1.5 rounded-lg bg-[#a3f65c] px-4 py-2 text-sm font-bold text-[#101510]"><Coins size={15} /> Sell</button>
+                    <button type="button" onClick={() => setConfirm(true)} className="flex items-center gap-1.5 rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206]"><Coins size={15} /> Sell</button>
                     <Link href="/upgrade" className="flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold hover:border-white/35"><ArrowUpCircle size={15} /> Upgrade</Link>
                     <button type="button" onClick={() => setSelected([])} aria-label="Clear selection" className="rounded-lg p-2 text-white/50 hover:text-white"><X size={16} /></button>
                   </>
@@ -125,8 +125,8 @@ export default function CollectionPage() {
           )}
           {hydrated && state.inventory.length > 0 && (
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <Link href="/upgrade" className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#121713] p-4 hover:border-white/25"><ArrowUpCircle className="text-[#a3f65c]" /><div><div className="font-semibold">Upgrader & trade-up contracts</div><div className="text-sm text-white/50">Turn cheap items into better ones.</div></div></Link>
-              <Link href="/battles" className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#121713] p-4 hover:border-white/25"><Swords className="text-[#a3f65c]" /><div><div className="font-semibold">Case battles</div><div className="text-sm text-white/50">Open cases against bots — highest value wins.</div></div></Link>
+              <Link href="/upgrade" className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#171923] p-4 hover:border-white/25"><ArrowUpCircle className="text-[#ffa31a]" /><div><div className="font-semibold">Upgrader & trade-up contracts</div><div className="text-sm text-white/50">Turn cheap items into better ones.</div></div></Link>
+              <Link href="/battles" className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#171923] p-4 hover:border-white/25"><Swords className="text-[#ffa31a]" /><div><div className="font-semibold">Case battles</div><div className="text-sm text-white/50">Open cases against bots — highest value wins.</div></div></Link>
             </div>
           )}
         </section>
@@ -140,10 +140,10 @@ export default function CollectionPage() {
             const claimed = state.claimedSets.includes(set.id);
             const done = have === set.itemIds.length;
             return (
-              <div key={set.id} className="rounded-xl border bg-[#121713] p-3" style={{ borderColor: `${set.accent}44` }}>
+              <div key={set.id} className="rounded-xl border bg-[#171923] p-3" style={{ borderColor: `${set.accent}44` }}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div><span className="font-bold">{set.name}</span> <span className="text-sm text-white/50">{have}/{set.itemIds.length} · reward ◆ {set.reward}</span></div>
-                  <button type="button" onClick={() => claimSet(set.id)} disabled={!done || claimed} className="rounded-lg bg-[#a3f65c] px-3 py-1.5 text-sm font-bold text-[#101510] disabled:bg-white/10 disabled:text-white/40">{claimed ? "Claimed" : done ? "Claim reward" : "Incomplete"}</button>
+                  <div><span className="font-bold">{set.name}</span> <span className="text-sm text-white/50">{have}/{set.itemIds.length} · reward {formatMoney(set.reward)}</span></div>
+                  <button type="button" onClick={() => claimSet(set.id)} disabled={!done || claimed} className="rounded-lg bg-[#ffa31a] px-3 py-1.5 text-sm font-bold text-[#1a1206] disabled:bg-white/10 disabled:text-white/40">{claimed ? "Claimed" : done ? "Claim reward" : "Incomplete"}</button>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {set.itemIds.map((id) => { const s = skinById.get(id)!; return <div key={id} title={`${s.weapon} | ${s.name}${owned.has(id) ? "" : " (missing)"}`} className={owned.has(id) ? "" : "opacity-30 grayscale"}><ItemThumb skin={s} className="h-12 w-14" /></div>; })}

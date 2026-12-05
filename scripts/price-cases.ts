@@ -1,4 +1,4 @@
-// Recomputes every case's Nova Coin price from the expected reference value of its contents.
+// Recomputes every case's demo price (in cents) from the expected reference value of its contents.
 // Run: npx tsx --tsconfig tsconfig.json scripts/price-cases.ts  (writes lib/data/case-prices.ts)
 // Odds stay identical for all cases; only the item pools differ, so a pricier case simply holds pricier items.
 import fs from "node:fs";

@@ -8,7 +8,7 @@ import { inventoryValue, skinById, useDemo } from "@/components/demo-store";
 import { confetti, sfx } from "@/components/fx";
 import { CoinsWithUsd, ItemTile, PriceNote, Usd, rarityColor } from "@/components/price";
 import { SkinArt } from "@/components/skin-art";
-import { formatCoins, itemValue } from "@/lib/economy";
+import { formatMoney, itemValue } from "@/lib/economy";
 import { formatChance, tierOf, tierRank, tiers, type Tier } from "@/lib/odds";
 import {
   CONTRACT_SIZE, MAX_UPGRADE_CHANCE, MAX_UPGRADE_INPUTS, NEXT_TIER, UPGRADE_EDGE, contractOutcomes, upgradeChance, upgradeTargets
@@ -26,7 +26,7 @@ export default function UpgradePage() {
         <h1 className="display text-4xl font-black">Upgrade</h1>
         <p className="text-sm text-white/55">Turn items from your collection into better ones — every chance is shown before you commit.</p>
       </div>
-      <div className="flex gap-1 rounded-xl border border-white/10 bg-[#121713] p-1" role="tablist">
+      <div className="flex gap-1 rounded-xl border border-white/10 bg-[#171923] p-1" role="tablist">
         {([["upgrader", "Upgrader", ArrowUpCircle], ["contracts", "Trade-up contracts", FileSignature]] as const).map(([id, label, Icon]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${tab === id ? "bg-white/[.08] text-white" : "text-white/55 hover:text-white"}`}><Icon size={16} />{label}</button>
         ))}
@@ -41,7 +41,7 @@ function EmptyCollection() {
   return (
     <div className="rounded-xl border border-dashed border-white/10 py-12 text-center">
       <p className="font-semibold text-white/70">You need items in your collection first.</p>
-      <Link href="/" className="mt-3 inline-block rounded-lg bg-[#a3f65c] px-4 py-2 text-sm font-bold text-[#101510]">Open a case</Link>
+      <Link href="/" className="mt-3 inline-block rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206]">Open a case</Link>
     </div>
   );
 }
@@ -59,7 +59,7 @@ function Dial({ chance, spin, onDone }: { chance: number; spin: Spin | null; onD
     <div className="relative mx-auto h-48 w-48">
       <svg viewBox="0 0 180 180" className="h-full w-full -rotate-90" aria-hidden="true">
         <circle cx="90" cy="90" r={r} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="16" />
-        <circle cx="90" cy="90" r={r} fill="none" stroke="#a3f65c" strokeWidth="16" strokeDasharray={`${(shown / 100) * c} ${c}`} />
+        <circle cx="90" cy="90" r={r} fill="none" stroke="#ffa31a" strokeWidth="16" strokeDasharray={`${(shown / 100) * c} ${c}`} />
       </svg>
       <motion.div
         key={spin ? `${spin.roll}` : "idle"}
@@ -124,7 +124,7 @@ function Upgrader() {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)_minmax(0,1fr)]">
-      <section className="rounded-2xl border border-white/10 bg-[#121713] p-4">
+      <section className="rounded-2xl border border-white/10 bg-[#171923] p-4">
         <h2 className="font-bold">1 · Your items <span className="text-sm font-normal text-white/45">(up to {MAX_UPGRADE_INPUTS})</span></h2>
         <p className="mb-3 text-sm text-white/50">Selected: <CoinsWithUsd coins={inputValue} className="font-semibold text-white" /></p>
         <div className="grid max-h-[520px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
@@ -132,7 +132,7 @@ function Upgrader() {
         </div>
       </section>
 
-      <section className="flex flex-col items-center rounded-2xl border border-white/10 bg-[#121713] p-4 text-center">
+      <section className="flex flex-col items-center rounded-2xl border border-white/10 bg-[#171923] p-4 text-center">
         <h2 className="mb-3 self-start font-bold">3 · Upgrade</h2>
         <Dial chance={chance} spin={spin} onDone={() => {
           if (!spin || spin.done) return;
@@ -143,7 +143,7 @@ function Upgrader() {
           <div className="mt-4 w-full">
             {spin.won ? (
               <>
-                <div className="text-lg font-black text-[#c9ff9c]">You won the upgrade!</div>
+                <div className="text-lg font-black text-[#ffc670]">You won the upgrade!</div>
                 <div className="mx-auto mt-2 w-40"><SkinArt skin={spin.target} /></div>
                 <div className="mt-1 font-semibold">{spin.target.weapon} | {spin.target.name} · <Usd skinId={spin.target.id} /></div>
                 <p className="text-sm text-white/50">Added to your collection.</p>
@@ -159,10 +159,10 @@ function Upgrader() {
         ) : (
           <>
             <div className="mt-4 grid w-full grid-cols-2 gap-2 text-sm">
-              <div className="rounded-lg bg-black/25 p-2"><div className="text-xs text-white/45">You put in</div><div className="font-semibold">{formatCoins(inputValue)}</div></div>
-              <div className="rounded-lg bg-black/25 p-2"><div className="text-xs text-white/45">Target</div><div className="font-semibold">{target ? formatCoins(target.value) : "—"}</div></div>
+              <div className="rounded-lg bg-black/25 p-2"><div className="text-xs text-white/45">You put in</div><div className="font-semibold">{formatMoney(inputValue)}</div></div>
+              <div className="rounded-lg bg-black/25 p-2"><div className="text-xs text-white/45">Target</div><div className="font-semibold">{target ? formatMoney(target.value) : "—"}</div></div>
             </div>
-            <button type="button" onClick={go} disabled={!target || spinning} className="mt-4 w-full rounded-xl bg-[#a3f65c] px-4 py-3 font-black text-[#101510] transition hover:bg-[#bdff86] disabled:cursor-not-allowed disabled:opacity-40">
+            <button type="button" onClick={go} disabled={!target || spinning} className="mt-4 w-full rounded-xl bg-[#ffa31a] px-4 py-3 font-black text-[#1a1206] transition hover:bg-[#ffb84d] disabled:cursor-not-allowed disabled:opacity-40">
               {spinning ? "Rolling…" : target ? `Upgrade · ${chance.toFixed(2)}% chance` : "Choose items and a target"}
             </button>
             {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
@@ -171,7 +171,7 @@ function Upgrader() {
         <p className="mt-4 flex items-start gap-1.5 text-left text-xs text-white/45"><Info size={13} className="mt-0.5 shrink-0" />Chance = your value ÷ target value × {UPGRADE_EDGE} (max {MAX_UPGRADE_CHANCE}%). If you lose, the items you put in are gone. On average you get back {UPGRADE_EDGE * 100}% of what you put in.</p>
       </section>
 
-      <section className="rounded-2xl border border-white/10 bg-[#121713] p-4">
+      <section className="rounded-2xl border border-white/10 bg-[#171923] p-4">
         <h2 className="font-bold">2 · Target item</h2>
         {inputValue === 0 ? <p className="mt-2 text-sm text-white/50">Select items first to see what you can aim for.</p> : (
           <>
@@ -235,7 +235,7 @@ function Contracts() {
       <p className="text-sm text-white/55">Put in exactly {size} {tier} items. You get one {tiers.find((x) => x.tier === NEXT_TIER[tier])!.label} item from the cases your inputs came from (level rewards and upgrades count as “any catalogue item”). Each input gives an equal share of the odds.</p>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <section className="rounded-2xl border border-white/10 bg-[#121713] p-4">
+        <section className="rounded-2xl border border-white/10 bg-[#171923] p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-bold">Your {tier} items <span className="text-sm font-normal text-white/45">{picked.length}/{size} selected</span></h2>
             <button type="button" onClick={() => { setResult(null); setPicked(eligible.slice(0, size).map((i) => i.uid)); }} disabled={eligible.length < size} className="rounded-md border border-white/10 px-2.5 py-1 text-sm text-white/70 hover:border-white/30 disabled:opacity-40">Fill with cheapest</button>
@@ -248,7 +248,7 @@ function Contracts() {
           {eligible.length > 0 && eligible.length < size && <p className="mt-3 text-sm text-amber-200/75">You need {size - eligible.length} more {tier} item{size - eligible.length === 1 ? "" : "s"}.</p>}
         </section>
 
-        <section className="rounded-2xl border border-white/10 bg-[#121713] p-4">
+        <section className="rounded-2xl border border-white/10 bg-[#171923] p-4">
           {result ? (
             <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="text-center">
               <div className="text-sm font-bold uppercase tracking-wider" style={{ color: rarityColor(result) }}>Contract result</div>
@@ -264,8 +264,8 @@ function Contracts() {
               {outcomes.length === 0 ? <p className="mt-2 text-sm text-white/50">Select {size} items to see every possible result and its chance.</p> : (
                 <>
                   <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
-                    <div className="rounded-lg bg-black/25 p-2"><div className="text-xs text-white/45">You put in</div><div className="font-semibold">{formatCoins(inputValue)}</div></div>
-                    <div className="rounded-lg bg-black/25 p-2"><div className="text-xs text-white/45">Average result</div><div className="font-semibold">{formatCoins(avgOut)}</div></div>
+                    <div className="rounded-lg bg-black/25 p-2"><div className="text-xs text-white/45">You put in</div><div className="font-semibold">{formatMoney(inputValue)}</div></div>
+                    <div className="rounded-lg bg-black/25 p-2"><div className="text-xs text-white/45">Average result</div><div className="font-semibold">{formatMoney(avgOut)}</div></div>
                   </div>
                   <ul className="mt-3 max-h-[360px] space-y-1.5 overflow-y-auto pr-1">
                     {outcomes.map((o) => (
@@ -278,7 +278,7 @@ function Contracts() {
                   </ul>
                 </>
               )}
-              <button type="button" onClick={sign} disabled={picked.length !== size} className="mt-4 w-full rounded-xl bg-[#a3f65c] px-4 py-3 font-black text-[#101510] hover:bg-[#bdff86] disabled:cursor-not-allowed disabled:opacity-40">Sign contract ({picked.length}/{size})</button>
+              <button type="button" onClick={sign} disabled={picked.length !== size} className="mt-4 w-full rounded-xl bg-[#ffa31a] px-4 py-3 font-black text-[#1a1206] hover:bg-[#ffb84d] disabled:cursor-not-allowed disabled:opacity-40">Sign contract ({picked.length}/{size})</button>
               {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
             </>
           )}

@@ -8,7 +8,7 @@ import { useDemo } from "@/components/demo-store";
 import { confetti, sfx } from "@/components/fx";
 import { PriceNote, Usd, priceTitle } from "@/components/price";
 import { CARD_WIDTH, Roulette, STRIP_LENGTH, WINNER_INDEX } from "@/components/roulette";
-import { CaseArt, ItemThumb, SkinArt, rarityHex } from "@/components/skin-art";
+import { ItemThumb, SkinArt, rarityHex } from "@/components/skin-art";
 import { useRotation } from "@/components/use-now";
 import { cases } from "@/lib/data/catalog";
 import { weaponCategory } from "@/lib/data/categories";
@@ -16,7 +16,7 @@ import { events, eventKindLabel } from "@/lib/data/events";
 import { cachedPools, formatChance, itemChance, rollDrop, tierOf, tierRank } from "@/lib/odds";
 
 const byValue = (a: Skin, b: Skin) => itemValue(b.id) - itemValue(a.id);
-import { CASE_MARGIN, caseExpectedValue, caseValueRange, coinsToUsd, formatCoins, formatUsd, itemValue } from "@/lib/economy";
+import { CASE_MARGIN, caseExpectedValue, caseValueRange, coinsToUsd, formatMoney, formatUsd, itemValue } from "@/lib/economy";
 import { EVENT_XP_MULTIPLIER } from "@/lib/progression";
 import type { Skin } from "@/types/catalog";
 
@@ -74,56 +74,66 @@ export function CaseView({ id }: { id: string }) {
     <div className="space-y-6">
       <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/60 hover:text-white"><ArrowLeft size={16} /> All cases</Link>
 
-      <section className="grid gap-5 rounded-2xl border border-white/10 bg-[#111612] p-4 md:grid-cols-[minmax(0,320px)_1fr] md:p-6" style={event ? { borderColor: `${event.accent}55` } : undefined}>
-        <CaseArt item={item} accent={event?.accent} height="h-56 md:h-64" showMeta={false} />
-        <div className="flex flex-col">
-          {event && <div className="text-sm font-bold" style={{ color: event.accent }}>{eventKindLabel[event.kind]} event · {event.name}{live && <span className="ml-2 inline-flex items-center gap-1 rounded bg-[#a3f65c] px-1.5 py-0.5 text-xs text-[#101510]"><Zap size={11} />XP ×{EVENT_XP_MULTIPLIER} this week</span>}</div>}
-          <h1 className="display text-4xl font-black leading-none md:text-5xl">{item.name}</h1>
-          <p className="mt-2 text-sm text-white/55">{item.description} {item.featuredSkinIds.length} items in this case.</p>
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
+      <section className="relative overflow-hidden rounded-2xl border border-white/[.07] bg-[#11121a]" style={event ? { borderColor: `${event.accent}44` } : undefined}>
+        <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(520px 260px at 50% 38%, ${event?.accent ?? "#ffa31a"}26, transparent 70%)` }} />
+        <div className="relative px-4 pb-6 pt-5 md:px-8">
+          <div className="text-center">
+            {event && <div className="text-xs font-black uppercase tracking-[.14em]" style={{ color: event.accent }}>{eventKindLabel[event.kind]} event · {event.name}{live && <span className="ml-2 inline-flex items-center gap-1 rounded bg-[#ffa31a] px-1.5 py-0.5 text-[10px] text-[#1a1206]"><Zap size={10} />XP ×{EVENT_XP_MULTIPLIER}</span>}</div>}
+            <h1 className="display text-4xl font-black leading-none md:text-6xl">{item.name}</h1>
+            <p className="mx-auto mt-1 max-w-xl text-sm text-white/50">{item.description} {item.featuredSkinIds.length} items.</p>
+          </div>
+
+          <div id="opening-stage" className="scroll-mt-24 my-5 flex min-h-[230px] items-center justify-center">
+            {phase.kind === "spinning" ? (
+              <div className="w-full">
+                <Roulette strip={phase.strip} stopOffset={phase.offset} durationMs={duration} onDone={() => {
+                  const rank = tierRank[tierOf(phase.result) ?? "Mil-Spec"];
+                  sfx.reveal(rank);
+                  if (rank >= 3) confetti(rank === 4 ? ["#f6d477", "#ffe7a3", "#ffffff"] : ["#eb4b4b", "#ff9b9b", "#ffffff"]);
+                  window.setTimeout(() => setPhase({ kind: "result", result: phase.result, resolved: null }), reduceMotion ? 0 : 650);
+                }} />
+              </div>
+            ) : (
+              <div className="relative">
+                <span className="absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40 blur-3xl" style={{ background: event?.accent ?? "#ffa31a" }} />
+                {/* eslint-disable-next-line @next/next/no-img-element -- local case art */}
+                <img src={item.image} alt={`${item.name} case`} className={`float-case relative ${item.imageFit === "contain" ? "h-56 w-auto object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,.7)]" : "h-52 w-52 rounded-3xl object-cover shadow-[0_24px_40px_-10px_rgba(0,0,0,.8)] ring-1 ring-white/10"}`} />
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-col items-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button type="button" onClick={start} disabled={!hydrated || busy || !affordable} className="min-w-[240px] rounded-xl bg-[#ffa31a] px-8 py-4 text-base font-black uppercase tracking-[.06em] text-[#1a1206] shadow-[0_10px_30px_-8px_rgba(255,163,26,.7)] transition hover:bg-[#ffb84d] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none">
+                {busy ? "Opening…" : `Open for ${formatMoney(item.coinCost)}`}
+              </button>
+              <button type="button" onClick={() => setFast(!fast)} aria-pressed={fast} className={`flex items-center gap-1.5 rounded-xl border px-4 py-4 text-sm font-bold uppercase tracking-wide transition ${fast ? "border-[#ffa31a]/60 bg-[#ffa31a]/10 text-[#ffc670]" : "border-white/10 text-white/55 hover:border-white/25"}`}><Zap size={15} />Fast</button>
+            </div>
+            {hydrated && !affordable && !busy && <p className="text-sm text-amber-200/80">Not enough demo balance. Get more for free in <Link href="/rewards" className="font-semibold underline">Rewards</Link>.</p>}
+            {error && <p className="text-sm text-red-300">{error}</p>}
+          </div>
+
+          <div className="mx-auto mt-6 grid max-w-4xl grid-cols-2 gap-2 sm:grid-cols-5">
             {pools.map((p) => (
-              <div key={p.tier} className="rounded-lg border border-white/10 bg-black/25 px-3 py-2">
-                <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: p.color }}><i className="h-2 w-2 rounded-full" style={{ background: p.color }} />{p.label}</div>
-                <div className="text-lg font-bold tabular-nums">{p.chance.toFixed(2)}%</div>
-                <div className="text-xs text-white/40">{p.fallback ?? `${p.items.length} item${p.items.length === 1 ? "" : "s"}`}</div>
+              <div key={p.tier} className="rounded-lg border border-white/[.07] bg-black/25 px-3 py-2 text-center" style={{ boxShadow: `inset 0 -2px 0 ${p.color}` }}>
+                <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: p.color }}>{p.label}</div>
+                <div className="text-lg font-black tabular-nums">{p.chance.toFixed(2)}%</div>
+                <div className="text-[11px] text-white/40">{p.fallback ?? `${p.items.length} item${p.items.length === 1 ? "" : "s"}`}</div>
               </div>
             ))}
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
-            <div className="rounded-lg bg-white/[.04] px-3 py-2"><div className="text-xs text-white/45">Items worth</div><div className="font-semibold tabular-nums" title={priceTitle}>{formatUsd(coinsToUsd(range.min))} – {formatUsd(coinsToUsd(range.max))}</div></div>
-            <div className="rounded-lg bg-white/[.04] px-3 py-2"><div className="text-xs text-white/45">Average drop value</div><div className="font-semibold tabular-nums">{formatCoins(ev)}</div></div>
-            <div className="col-span-2 rounded-lg bg-white/[.04] px-3 py-2 sm:col-span-1"><div className="text-xs text-white/45">Case price</div><div className="font-semibold tabular-nums">average × {CASE_MARGIN} → {formatCoins(item.coinCost)}</div></div>
+          <div className="mx-auto mt-2 flex max-w-4xl flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-white/45">
+            <span title={priceTitle}>Items worth <strong className="text-white/75">{formatUsd(coinsToUsd(range.min))} – {formatUsd(coinsToUsd(range.max))}</strong></span>
+            <span>Average drop <strong className="text-white/75">{formatMoney(ev)}</strong></span>
+            <span>Price = average × {CASE_MARGIN}</span>
           </div>
-          <p className="mt-2 flex items-start gap-1.5 text-xs text-white/45"><Info size={13} className="mt-0.5 shrink-0" />Rarity odds are identical in every SKINOVA case; the price only reflects the value of the items inside and does not improve the odds. On average a case returns less than it costs.</p>
-          <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
-            <button type="button" onClick={start} disabled={!hydrated || busy || !affordable} className="rounded-xl bg-[#a3f65c] px-6 py-3.5 text-base font-black text-[#101510] shadow-[0_0_30px_rgba(163,246,92,.25)] transition hover:bg-[#bdff86] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none">
-              {busy ? "Opening…" : `Open for ◆ ${item.coinCost.toLocaleString("en-US")}`}
-            </button>
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-white/60"><input type="checkbox" checked={fast} onChange={(e) => setFast(e.target.checked)} className="h-4 w-4 accent-[#a3f65c]" /> Fast spin</label>
-            <span className="text-sm text-white/50">Balance: <strong className="text-white">◆ {hydrated ? state.coins.toLocaleString("en-US") : "—"}</strong></span>
-          </div>
-          {hydrated && !affordable && !busy && <p className="mt-2 text-sm text-amber-200/80">Not enough Nova Coins. Earn more for free in <Link href="/rewards" className="font-semibold underline">Rewards</Link>.</p>}
-          {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
+          <p className="mx-auto mt-2 flex max-w-3xl items-start justify-center gap-1.5 text-center text-[11px] text-white/35"><Info size={12} className="mt-0.5 shrink-0" />Rarity odds are identical in every SKINOVA case; the price reflects the items inside and does not improve the odds. On average a case returns less than it costs.</p>
         </div>
       </section>
 
-      <div id="opening-stage" className="scroll-mt-24">
-        {phase.kind === "spinning" && (
-          <div>
-            <p className="mb-2 text-center text-sm font-semibold text-white/60">Opening {item.name}…</p>
-            <Roulette strip={phase.strip} stopOffset={phase.offset} durationMs={duration} onDone={() => {
-              const rank = tierRank[tierOf(phase.result) ?? "Mil-Spec"];
-              sfx.reveal(rank);
-              if (rank >= 3) confetti(rank === 4 ? ["#f6d477", "#ffe7a3", "#ffffff"] : ["#eb4b4b", "#ff9b9b", "#ffffff"]);
-              window.setTimeout(() => setPhase({ kind: "result", result: phase.result, resolved: null }), reduceMotion ? 0 : 650);
-            }} />
-          </div>
-        )}
-      </div>
-
       <section aria-labelledby="contents-title">
-        <h2 id="contents-title" className="text-lg font-bold">Case contents</h2>
-        <PriceNote className="mb-3" />
+        <h2 id="contents-title" className="display text-center text-3xl font-black">Case contents</h2>
+        <PriceNote className="mb-4 text-center" />
         <div className="space-y-5">
           {[...pools].reverse().map((p) => (
             <div key={p.tier}>
@@ -132,7 +142,7 @@ export function CaseView({ id }: { id: string }) {
                 <span className="text-xs text-white/45">{p.fallback ? `${p.fallback} · ` : ""}{formatChance(itemChance(p))} each</span>
               </div>
               {p.fromCatalogue ? (
-                <details className="rounded-lg border border-white/[.07] bg-[#121713] p-3 text-sm text-white/55">
+                <details className="rounded-lg border border-white/[.07] bg-[#171923] p-3 text-sm text-white/55">
                   <summary className="cursor-pointer">This case has no own {p.label} items — show the {p.items.length} possible catalogue items</summary>
                   <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{[...p.items].sort(byValue).map((s) => <ContentItem key={s.id} skin={s} chance={itemChance(p)} />)}</div>
                 </details>
@@ -165,7 +175,7 @@ export function CaseView({ id }: { id: string }) {
 
 function ContentItem({ skin, chance }: { skin: Skin; chance: number }) {
   return (
-    <Link href={`/skin/${skin.id}`} className="block rounded-lg border border-white/[.06] bg-[#121713] p-1.5 transition hover:border-white/20">
+    <Link href={`/skin/${skin.id}`} className="block rounded-lg border border-white/[.06] bg-[#171923] p-1.5 transition hover:border-white/20">
       <SkinArt skin={skin} />
       <div className="px-1 pt-2 text-xs text-white/50">{skin.weapon} · {weaponCategory(skin.weapon)}</div>
       <div className="truncate px-1 text-sm font-semibold">{skin.name}</div>
@@ -197,24 +207,24 @@ function ResultDialog({ skin, caseName, resolved, canOpenAgain, cost, onKeep, on
         <p className="text-sm text-white/60">{skin.weapon} · {weaponCategory(skin.weapon)} · <span style={{ color }}>{skin.goldTier ? "Gold (knife/gloves)" : skin.rarity}</span></p>
         <div className="mt-3 flex items-center justify-center gap-3">
           <span className="text-2xl font-black"><Usd skinId={skin.id} /></span>
-          <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${diff >= 0 ? "bg-[#a3f65c]/15 text-[#c9ff9c]" : "bg-white/[.06] text-white/55"}`}>{diff >= 0 ? "+" : "−"}{formatCoins(Math.abs(diff)).replace("◆ ", "◆")} vs case price</span>
+          <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${diff >= 0 ? "bg-[#ffa31a]/15 text-[#ffc670]" : "bg-white/[.06] text-white/55"}`}>{diff >= 0 ? "+" : "−"}{formatMoney(Math.abs(diff))} vs case price</span>
         </div>
         <p className="mt-1 text-xs text-white/40">From {caseName}. Approximate market reference, informational only only.</p>
 
         {resolved === null ? (
           <div className="mt-5 grid gap-2">
-            <button type="button" onClick={onKeep} className="flex items-center justify-center gap-2 rounded-xl bg-[#a3f65c] px-4 py-3 text-base font-bold text-[#101510] hover:bg-[#bdff86]"><Layers size={18} /> Add to collection</button>
-            <button type="button" onClick={onSell} className="flex items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/85 hover:border-white/35"><Coins size={16} /> Sell for {formatCoins(value)}</button>
-            <p className="text-xs text-white/40">Selling pays Nova Coins to open more cases. Closing this window keeps the item.</p>
+            <button type="button" onClick={onKeep} className="flex items-center justify-center gap-2 rounded-xl bg-[#ffa31a] px-4 py-3 text-base font-bold text-[#1a1206] hover:bg-[#ffb84d]"><Layers size={18} /> Add to collection</button>
+            <button type="button" onClick={onSell} className="flex items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/85 hover:border-white/35"><Coins size={16} /> Sell for {formatMoney(value)}</button>
+            <p className="text-xs text-white/40">Selling adds the value to your demo balance. Closing this window keeps the item.</p>
           </div>
         ) : (
           <div className="mt-5 grid gap-2">
-            <p className="rounded-lg bg-white/[.04] px-3 py-2 text-sm text-white/70">{resolved === "kept" ? "Added to your collection." : `Sold for ${formatCoins(value)} Nova Coins.`}</p>
+            <p className="rounded-lg bg-white/[.04] px-3 py-2 text-sm text-white/70">{resolved === "kept" ? "Added to your collection." : `Sold for ${formatMoney(value)}.`}</p>
             <div className="grid grid-cols-2 gap-2">
               <Link href="/collection" className="rounded-xl border border-white/15 px-3 py-3 text-sm font-semibold hover:border-white/35">View collection</Link>
               <button type="button" onClick={onClose} className="rounded-xl border border-white/15 px-3 py-3 text-sm font-semibold hover:border-white/35">Back to case</button>
             </div>
-            <button type="button" onClick={onAgain} disabled={!canOpenAgain} className="rounded-xl bg-white/[.07] px-3 py-2.5 text-sm font-semibold text-white/80 hover:bg-white/10 disabled:opacity-40">Open again · ◆ {cost.toLocaleString("en-US")}</button>
+            <button type="button" onClick={onAgain} disabled={!canOpenAgain} className="rounded-xl bg-white/[.07] px-3 py-2.5 text-sm font-semibold text-white/80 hover:bg-white/10 disabled:opacity-40">Open again · {formatMoney(cost)}</button>
           </div>
         )}
       </motion.div>

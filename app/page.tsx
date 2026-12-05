@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, ArrowUpCircle, CalendarClock, Search, Swords, Trophy, Zap } from "lucide-react";
+import { ArrowRight, ArrowUpCircle, CalendarClock, FileSignature, Gift, Search, Swords, Zap } from "lucide-react";
 import { CaseCard, priceTier, priceTiers } from "@/components/case-card";
 import { HeroShowcase } from "@/components/hero-showcase";
 import { useDemo } from "@/components/demo-store";
@@ -13,28 +13,44 @@ import { cases, skins } from "@/lib/data/catalog";
 import { skinCategories, weaponCategory } from "@/lib/data/categories";
 import { eventKindLabel, events } from "@/lib/data/events";
 import { botHighlights } from "@/lib/demo-activity";
-import { coinsToUsd, formatCoins, formatUsd, itemValue } from "@/lib/economy";
+import { itemValue } from "@/lib/economy";
 import { formatCountdown } from "@/lib/progression";
 import type { CaseItem, SkinCategory } from "@/types/catalog";
 
 const caseTypes = new Map(cases.map((c) => [c.id, new Set<SkinCategory>(skins.filter((s) => c.featuredSkinIds.includes(s.id)).map((s) => weaponCategory(s.weapon)))]));
-const grid = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6";
+const grid = "grid grid-cols-2 gap-x-2 gap-y-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6";
 
 function Section({ id, title, note, count, children }: { id: string; title: string; note: string; count: number; children: React.ReactNode }) {
   return (
     <section id={id} className="scroll-mt-28" aria-labelledby={`${id}-title`}>
-      <div className="mb-3 flex items-baseline gap-3 border-b border-white/[.06] pb-2">
-        <h2 id={`${id}-title`} className="text-xl font-bold">{title}</h2>
-        <span className="text-sm text-white/40">{note}</span>
-        <span className="ml-auto text-sm text-white/35">{count} cases</span>
-      </div>
+      <SectionTitle id={`${id}-title`} title={title} note={`${note}${note ? " · " : ""}${count} cases`} />
       {children}
     </section>
   );
 }
 
+function SectionTitle({ id, title, note }: { id: string; title: string; note?: React.ReactNode }) {
+  return (
+    <div className="mb-5 text-center">
+      <div className="flex items-center gap-4">
+        <span className="h-px flex-1 bg-gradient-to-r from-transparent via-white/10 to-white/20" />
+        <h2 id={id} className="display flex items-center gap-2 text-3xl font-black tracking-[.02em] md:text-4xl"><span className="h-2 w-2 rotate-45 bg-[#ffa31a]" />{title}<span className="h-2 w-2 rotate-45 bg-[#ffa31a]" /></h2>
+        <span className="h-px flex-1 bg-gradient-to-l from-transparent via-white/10 to-white/20" />
+      </div>
+      {note && <p className="mt-1 text-xs font-semibold uppercase tracking-[.12em] text-white/35">{note}</p>}
+    </div>
+  );
+}
+
+const modes = [
+  { href: "/battles", title: "Case battles", note: "Up to 4 players · highest value takes all", icon: Swords, color: "#ff4d6d" },
+  { href: "/upgrade", title: "Upgrader", note: "Turn your skins into a better one", icon: ArrowUpCircle, color: "#4e9dff" },
+  { href: "/upgrade#contracts", title: "Contracts", note: "10 skins in, 1 higher rarity out", icon: FileSignature, color: "#a670ff" },
+  { href: "/rewards", title: "Free rewards", note: "Daily bonus, missions and levels", icon: Gift, color: "#ffa31a" }
+];
+
 export default function Home() {
-  const { state, hydrated, value } = useDemo();
+  const { state, hydrated } = useDemo();
   const rotation = useRotation();
   const now = useNow(60_000);
   const [query, setQuery] = useState("");
@@ -65,27 +81,23 @@ export default function Home() {
     <div className="space-y-10">
       <HeroShowcase />
 
-      {/* Quick stats */}
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Link href="/profile" className="panel p-4 transition hover:border-white/20">
-          <div className="text-xs text-white/45">Balance</div>
-          <div className="mt-1 text-2xl font-black tabular-nums">{hydrated ? formatCoins(state.coins) : "—"}</div>
-          <div className="text-xs text-white/35">Nova Coins</div>
-        </Link>
-        <Link href="/collection" className="panel p-4 transition hover:border-white/20">
-          <div className="text-xs text-white/45">Collection value</div>
-          <div className="mt-1 text-2xl font-black tabular-nums">{hydrated ? formatUsd(coinsToUsd(value)) : "—"}</div>
-          <div className="text-xs text-white/35">{hydrated ? `${state.inventory.length} items · ${formatCoins(value)}` : "approx. reference"}</div>
-        </Link>
-        <Link href="/battles" className="panel flex items-center gap-3 p-4 transition hover:border-white/20"><Swords className="shrink-0 text-[#a3f65c]" /><div><div className="font-bold">Case battles</div><div className="text-xs text-white/45">Highest value takes all</div></div></Link>
-        <Link href="/upgrade" className="panel flex items-center gap-3 p-4 transition hover:border-white/20"><ArrowUpCircle className="shrink-0 text-[#a3f65c]" /><div><div className="font-bold">Upgrader</div><div className="text-xs text-white/45">Aim for a better skin</div></div></Link>
+      {/* Game modes */}
+      <section className="grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="Game modes">
+        {modes.map(({ href, title, note, icon: Icon, color }) => (
+          <Link key={title} href={href} className="group relative overflow-hidden rounded-xl border border-white/[.06] bg-[#151720] p-4 transition hover:-translate-y-0.5 hover:border-white/15">
+            <span className="absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-25 blur-2xl transition group-hover:opacity-50" style={{ background: color }} />
+            <Icon size={26} style={{ color }} className="relative" />
+            <div className="relative mt-3 text-sm font-black uppercase tracking-[.06em]">{title}</div>
+            <div className="relative mt-0.5 text-xs text-white/45">{note}</div>
+          </Link>
+        ))}
       </section>
 
       {/* Toolbar */}
-      <div className="sticky top-14 z-30 -mx-4 border-b border-white/[.06] bg-[#0b0e0c]/95 px-4 py-2.5 backdrop-blur lg:-mx-6 lg:px-6">
+      <div className="rounded-xl border border-white/[.06] bg-[#12131b] p-2">
         <div className="flex flex-wrap items-center gap-2">
           <nav className="flex gap-1" aria-label="Case sections">
-            {jump.map((j) => <a key={j.id} href={`#${j.id}`} onClick={() => { setQuery(""); setType("all"); }} className="rounded-lg px-3 py-1.5 text-sm font-semibold text-white/60 hover:bg-white/[.05] hover:text-white">{j.label}</a>)}
+            {jump.map((j) => <a key={j.id} href={`#${j.id}`} onClick={() => { setQuery(""); setType("all"); }} className="rounded-lg px-3 py-1.5 text-xs font-bold uppercase tracking-[.08em] text-white/55 hover:bg-white/[.05] hover:text-white">{j.label}</a>)}
           </nav>
           <label className="relative ml-auto w-full sm:w-64">
             <span className="sr-only">Search cases</span>
@@ -101,7 +113,7 @@ export default function Home() {
 
       {filtering ? (
         <Section id="results" title="Results" note={type === "all" ? "" : `Cases with ${type.toLowerCase()}`} count={matches.length}>
-          {matches.length ? <div className={grid}>{matches.map(card)}</div> : <p className="rounded-xl border border-dashed border-white/10 py-10 text-center text-sm text-white/45">No cases match. <button type="button" className="font-semibold text-[#a3f65c]" onClick={() => { setQuery(""); setType("all"); }}>Clear filters</button></p>}
+          {matches.length ? <div className={grid}>{matches.map(card)}</div> : <p className="rounded-xl border border-dashed border-white/10 py-10 text-center text-sm text-white/45">No cases match. <button type="button" className="font-semibold text-[#ffa31a]" onClick={() => { setQuery(""); setType("all"); }}>Clear filters</button></p>}
         </Section>
       ) : (
         <>
@@ -118,7 +130,7 @@ export default function Home() {
                   <div key={id} className="flex items-center gap-3 rounded-xl border px-4 py-3" style={{ borderColor: `${ev.accent}44`, background: `linear-gradient(110deg, ${ev.accent}1f, transparent 70%)` }}>
                     <CalendarClock size={18} style={{ color: ev.accent }} className="shrink-0" />
                     <div className="min-w-0">
-                      <div className="truncate font-bold">{ev.name} <span className="ml-1 inline-flex items-center gap-0.5 rounded bg-[#a3f65c] px-1.5 text-[11px] font-bold text-[#101510]"><Zap size={10} />XP ×2</span></div>
+                      <div className="truncate font-bold">{ev.name} <span className="ml-1 inline-flex items-center gap-0.5 rounded bg-[#ffa31a] px-1.5 text-[11px] font-bold text-[#1a1206]"><Zap size={10} />XP ×2</span></div>
                       <div className="truncate text-xs text-white/50">{eventKindLabel[ev.kind]} event · {ev.tagline}</div>
                     </div>
                     {rotation.endsAt && now !== null && <span className="ml-auto shrink-0 text-xs text-white/40">ends in {formatCountdown(rotation.endsAt.getTime() - now)}</span>}
@@ -133,16 +145,12 @@ export default function Home() {
 
       {/* Top demo drops */}
       <section aria-labelledby="top-drops">
-        <div className="mb-3 flex items-baseline gap-3 border-b border-white/[.06] pb-2">
-          <h2 id="top-drops" className="flex items-center gap-2 text-xl font-bold"><Trophy size={18} className="text-[#a3f65c]" />Top drops · 24 h</h2>
-          <span className="text-sm text-white/40">from simulated players <BotBadge /></span>
-          <Link href="/ranking" className="ml-auto flex items-center gap-1 text-sm font-semibold text-[#a3f65c] hover:underline">Ranking <ArrowRight size={14} /></Link>
-        </div>
+        <SectionTitle id="top-drops" title="Top drops · 24 h" note={<>From simulated players <BotBadge /> · <Link href="/ranking" className="text-[#ffa31a] hover:underline">Ranking <ArrowRight size={11} className="inline" /></Link></>} />
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {topDrops.map((e) => {
             const color = e.skin.goldTier ? "#f6d477" : rarityHex(e.skin.rarity);
             return (
-              <Link key={e.key} href={`/case/${e.caseItem.id}`} className="flex items-center gap-3 rounded-xl border border-white/[.06] bg-[#111512] p-2 transition hover:border-white/20" style={{ boxShadow: `inset 3px 0 0 ${color}` }}>
+              <Link key={e.key} href={`/case/${e.caseItem.id}`} className="flex items-center gap-3 rounded-xl border border-white/[.06] bg-[#151720] p-2 transition hover:border-white/20" style={{ boxShadow: `inset 3px 0 0 ${color}` }}>
                 <ItemThumb skin={e.skin} className="h-12 w-14" />
                 <div className="min-w-0 flex-1 text-sm">
                   <div className="truncate font-semibold">{e.skin.weapon} | {e.skin.name}</div>

@@ -14,8 +14,8 @@ const blocks = [
   },
   {
     icon: Coins,
-    title: "Nova Coins",
-    body: "Nova Coins are free and only work inside SKINOVA. You get them from the starting balance, daily check-ins, missions, achievements, level-ups, collection sets, a daily refill and by selling items. They have no monetary value and cannot be bought, withdrawn or exchanged for anything real."
+    title: "Demo balance",
+    body: "Your balance is shown in dollars but it is demo money: it is free and only works inside SKINOVA. You top it up from the starting balance, daily check-ins, missions, achievements, level-ups, collection sets, a daily refill and by selling items. It has no real value: there are no deposits, it cannot be withdrawn and it cannot be exchanged for anything real."
   },
   {
     icon: Dices,
@@ -25,7 +25,7 @@ const blocks = [
   {
     icon: Coins,
     title: "Dollar values",
-    body: `Each item shows an approximate market reference in USD from a fixed public snapshot (${PRICE_SNAPSHOT.source}, ${PRICE_SNAPSHOT.date}; Field-Tested where listed). It is informational only. Inside SKINOVA, 1 $ of reference = ◆ ${COINS_PER_USD}: that is what selling an item pays.`
+    body: `Each item shows an approximate market reference in USD from a fixed public snapshot (${PRICE_SNAPSHOT.source}, ${PRICE_SNAPSHOT.date}; Field-Tested where listed). It is informational only. Selling an item inside SKINOVA adds that amount to your demo balance.`
   },
   {
     icon: ArrowUpCircle,
@@ -54,9 +54,9 @@ export default function HowItWorks() {
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
         <h1 className="display text-5xl font-black">How it works</h1>
-        <p className="mt-1 text-white/55">Everything about coins, odds, prices and simulated players in one place.</p>
+        <p className="mt-1 text-white/55">Everything about the demo balance, odds, prices and simulated players in one place.</p>
       </div>
-      <section className="rounded-2xl border border-white/10 bg-[#111512] p-5">
+      <section className="rounded-2xl border border-white/10 bg-[#151720] p-5">
         <h2 className="font-bold">Rarity odds — identical in every case</h2>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
           {tiers.map((t) => (
@@ -69,13 +69,13 @@ export default function HowItWorks() {
       </section>
       <div className="grid gap-3 md:grid-cols-2">
         {blocks.map(({ icon: Icon, title, body }) => (
-          <section key={title} className="rounded-2xl border border-white/10 bg-[#111512] p-5">
-            <h2 className="flex items-center gap-2 font-bold"><Icon size={18} className="text-[#a3f65c]" />{title}</h2>
+          <section key={title} className="rounded-2xl border border-white/10 bg-[#151720] p-5">
+            <h2 className="flex items-center gap-2 font-bold"><Icon size={18} className="text-[#ffa31a]" />{title}</h2>
             <p className="mt-2 text-sm leading-relaxed text-white/60">{body}</p>
           </section>
         ))}
       </div>
-      <Link href="/" className="inline-block rounded-xl bg-[#a3f65c] px-5 py-3 font-bold text-[#101510]">Browse cases</Link>
+      <Link href="/" className="inline-block rounded-xl bg-[#ffa31a] px-5 py-3 font-bold text-[#1a1206]">Browse cases</Link>
     </div>
   );
 }

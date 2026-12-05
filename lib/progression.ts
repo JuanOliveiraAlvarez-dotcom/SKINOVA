@@ -1,5 +1,5 @@
 // Free demo progression: levels, daily missions, check-in, sets and limited bonuses.
-// Every reward is fictional Nova Coins or a fictional collection item. Nothing can be bought or withdrawn.
+// Every reward is demo balance or a fictional collection item. Nothing can be bought or withdrawn.
 import { cases, skins } from "@/lib/data/catalog";
 import { weaponCategory } from "@/lib/data/categories";
 import { events } from "@/lib/data/events";

@@ -8,7 +8,7 @@ import { confetti, sfx } from "@/components/fx";
 import { BotBadge, CoinsWithUsd, PriceNote, Usd, rarityColor } from "@/components/price";
 import { SkinArt } from "@/components/skin-art";
 import { cases } from "@/lib/data/catalog";
-import { formatCoins, itemValue } from "@/lib/economy";
+import { formatMoney, itemValue } from "@/lib/economy";
 import { cachedPools, rollDrop } from "@/lib/odds";
 import { BATTLE_MAX_ROUNDS, type BattleResult } from "@/lib/trade";
 import type { Skin } from "@/types/catalog";
@@ -78,7 +78,7 @@ export default function BattlesPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="display flex items-center gap-2 text-4xl font-black"><Swords className="text-[#a3f65c]" /> Case battles</h1>
+        <h1 className="display flex items-center gap-2 text-4xl font-black"><Swords className="text-[#ffa31a]" /> Case battles</h1>
         <p className="mt-1 text-sm text-white/55">Everyone opens the same cases — the highest total value takes every item. Opponents are simulated <BotBadge />, not real players.</p>
       </div>
 
@@ -92,14 +92,14 @@ export default function BattlesPage() {
             {result.players.map((name, p) => {
               const winner = finished && result.winner === p;
               return (
-                <div key={p} className={`rounded-2xl border bg-[#121713] p-2 sm:p-3 ${winner ? "border-[#a3f65c]/70 shadow-[0_0_30px_rgba(163,246,92,.15)]" : "border-white/10"}`}>
+                <div key={p} className={`rounded-2xl border bg-[#171923] p-2 sm:p-3 ${winner ? "border-[#ffa31a]/70 shadow-[0_0_30px_rgba(255,163,26,.15)]" : "border-white/10"}`}>
                   <div className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
-                    {p === 0 ? <User size={15} className="shrink-0 text-[#a3f65c]" /> : <Bot size={15} className="shrink-0 text-amber-200/75" />}
+                    {p === 0 ? <User size={15} className="shrink-0 text-[#ffa31a]" /> : <Bot size={15} className="shrink-0 text-amber-200/75" />}
                     <span className="truncate">{p === 0 ? `${name} (you)` : name}</span>
                     {winner && <Crown size={15} className="ml-auto shrink-0 text-[#f6d477]" />}
                   </div>
                   {p > 0 && <div className="-mt-1 mb-2"><BotBadge /></div>}
-                  <div className="text-lg font-black tabular-nums">{formatCoins(revealedTotals[p])}</div>
+                  <div className="text-lg font-black tabular-nums">{formatMoney(revealedTotals[p])}</div>
                   <div className="mt-2 space-y-2">
                     {result.drops.map((round, r) => (
                       <Reel key={r} caseId={result.caseIds[r]} skin={skinById.get(round[p])!} spinning={!finished && step === r * 2 + 1} revealed={finished || step > r * 2 + 1} />
@@ -110,7 +110,7 @@ export default function BattlesPage() {
             })}
           </div>
           {finished && (
-            <div className={`rounded-2xl border p-4 text-center ${result.winner === 0 ? "border-[#a3f65c]/50 bg-[#a3f65c]/[.07]" : "border-white/10 bg-[#121713]"}`}>
+            <div className={`rounded-2xl border p-4 text-center ${result.winner === 0 ? "border-[#ffa31a]/50 bg-[#ffa31a]/[.07]" : "border-white/10 bg-[#171923]"}`}>
               <div className="text-xl font-black">{result.winner === 0 ? "You win the battle!" : `${result.players[result.winner]} (sim bot) wins`}</div>
               <p className="text-sm text-white/60">
                 {result.winner === 0
@@ -119,7 +119,7 @@ export default function BattlesPage() {
               </p>
               <div className="mt-3 flex flex-wrap justify-center gap-2">
                 <button type="button" onClick={() => { setResult(null); setStep(0); }} className="rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold hover:border-white/35">Change setup</button>
-                <button type="button" onClick={start} disabled={state.coins < cost} className="rounded-lg bg-[#a3f65c] px-4 py-2 text-sm font-bold text-[#101510] disabled:opacity-40">Same battle again · {formatCoins(cost)}</button>
+                <button type="button" onClick={start} disabled={state.coins < cost} className="rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206] disabled:opacity-40">Same battle again · {formatMoney(cost)}</button>
               </div>
               {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
             </div>
@@ -127,7 +127,7 @@ export default function BattlesPage() {
         </section>
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <section className="rounded-2xl border border-white/10 bg-[#121713] p-4">
+          <section className="rounded-2xl border border-white/10 bg-[#171923] p-4">
             <h2 className="font-bold">1 · Add cases <span className="text-sm font-normal text-white/45">(up to {BATTLE_MAX_ROUNDS} rounds)</span></h2>
             <div className="mt-3 grid max-h-[560px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 xl:grid-cols-4">
               {sorted.map((c) => (
@@ -135,12 +135,12 @@ export default function BattlesPage() {
                   {/* eslint-disable-next-line @next/next/no-img-element -- local case art */}
                   <img src={c.image} alt="" className="h-20 w-full object-contain" />
                   <div className="mt-1 truncate text-sm font-semibold">{c.name}</div>
-                  <div className="flex items-center justify-between text-xs"><span className="font-bold text-[#c9ff9c]">{formatCoins(c.coinCost)}</span><Plus size={14} className="text-white/45" /></div>
+                  <div className="flex items-center justify-between text-xs"><span className="font-bold text-[#ffc670]">{formatMoney(c.coinCost)}</span><Plus size={14} className="text-white/45" /></div>
                 </button>
               ))}
             </div>
           </section>
-          <section className="space-y-4 rounded-2xl border border-white/10 bg-[#121713] p-4 lg:sticky lg:top-20 lg:self-start">
+          <section className="space-y-4 rounded-2xl border border-white/10 bg-[#171923] p-4 lg:sticky lg:top-20 lg:self-start">
             <div>
               <h2 className="font-bold">2 · Opponents</h2>
               <div className="mt-2 flex items-center gap-3">
@@ -157,17 +157,17 @@ export default function BattlesPage() {
                   {picked.map((id, i) => (
                     <li key={`${id}-${i}`} className="flex items-center gap-2 rounded-lg bg-black/25 px-2 py-1.5 text-sm">
                       <span className="w-5 text-white/40">{i + 1}</span><span className="flex-1 truncate font-semibold">{caseById.get(id)!.name}</span>
-                      <span className="tabular-nums text-white/60">{formatCoins(caseById.get(id)!.coinCost)}</span>
+                      <span className="tabular-nums text-white/60">{formatMoney(caseById.get(id)!.coinCost)}</span>
                       <button type="button" aria-label={`Remove round ${i + 1}`} onClick={() => setPicked(picked.filter((_, j) => j !== i))} className="text-white/40 hover:text-white"><Trash2 size={14} /></button>
                     </li>
                   ))}
                 </ol>
               )}
             </div>
-            <button type="button" onClick={start} disabled={!hydrated || picked.length === 0 || state.coins < cost} className="w-full rounded-xl bg-[#a3f65c] px-4 py-3 font-black text-[#101510] hover:bg-[#bdff86] disabled:cursor-not-allowed disabled:opacity-40">
-              Start battle · {formatCoins(cost)}
+            <button type="button" onClick={start} disabled={!hydrated || picked.length === 0 || state.coins < cost} className="w-full rounded-xl bg-[#ffa31a] px-4 py-3 font-black text-[#1a1206] hover:bg-[#ffb84d] disabled:cursor-not-allowed disabled:opacity-40">
+              Start battle · {formatMoney(cost)}
             </button>
-            {hydrated && cost > state.coins && <p className="text-sm text-amber-200/80">Not enough Nova Coins (balance {formatCoins(state.coins)}).</p>}
+            {hydrated && cost > state.coins && <p className="text-sm text-amber-200/80">Not enough demo balance (balance {formatMoney(state.coins)}).</p>}
             {error && <p className="text-sm text-red-300">{error}</p>}
             <p className="flex items-start gap-1.5 text-xs text-white/45"><Info size={13} className="mt-0.5 shrink-0" />Each case uses its normal published odds. Ties go to a random tied player.</p>
           </section>

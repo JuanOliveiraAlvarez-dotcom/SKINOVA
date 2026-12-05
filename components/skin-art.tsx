@@ -13,7 +13,7 @@ export function SkinArt({ skin, large = false }: { skin: Skin; large?: boolean }
 
   return (
     <div
-      className={`skin-tile relative flex items-center justify-center overflow-hidden rounded-xl border bg-[#0d110e] ${skin.goldTier ? "border-[#f6d477]/70 shadow-[inset_0_0_28px_rgba(246,212,119,.14),0_0_22px_rgba(246,212,119,.12)]" : "border-white/[.08]"} ${large ? "h-44" : "h-32"}`}
+      className={`skin-tile relative flex items-center justify-center overflow-hidden rounded-xl border bg-[#0f1017] ${skin.goldTier ? "border-[#f6d477]/70 shadow-[inset_0_0_28px_rgba(246,212,119,.14),0_0_22px_rgba(246,212,119,.12)]" : "border-white/[.08]"} ${large ? "h-44" : "h-32"}`}
     >
       <div className="absolute inset-0" style={{ background: `radial-gradient(circle at 50% 55%, ${color}40, transparent 68%)` }} />
       {skin.goldTier && <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_20%,rgba(255,230,160,.2)_48%,transparent_72%)]" />}
@@ -49,7 +49,7 @@ export function ItemThumb({ skin, className = "h-11 w-14" }: { skin: Skin; class
   const [failed, setFailed] = useState(false);
   const color = skin.goldTier ? "#f6d477" : rarityHex(skin.rarity);
   return (
-    <div className={`relative grid shrink-0 place-items-center overflow-hidden rounded-md bg-[#0d110e] ${className}`} style={{ background: `radial-gradient(circle at 50% 60%, ${color}45, #0d110e 70%)` }}>
+    <div className={`relative grid shrink-0 place-items-center overflow-hidden rounded-md bg-[#0f1017] ${className}`} style={{ background: `radial-gradient(circle at 50% 60%, ${color}45, #0f1017 70%)` }}>
       {failed ? (
         <span role="img" aria-label={`${skin.weapon} | ${skin.name} (image unavailable)`} className="px-1 text-center text-[11px] font-bold leading-tight text-white/60">{skin.weapon}</span>
       ) : (
