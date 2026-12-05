@@ -9,11 +9,12 @@ import { formatMoney, itemValue } from "@/lib/economy";
 import { bonusCaseJackpotChance, bonusCaseMissChance, bonusCaseSkin, bonusCases, type BonusCase } from "@/lib/data/bonus-cases";
 import type { Skin } from "@/types/catalog";
 
-type ReelToken = { kind: "skin"; skin: Skin } | { kind: "profit"; profit: number };
+type ReelToken = { kind: "skin"; skin: Skin } | { kind: "profit"; profit: number } | { kind: "miss" };
 type ActiveReveal = { item: BonusCase; result: Exclude<BonusCaseResult, { error: string }> };
 const percent = (chance: number) => `${(chance * 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}%`;
 
 function Token({ token }: { token: ReelToken }) {
+  if (token.kind === "miss") return <div className="grid h-[112px] w-[128px] shrink-0 place-items-center rounded-xl border border-white/10 bg-[#151720] text-center"><div><div className="display text-lg font-black text-white/60">NO DROP</div><div className="mt-1 text-[9px] font-bold uppercase tracking-[.16em] text-white/30">demo result</div></div></div>;
   if (token.kind === "profit") {
     return <div className="grid h-[112px] w-[128px] shrink-0 place-items-center rounded-xl border border-[#ffa31a]/35 bg-[#231a0b] text-center shadow-[0_0_24px_rgba(255,163,26,.1)]">
       <div><BadgeDollarSign className="mx-auto text-[#ffd27a]" size={28} /><div className="display mt-1 text-xl font-black text-[#ffd27a]">+${(token.profit / 100).toFixed(0)}</div><div className="text-[9px] font-bold uppercase tracking-[.16em] text-white/40">demo bonus</div></div>
@@ -56,7 +57,9 @@ export function BonusCases() {
     if (!active) return [];
     const resultToken: ReelToken = active.result.kind === "profit"
       ? { kind: "profit", profit: active.result.profit }
-      : { kind: "skin", skin: active.result.skin };
+      : active.result.kind === "miss"
+        ? { kind: "miss" }
+        : { kind: "skin", skin: active.result.skin };
     const fillers: ReelToken[] = [
       { kind: "skin", skin: bonusCaseSkin(active.item.jackpotSkinId)! },
       { kind: "skin", skin: bonusCaseSkin(active.item.betterSkinId)! },
