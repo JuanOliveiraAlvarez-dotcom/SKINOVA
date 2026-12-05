@@ -4,6 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { achievements, type AchievementProgress } from "@/lib/achievements";
 import { cases, skins } from "@/lib/data/catalog";
+import { bonusCaseJackpotChance, bonusCaseSkin, bonusCases } from "@/lib/data/bonus-cases";
 import { formatMoney, itemValue } from "@/lib/economy";
 import { cachedPools, rollDrop, tierOf, tierRank, type Tier } from "@/lib/odds";
 import {
@@ -187,6 +188,7 @@ function load(): DemoState {
 
 // ---------- context ----------
 type OpenResult = { skin: Skin; uid: string } | { error: string };
+export type BonusCaseResult = { kind: "profit"; profit: number } | { kind: "skin" | "jackpot"; skin: Skin } | { kind: "miss" } | { error: string };
 export type UpgradeResult = { won: boolean; chance: number; roll: number; target: Skin } | { error: string };
 export type ContractResult = { skin: Skin } | { error: string };
 export type BattleOutcome = BattleResult | { error: string };
@@ -199,6 +201,7 @@ type DemoApi = {
   toasts: Toast[];
   dismissToast: (id: number) => void;
   openCase: (item: CaseItem) => OpenResult;
+  openBonusCase: (caseId: string) => BonusCaseResult;
   resolveDrop: (outcome: "kept" | "sold") => void;
   sellOwned: (itemUids: string[]) => void;
   upgrade: (itemUids: string[], targetId: string) => UpgradeResult;
@@ -253,6 +256,39 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     setState(next);
     notes.forEach((n) => toast(n, "reward"));
   }, [toast]);
+
+  const openBonusCase = useCallback((caseId: string): BonusCaseResult => {
+    const spec = bonusCases.find((item) => item.id === caseId);
+    if (!spec) return { error: "That demo case is unavailable." };
+    const current = rollDay(ref.current);
+    if (current.pending) return { error: "Resolve your current drop first." };
+    if (current.coins < spec.cost) return { error: "Not enough demo balance." };
+
+    const betterSkin = bonusCaseSkin(spec.betterSkinId);
+    const jackpotSkin = bonusCaseSkin(spec.jackpotSkinId);
+    if (!betterSkin || !jackpotSkin) return { error: "The case contents are unavailable." };
+    const jackpotChance = bonusCaseJackpotChance(spec);
+    const roll = Math.random();
+    const result: BonusCaseResult = roll < 0.68
+      ? { kind: "profit", profit: spec.profit }
+      : roll < 0.72
+        ? { kind: "skin", skin: betterSkin }
+        : roll < 0.72 + jackpotChance
+          ? { kind: "jackpot", skin: jackpotSkin }
+          : { kind: "miss" };
+
+    commit((cur) => {
+      let next = addCoins(cur, -spec.cost, `Opened ${spec.name}`, false);
+      next = bump(stat(next, { opened: next.stats.opened + 1, spent: next.stats.spent + spec.cost }), "open-3");
+      if (result.kind === "profit") {
+        next = addCoins(next, spec.cost + result.profit, `Demo case payout (+${formatMoney(result.profit)})`);
+      } else if (result.kind === "skin" || result.kind === "jackpot") {
+        next = addItems(next, [{ skinId: result.skin.id, caseId: null, source: "case" }]);
+      }
+      return next;
+    });
+    return result;
+  }, [commit]);
 
   const openCase = useCallback((item: CaseItem): OpenResult => {
     const s = rollDay(ref.current);
@@ -333,6 +369,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     toasts,
     dismissToast: (id) => setToasts((t) => t.filter((x) => x.id !== id)),
     openCase,
+    openBonusCase,
     upgrade,
     contract,
     battle,
