@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, ArrowUpCircle, CalendarClock, Gift, Search, Swords, Trophy, Zap } from "lucide-react";
+import { ArrowRight, ArrowUpCircle, CalendarClock, Search, Swords, Trophy, Zap } from "lucide-react";
 import { CaseCard, priceTier, priceTiers } from "@/components/case-card";
+import { HeroShowcase } from "@/components/hero-showcase";
 import { useDemo } from "@/components/demo-store";
-import { Usd } from "@/components/price";
+import { BotBadge, Usd } from "@/components/price";
 import { ItemThumb, rarityHex } from "@/components/skin-art";
 import { useNow, useRotation } from "@/components/use-now";
 import { cases, skins } from "@/lib/data/catalog";
@@ -13,7 +14,6 @@ import { skinCategories, weaponCategory } from "@/lib/data/categories";
 import { eventKindLabel, events } from "@/lib/data/events";
 import { botHighlights } from "@/lib/demo-activity";
 import { coinsToUsd, formatCoins, formatUsd, itemValue } from "@/lib/economy";
-import { tiers } from "@/lib/odds";
 import { formatCountdown } from "@/lib/progression";
 import type { CaseItem, SkinCategory } from "@/types/catalog";
 
@@ -63,35 +63,22 @@ export default function Home() {
 
   return (
     <div className="space-y-10">
-      {/* Summary */}
-      <section className="grid gap-3 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <div className="rounded-2xl border border-white/[.07] bg-[linear-gradient(120deg,rgba(163,246,92,.10),transparent_60%)] p-5">
-          <h1 className="display text-4xl font-black leading-none md:text-5xl">Open. Keep. Sell. Upgrade.</h1>
-          <p className="mt-2 max-w-xl text-sm text-white/55">Free CS2 case simulator. Every item shows an approximate market reference in $; sell drops for demo Nova Coins to open more cases, or keep them to grow your collection.</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Link href="/battles" className="flex items-center gap-1.5 rounded-lg bg-white/[.06] px-3 py-2 text-sm font-semibold hover:bg-white/10"><Swords size={15} className="text-[#a3f65c]" /> Battles</Link>
-            <Link href="/upgrade" className="flex items-center gap-1.5 rounded-lg bg-white/[.06] px-3 py-2 text-sm font-semibold hover:bg-white/10"><ArrowUpCircle size={15} className="text-[#a3f65c]" /> Upgrader</Link>
-            <Link href="/rewards" className="flex items-center gap-1.5 rounded-lg bg-white/[.06] px-3 py-2 text-sm font-semibold hover:bg-white/10"><Gift size={15} className="text-[#a3f65c]" /> Free rewards</Link>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <Link href="/profile" className="rounded-2xl border border-white/[.07] bg-[#111512] p-4 hover:border-white/20">
-            <div className="text-xs text-white/45">Demo balance</div>
-            <div className="mt-1 text-2xl font-black tabular-nums">{hydrated ? formatCoins(state.coins) : "—"}</div>
-            <div className="text-xs text-white/35">Nova Coins · no real value</div>
-          </Link>
-          <Link href="/collection" className="rounded-2xl border border-white/[.07] bg-[#111512] p-4 hover:border-white/20">
-            <div className="text-xs text-white/45">Collection value</div>
-            <div className="mt-1 text-2xl font-black tabular-nums">{hydrated ? formatUsd(coinsToUsd(value)) : "—"}</div>
-            <div className="text-xs text-white/35">{hydrated ? `${state.inventory.length} items · ${formatCoins(value)}` : "approx. reference"}</div>
-          </Link>
-          <div className="col-span-2 rounded-2xl border border-white/[.07] bg-[#111512] px-4 py-3">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <span className="text-xs font-semibold text-white/55">Same odds in every case</span>
-              {tiers.map((t) => <span key={t.tier} className="flex items-center gap-1 text-xs"><i className="h-2 w-2 rounded-full" style={{ background: t.color }} /><span className="text-white/55">{t.label}</span><strong className="tabular-nums">{t.chance.toFixed(2)}%</strong></span>)}
-            </div>
-          </div>
-        </div>
+      <HeroShowcase />
+
+      {/* Quick stats */}
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Link href="/profile" className="panel p-4 transition hover:border-white/20">
+          <div className="text-xs text-white/45">Balance</div>
+          <div className="mt-1 text-2xl font-black tabular-nums">{hydrated ? formatCoins(state.coins) : "—"}</div>
+          <div className="text-xs text-white/35">Nova Coins</div>
+        </Link>
+        <Link href="/collection" className="panel p-4 transition hover:border-white/20">
+          <div className="text-xs text-white/45">Collection value</div>
+          <div className="mt-1 text-2xl font-black tabular-nums">{hydrated ? formatUsd(coinsToUsd(value)) : "—"}</div>
+          <div className="text-xs text-white/35">{hydrated ? `${state.inventory.length} items · ${formatCoins(value)}` : "approx. reference"}</div>
+        </Link>
+        <Link href="/battles" className="panel flex items-center gap-3 p-4 transition hover:border-white/20"><Swords className="shrink-0 text-[#a3f65c]" /><div><div className="font-bold">Case battles</div><div className="text-xs text-white/45">Highest value takes all</div></div></Link>
+        <Link href="/upgrade" className="panel flex items-center gap-3 p-4 transition hover:border-white/20"><ArrowUpCircle className="shrink-0 text-[#a3f65c]" /><div><div className="font-bold">Upgrader</div><div className="text-xs text-white/45">Aim for a better skin</div></div></Link>
       </section>
 
       {/* Toolbar */}
@@ -148,7 +135,7 @@ export default function Home() {
       <section aria-labelledby="top-drops">
         <div className="mb-3 flex items-baseline gap-3 border-b border-white/[.06] pb-2">
           <h2 id="top-drops" className="flex items-center gap-2 text-xl font-bold"><Trophy size={18} className="text-[#a3f65c]" />Top drops · 24 h</h2>
-          <span className="text-sm text-amber-200/60">simulated demo bots, not real players</span>
+          <span className="text-sm text-white/40">from simulated players <BotBadge /></span>
           <Link href="/ranking" className="ml-auto flex items-center gap-1 text-sm font-semibold text-[#a3f65c] hover:underline">Ranking <ArrowRight size={14} /></Link>
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -159,13 +146,13 @@ export default function Home() {
                 <ItemThumb skin={e.skin} className="h-12 w-14" />
                 <div className="min-w-0 flex-1 text-sm">
                   <div className="truncate font-semibold">{e.skin.weapon} | {e.skin.name}</div>
-                  <div className="truncate text-xs text-white/45">{e.caseItem.name} · <span className="text-amber-200/60">{e.player} (demo bot)</span></div>
+                  <div className="truncate text-xs text-white/45">{e.caseItem.name} · <span className="text-white/55">{e.player}</span> <BotBadge /></div>
                 </div>
                 <Usd skinId={e.skin.id} className="shrink-0 text-sm font-bold" />
               </Link>
             );
           })}
-          {topDrops.length === 0 && <p className="text-sm text-white/40">Loading demo activity…</p>}
+          {topDrops.length === 0 && <p className="text-sm text-white/40">Loading activity…</p>}
         </div>
       </section>
     </div>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Award, CalendarCheck, CheckCircle2, Gift, LifeBuoy, Target, TrendingUp, Zap } from "lucide-react";
 import { achievementProgress, useDemo, skinById } from "@/components/demo-store";
 import { achievements } from "@/lib/achievements";
+import { confetti, sfx } from "@/components/fx";
 import { formatCoins } from "@/lib/economy";
 import { ItemThumb } from "@/components/skin-art";
 import { useNow, useRotation } from "@/components/use-now";
@@ -34,13 +35,13 @@ export default function RewardsPage() {
   const owned = new Set(state.inventory.map((i) => i.skinId));
   const nextItemLevel = Object.keys(levelItemRewards).map(Number).find((l) => l > level.level);
 
-  if (!hydrated) return <p className="text-white/50">Loading your demo profile…</p>;
+  if (!hydrated) return <p className="text-white/50">Loading…</p>;
 
   return (
     <div className="space-y-5">
       <div>
         <h1 className="display text-4xl font-black">Free rewards</h1>
-        <p className="text-sm text-white/55">Earn demo Nova Coins and fictional collection items for free. They only work inside SKINOVA and cannot be bought, withdrawn or exchanged.</p>
+        <p className="text-sm text-white/55">Daily rewards, missions, achievements and collection goals — all free.</p>
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
@@ -50,7 +51,7 @@ export default function RewardsPage() {
               <div className="text-2xl font-black">◆ {(state.daily.checkedIn ? checkInReward(state.streak.count) : checkInReward(nextStreak)).toLocaleString("en-US")}</div>
               <div className="text-sm text-white/55">Streak: day {state.daily.checkedIn ? state.streak.count : nextStreak} · {CHECK_IN_BASE} + 100 per streak day (max 7)</div>
             </div>
-            <button type="button" className={btn} onClick={checkIn} disabled={state.daily.checkedIn}>{state.daily.checkedIn ? "Claimed today" : "Check in"}</button>
+            <button type="button" className={btn} onClick={() => { checkIn(); sfx.coin(); }} disabled={state.daily.checkedIn}>{state.daily.checkedIn ? "Claimed today" : "Check in"}</button>
           </div>
         </Card>
 
@@ -76,7 +77,7 @@ export default function RewardsPage() {
                 </div>
                 <span className="w-14 text-sm tabular-nums text-white/55">{progress}/{m.goal}</span>
                 <span className="w-20 text-sm font-bold">◆ {m.reward}</span>
-                <button type="button" className={btn} disabled={claimed || progress < m.goal} onClick={() => claimMission(m.id)}>{claimed ? "Claimed" : "Claim"}</button>
+                <button type="button" className={btn} disabled={claimed || progress < m.goal} onClick={() => { claimMission(m.id); sfx.coin(); }}>{claimed ? "Claimed" : "Claim"}</button>
               </li>
             );
           })}
@@ -97,7 +98,7 @@ export default function RewardsPage() {
         </Card>
       </div>
 
-      <Card icon={<Award size={19} className="text-[#a3f65c]" />} title="Achievements" note={`One-time goals with demo Nova Coin rewards · ${state.achievements.length}/${achievements.length} claimed.`}>
+      <Card icon={<Award size={19} className="text-[#a3f65c]" />} title="Achievements" note={`One-time goals with Nova Coin rewards · ${state.achievements.length}/${achievements.length} claimed.`}>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {achievements.map((a) => {
             const progress = Math.min(a.metric(achievementProgress(state)), a.goal);
@@ -108,7 +109,7 @@ export default function RewardsPage() {
                 <div className="flex items-start justify-between gap-2"><div><div className="font-semibold">{a.title}</div><div className="text-sm text-white/50">{a.description}</div></div><span className="shrink-0 text-sm font-bold">{formatCoins(a.reward)}</span></div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-[#a3f65c]" style={{ width: `${(progress / a.goal) * 100}%` }} /></div>
                 <div className="mt-2 flex items-center justify-between text-sm"><span className="tabular-nums text-white/50">{a.goal >= 1000 ? `${formatCoins(progress)} / ${formatCoins(a.goal)}` : `${progress}/${a.goal}`}</span>
-                  <button type="button" className={btn} disabled={!done || claimed} onClick={() => claimAchievement(a.id)}>{claimed ? "Claimed" : "Claim"}</button>
+                  <button type="button" className={btn} disabled={!done || claimed} onClick={() => { claimAchievement(a.id); sfx.win(); confetti(undefined, 60); }}>{claimed ? "Claimed" : "Claim"}</button>
                 </div>
               </div>
             );

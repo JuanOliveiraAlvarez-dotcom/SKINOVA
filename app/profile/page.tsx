@@ -13,7 +13,7 @@ export default function ProfilePage() {
   const { state, hydrated, level, value, rename, reset } = useDemo();
   const [name, setName] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
-  if (!hydrated) return <p className="text-white/50">Loading your demo profile…</p>;
+  if (!hydrated) return <p className="text-white/50">Loading…</p>;
 
   const best = [...state.drops].sort((a, b) => tierRank[tierOf(skinById.get(b.skinId)!) ?? "Mil-Spec"] - tierRank[tierOf(skinById.get(a.skinId)!) ?? "Mil-Spec"] || b.at - a.at)[0];
   const bestSkin = best && skinById.get(best.skinId);
@@ -45,14 +45,14 @@ export default function ProfilePage() {
               <button className="rounded-lg bg-[#a3f65c] px-3 text-sm font-bold text-[#101510]">Save</button>
             </form>
           )}
-          <p className="text-sm text-white/50">Demo profile stored in this browser · no account, nothing leaves your device.</p>
+          <p className="text-sm text-white/50">Saved in this browser · no account needed.</p>
           <div className="mt-3 max-w-md">
             <div className="flex justify-between text-sm"><span className="font-semibold">Level {level.level}</span><span className="text-white/50">{level.into}/{level.needed} XP</span></div>
             <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#a3f65c]" style={{ width: `${(level.into / level.needed) * 100}%` }} /></div>
           </div>
         </div>
         <div className="rounded-xl border border-white/10 bg-black/25 px-5 py-3 text-right">
-          <div className="text-sm text-white/50">Demo balance</div>
+          <div className="text-sm text-white/50">Balance</div>
           <div className="text-3xl font-black tabular-nums">◆ {state.coins.toLocaleString("en-US")}</div>
           <div className="text-xs text-white/40">Nova Coins · no monetary value</div>
           <div className="mt-2 border-t border-white/10 pt-2 text-sm text-white/50">Collection <CoinsWithUsd coins={value} className="font-semibold text-white" /></div>
@@ -108,8 +108,8 @@ export default function ProfilePage() {
       </div>
 
       <section className="rounded-2xl border border-white/10 bg-[#121713] p-4">
-        <h2 className="text-lg font-bold">Reset demo profile</h2>
-        <p className="text-sm text-white/50">Clears your level, collection, missions and coin history in this browser and starts again with the starting demo balance.</p>
+        <h2 className="text-lg font-bold">Reset profile</h2>
+        <p className="text-sm text-white/50">Clears your level, collection, missions and coin history in this browser and starts again with the starting balance.</p>
         {confirmReset ? (
           <div className="mt-3 flex gap-2">
             <button type="button" onClick={() => { reset(); setConfirmReset(false); }} className="rounded-lg bg-red-400/90 px-4 py-2 text-sm font-bold text-black">Yes, reset everything</button>

@@ -2,6 +2,7 @@ import type { CaseItem, Skin } from "@/types/catalog";
 import { extraCatalogueEntries, extraPools } from "@/lib/data/event-items";
 import { eventCases } from "@/lib/data/events";
 import { casePrices } from "@/lib/data/case-prices";
+import { classicCases, classicItems } from "@/lib/data/classic-cases";
 
 // Illustrative CS2-inspired catalogue. Demo items are not redeemable or transferable.
 const catalogueEntries: Omit<Skin, "image">[] = [
@@ -73,7 +74,7 @@ const catalogueEntries: Omit<Skin, "image">[] = [
 
 // Item renders come from the community CSGO-API catalogue (https://github.com/ByMykel/CSGO-API).
 // They were downloaded once and are served from /public/items so the demo never hotlinks Steam's CDN.
-export const skins: Skin[] = [...catalogueEntries, ...extraCatalogueEntries].map((entry) => ({ ...entry, image: `/items/${entry.id}.webp` }));
+export const skins: Skin[] = [...catalogueEntries, ...extraCatalogueEntries, ...classicItems].map((entry) => ({ ...entry, image: `/items/${entry.id}.webp` }));
 
 const ids = (...values: string[]) => values;
 
@@ -99,7 +100,7 @@ for (const item of standardCases) {
 }
 
 // Prices come from lib/data/case-prices.ts (expected content value + 10 %); the hand-written costs are only a fallback.
-export const cases: CaseItem[] = [...standardCases, ...eventCases]
+export const cases: CaseItem[] = [...standardCases, ...classicCases, ...eventCases]
   .map((c) => ({ ...c, coinCost: casePrices[c.id] ?? c.coinCost }))
   .sort((a, b) => a.coinCost - b.coinCost);
 

@@ -38,7 +38,10 @@ Open http://localhost:3000.
 - Upgrader (chance = value in ÷ target × 0.9, max 75 %) and CS2-style trade-up contracts (10 → next rarity, 5 Covert → knife/gloves)
 - Case battles against clearly labelled demo bots: highest total value takes every item
 - One-time achievements and a demo collection-value ranking
-- Home split into Budget / Standard / Premium / Events sections
+- Home split into Budget / Standard / Premium / Events sections, with a rotating featured-case showcase
+- 8 real CS2 weapon cases (Revolution, Recoil, Dreams & Nightmares, Gallery, Clutch, Prisma 2, Snakebite, Fracture) from CSGO-API — `lib/data/classic-cases.ts`
+- Item pages (`/skin/[id]`) with reference price, drop chances per case and similar items; `/how-it-works` explains coins, odds, prices and bots
+- Optional synthesized sound effects (mute in the top bar), roulette ticks, winner highlight and confetti on rare results
 - Free progression: daily check-in with streak, 5 daily missions, levels with coin and item rewards, collection sets, weekly event XP ×2 and a once-a-day free refill — all limits and renewal times are shown
 - Collection (`/collection`): your items, sets to complete and the full 201-item catalogue with filters
 - Ranking (`/ranking`): best drops today / this week / 30 days and recent openings. Simulated entries are always labelled **demo bot**

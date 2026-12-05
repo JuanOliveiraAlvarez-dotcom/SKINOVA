@@ -1,22 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { rarityHex } from "@/lib/rarity";
 import type { CaseItem, Skin } from "@/types/catalog";
 
-// CS2 rarity colours, used for the glow and the rarity bar under every item.
-const rarityColor: Record<string, string> = {
-  "Mil-Spec": "#4b69ff",
-  Restricted: "#8847ff",
-  Classified: "#d32ce6",
-  Covert: "#eb4b4b",
-  Contraband: "#e4ae39",
-  Extraordinary: "#f6d477",
-  "★ Extraordinary": "#f6d477"
-};
-
-export function rarityHex(rarity: string) {
-  return rarityColor[rarity] ?? "#9aa39a";
-}
+export { rarityHex };
 
 export function SkinArt({ skin, large = false }: { skin: Skin; large?: boolean }) {
   const [failed, setFailed] = useState(false);
@@ -25,11 +13,11 @@ export function SkinArt({ skin, large = false }: { skin: Skin; large?: boolean }
 
   return (
     <div
-      className={`relative flex items-center justify-center overflow-hidden rounded-xl border bg-[#0d110e] ${skin.goldTier ? "border-[#f6d477]/70 shadow-[inset_0_0_28px_rgba(246,212,119,.14),0_0_22px_rgba(246,212,119,.12)]" : "border-white/[.08]"} ${large ? "h-44" : "h-32"}`}
+      className={`skin-tile relative flex items-center justify-center overflow-hidden rounded-xl border bg-[#0d110e] ${skin.goldTier ? "border-[#f6d477]/70 shadow-[inset_0_0_28px_rgba(246,212,119,.14),0_0_22px_rgba(246,212,119,.12)]" : "border-white/[.08]"} ${large ? "h-44" : "h-32"}`}
     >
       <div className="absolute inset-0" style={{ background: `radial-gradient(circle at 50% 55%, ${color}40, transparent 68%)` }} />
       {skin.goldTier && <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_20%,rgba(255,230,160,.2)_48%,transparent_72%)]" />}
-      {skin.goldTier && <span className="absolute left-2 top-2 z-20 rounded-full border border-[#f6d477]/50 bg-[#3a2a0d]/80 px-2 py-1 text-[10px] font-black uppercase tracking-[.18em] text-[#ffe7a3]">★ Rare Gold Drop</span>}
+      {skin.goldTier && large && <span className="absolute left-2 top-2 z-20 rounded-full border border-[#f6d477]/50 bg-[#3a2a0d]/80 px-2 py-1 text-[10px] font-black uppercase tracking-[.18em] text-[#ffe7a3]">★ Rare</span>}
       {failed ? (
         <div role="img" aria-label={`${alt} (image unavailable)`} className="relative z-10 px-3 text-center">
           <div className="text-[10px] font-bold uppercase tracking-[.16em] text-white/45">{skin.weapon}</div>
@@ -50,7 +38,7 @@ export function SkinArt({ skin, large = false }: { skin: Skin; large?: boolean }
           className={`relative z-10 h-[82%] w-auto max-w-[90%] object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,.65)] ${large ? "" : "p-1"}`}
         />
       )}
-      <span className="absolute bottom-2 right-3 z-20 text-[10px] font-bold uppercase tracking-widest text-white/55">{skin.rarity}</span>
+      {skin.goldTier && !large && <span className="absolute right-2 top-1.5 z-20 text-xs text-[#f6d477]" aria-hidden="true">★</span>}
       <span className="absolute inset-x-0 bottom-0 z-20 h-[3px]" style={{ background: color, boxShadow: `0 0 12px ${color}` }} />
     </div>
   );

@@ -60,3 +60,12 @@ export function ItemTile({ skin, subtitle, selected, onClick, disabled, children
     <div className={cls} style={style}>{body}</div>
   );
 }
+
+/** Compact marker for simulated players. Every bot entry in the UI carries it. */
+export function BotBadge({ className = "" }: { className?: string }) {
+  return (
+    <span title="Simulated bot run by SKINOVA — not a real player, not a real result" className={`inline-flex items-center rounded border border-amber-300/30 bg-amber-300/10 px-1 text-[10px] font-bold uppercase leading-4 tracking-wide text-amber-200/90 ${className}`}>
+      sim bot
+    </span>
+  );
+}

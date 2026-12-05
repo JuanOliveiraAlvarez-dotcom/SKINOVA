@@ -51,7 +51,7 @@ const freshStats = (): Stats => ({ opened: 0, spent: 0, sold: 0, earned: 0, upgr
 
 const initialState = (): DemoState => ({
   version: 2,
-  name: "Demo player",
+  name: "Player",
   coins: STARTING_COINS,
   xp: 0,
   inventory: [],
@@ -307,14 +307,14 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const s = rollDay(ref.current);
     const list = caseIds.map((id) => caseById.get(id)).filter((c): c is CaseItem => !!c);
     if (list.length === 0 || list.length !== caseIds.length || list.length > BATTLE_MAX_ROUNDS) return { error: `Pick 1–${BATTLE_MAX_ROUNDS} cases.` };
-    if (bots < 1 || bots > 3) return { error: "Choose 1–3 demo bot opponents." };
+    if (bots < 1 || bots > 3) return { error: "Choose 1–3 bot opponents." };
     const cost = list.reduce((a, c) => a + c.coinCost, 0);
     if (s.coins < cost) return { error: "Not enough demo Nova Coins." };
     if (s.pending) return { error: "Resolve your current drop first." };
     const result = simulateBattle(caseIds, bots, s.name);
     const won = result.winner === 0;
     commit((cur, notes) => {
-      let next = addCoins(cur, -cost, `Case battle (${list.length} case${list.length > 1 ? "s" : ""} vs ${bots} demo bot${bots > 1 ? "s" : ""})`, false);
+      let next = addCoins(cur, -cost, `Case battle (${list.length} case${list.length > 1 ? "s" : ""} vs ${bots} bot${bots > 1 ? "s" : ""})`, false);
       next = bump(stat(next, { battles: next.stats.battles + 1, battlesWon: next.stats.battlesWon + (won ? 1 : 0), spent: next.stats.spent + cost, opened: next.stats.opened + list.length }), "battle-1");
       next = bump(next, "open-3", list.length);
       if (list.some((c) => c.eventId)) next = bump(next, "open-event");
@@ -372,7 +372,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       if (!set.itemIds.every((itemId) => owned.has(itemId))) return s;
       return { ...addCoins(s, set.reward, `Collection complete: ${set.name}`), claimedSets: [...s.claimedSets, id] };
     }),
-    rename: (name) => commit((s) => ({ ...s, name: name.trim().slice(0, 24) || "Demo player" })),
+    rename: (name) => commit((s) => ({ ...s, name: name.trim().slice(0, 24) || "Player" })),
     reset: () => commit(() => initialState())
   }), [state, hydrated, toasts, openCase, upgrade, contract, battle, commit]);
 

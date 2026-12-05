@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Usd } from "@/components/price";
@@ -96,14 +97,14 @@ export function CatalogueBrowser() {
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {filtered.slice(0, limit).map((s) => (
-            <div key={s.id} className="soft-border rounded-xl bg-[#171d18] p-2 transition hover:-translate-y-1 hover:border-[#a3f65c]/30">
+            <Link key={s.id} href={`/skin/${s.id}`} className="soft-border block rounded-xl bg-[#171d18] p-2 transition hover:-translate-y-1 hover:border-[#a3f65c]/30">
               <SkinArt skin={s} />
               <div className="px-1 pb-1 pt-3">
                 <div className="truncate text-xs font-bold text-white/45">{s.weapon} · {weaponCategory(s.weapon)}</div>
                 <div className="display truncate text-lg font-bold">{s.name}</div>
                 <div className="mt-1 flex items-baseline justify-between gap-1"><span className="text-xs font-bold uppercase" style={{ color: s.goldTier ? "#f6d477" : rarityHex(s.rarity) }}>{s.goldTier ? "★ Gold drop" : s.rarity}</span><Usd skinId={s.id} className="text-sm font-bold" /></div>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       )}

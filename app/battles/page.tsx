@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { Bot, Crown, Info, Minus, Plus, Swords, Trash2, User } from "lucide-react";
 import { caseById, skinById, useDemo } from "@/components/demo-store";
-import { CoinsWithUsd, PriceNote, Usd, rarityColor } from "@/components/price";
+import { confetti, sfx } from "@/components/fx";
+import { BotBadge, CoinsWithUsd, PriceNote, Usd, rarityColor } from "@/components/price";
 import { SkinArt } from "@/components/skin-art";
 import { cases } from "@/lib/data/catalog";
 import { formatCoins, itemValue } from "@/lib/economy";
@@ -51,6 +52,12 @@ export default function BattlesPage() {
 
   const rounds = result?.caseIds.length ?? 0;
   const finished = !!result && step >= rounds * 2;
+  // Sound per revealed round, and a win/lose cue at the end.
+  useEffect(() => {
+    if (!result || step === 0) return;
+    if (step >= rounds * 2) { if (result.winner === 0) { sfx.win(); confetti(); } else sfx.lose(); return; }
+    if (step % 2 === 0) sfx.reveal(1); else sfx.click();
+  }, [step, result, rounds]);
   useEffect(() => {
     if (!result || step >= rounds * 2) return;
     const t = window.setTimeout(() => setStep((s) => s + 1), step % 2 === 0 ? 250 : reduce ? 200 : REVEAL_MS);
@@ -72,9 +79,7 @@ export default function BattlesPage() {
     <div className="space-y-5">
       <div>
         <h1 className="display flex items-center gap-2 text-4xl font-black"><Swords className="text-[#a3f65c]" /> Case battles</h1>
-        <p className="mt-1 rounded-lg border border-amber-300/25 bg-amber-300/[.06] px-3 py-2 text-sm text-amber-100/80">
-          <strong>You play against demo bots</strong> — simulated opponents run by SKINOVA, not real players. Everyone opens the same cases; the highest total value wins every item opened. You pay only for your own cases, in demo Nova Coins.
-        </p>
+        <p className="mt-1 text-sm text-white/55">Everyone opens the same cases — the highest total value takes every item. Opponents are simulated <BotBadge />, not real players.</p>
       </div>
 
       {result ? (
@@ -93,7 +98,7 @@ export default function BattlesPage() {
                     <span className="truncate">{p === 0 ? `${name} (you)` : name}</span>
                     {winner && <Crown size={15} className="ml-auto shrink-0 text-[#f6d477]" />}
                   </div>
-                  {p > 0 && <div className="-mt-1 mb-2 text-[11px] text-amber-200/60">demo bot</div>}
+                  {p > 0 && <div className="-mt-1 mb-2"><BotBadge /></div>}
                   <div className="text-lg font-black tabular-nums">{formatCoins(revealedTotals[p])}</div>
                   <div className="mt-2 space-y-2">
                     {result.drops.map((round, r) => (
@@ -106,11 +111,11 @@ export default function BattlesPage() {
           </div>
           {finished && (
             <div className={`rounded-2xl border p-4 text-center ${result.winner === 0 ? "border-[#a3f65c]/50 bg-[#a3f65c]/[.07]" : "border-white/10 bg-[#121713]"}`}>
-              <div className="text-xl font-black">{result.winner === 0 ? "You win the battle!" : `${result.players[result.winner]} (demo bot) wins`}</div>
+              <div className="text-xl font-black">{result.winner === 0 ? "You win the battle!" : `${result.players[result.winner]} (sim bot) wins`}</div>
               <p className="text-sm text-white/60">
                 {result.winner === 0
                   ? <>All {result.drops.flat().length} items — <CoinsWithUsd coins={result.totals.reduce((a, b) => a + b, 0)} /> — were added to your collection.</>
-                  : "The demo bot keeps the items. Your cases were spent."}
+                  : "The bot takes the items this time."}
               </p>
               <div className="mt-3 flex flex-wrap justify-center gap-2">
                 <button type="button" onClick={() => { setResult(null); setStep(0); }} className="rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold hover:border-white/35">Change setup</button>
@@ -140,7 +145,7 @@ export default function BattlesPage() {
               <h2 className="font-bold">2 · Opponents</h2>
               <div className="mt-2 flex items-center gap-3">
                 <button type="button" aria-label="Fewer bots" onClick={() => setBots(Math.max(1, bots - 1))} className="rounded-lg border border-white/15 p-2 hover:border-white/35"><Minus size={16} /></button>
-                <span className="text-lg font-bold">{bots} demo bot{bots > 1 ? "s" : ""}</span>
+                <span className="text-lg font-bold">{bots} bot{bots > 1 ? "s" : ""}</span>
                 <button type="button" aria-label="More bots" onClick={() => setBots(Math.min(3, bots + 1))} className="rounded-lg border border-white/15 p-2 hover:border-white/35"><Plus size={16} /></button>
               </div>
               <p className="mt-1 text-xs text-white/45">{bots + 1} players · you win about 1 in {bots + 1} battles, but a win takes {bots + 1}× the items.</p>
@@ -162,7 +167,7 @@ export default function BattlesPage() {
             <button type="button" onClick={start} disabled={!hydrated || picked.length === 0 || state.coins < cost} className="w-full rounded-xl bg-[#a3f65c] px-4 py-3 font-black text-[#101510] hover:bg-[#bdff86] disabled:cursor-not-allowed disabled:opacity-40">
               Start battle · {formatCoins(cost)}
             </button>
-            {hydrated && cost > state.coins && <p className="text-sm text-amber-200/80">Not enough demo Nova Coins (balance {formatCoins(state.coins)}).</p>}
+            {hydrated && cost > state.coins && <p className="text-sm text-amber-200/80">Not enough Nova Coins (balance {formatCoins(state.coins)}).</p>}
             {error && <p className="text-sm text-red-300">{error}</p>}
             <p className="flex items-start gap-1.5 text-xs text-white/45"><Info size={13} className="mt-0.5 shrink-0" />Each case uses its normal published odds. Ties go to a random tied player.</p>
           </section>

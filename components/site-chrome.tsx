@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpCircle, Box, Gift, Layers, Swords, Trophy, User, X } from "lucide-react";
+import { ArrowUpCircle, Box, Gift, Layers, Swords, Trophy, User, Volume2, VolumeX, X } from "lucide-react";
+import { onSoundChange, setSoundEnabled, sfx, soundEnabled } from "@/components/fx";
 import { formatCoins } from "@/lib/economy";
 import { useDemo } from "@/components/demo-store";
 import { ItemThumb, rarityHex } from "@/components/skin-art";
@@ -36,6 +37,16 @@ function Logo() {
 
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" || path.startsWith("/case/") : path.startsWith(href));
 
+function SoundToggle() {
+  const [on, setOn] = useState(true);
+  useEffect(() => { setOn(soundEnabled()); return onSoundChange(setOn); }, []);
+  return (
+    <button type="button" onClick={() => { setSoundEnabled(!on); if (!on) sfx.click(); }} aria-pressed={on} aria-label={on ? "Mute sound effects" : "Turn sound effects on"} title={on ? "Sound on" : "Sound off"} className="ml-auto rounded-lg border xl:ml-0 border-white/10 p-2 text-white/60 transition hover:border-white/25 hover:text-white">
+      {on ? <Volume2 size={16} /> : <VolumeX size={16} />}
+    </button>
+  );
+}
+
 export function TopBar() {
   const path = usePathname();
   const { state, level, hydrated, value } = useDemo();
@@ -44,7 +55,7 @@ export function TopBar() {
     <header className="sticky top-0 z-40 border-b border-white/[.07] bg-[#0b0e0c]/95 backdrop-blur-xl">
       <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-4 px-4 lg:px-6">
         <Logo />
-        <span className="hidden rounded border border-white/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white/45 sm:inline lg:hidden xl:inline">Free demo</span>
+        <span className="hidden rounded border border-white/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white/45 sm:inline lg:hidden xl:inline">Simulator</span>
         <nav className="ml-1 hidden items-center gap-0.5 lg:flex" aria-label="Main">
           {nav.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href} aria-current={isActive(path, href) ? "page" : undefined} className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] font-semibold transition ${isActive(path, href) ? "bg-white/[.07] text-white" : "text-white/55 hover:bg-white/[.04] hover:text-white"}`}>
@@ -52,11 +63,12 @@ export function TopBar() {
             </Link>
           ))}
         </nav>
-        <Link href="/collection" className="ml-auto hidden rounded-lg px-2 py-1 text-right xl:block" title="Collection value in demo Nova Coins">
+        <Link href="/collection" className="ml-auto hidden rounded-lg px-2 py-1 text-right xl:block" title="Collection value in Nova Coins">
           <span className="block text-[10px] text-white/40">Collection</span>
           <span className="block text-sm font-semibold tabular-nums text-white/75">{hydrated ? formatCoins(value) : "—"}</span>
         </Link>
-        <Link href="/profile" className="ml-auto flex items-center gap-2 rounded-lg border border-white/10 xl:ml-0 bg-white/[.03] py-1.5 pl-2 pr-3 transition hover:border-white/25" aria-label="Your demo profile, level and balance">
+        <SoundToggle />
+        <Link href="/profile" className="flex items-center gap-2 rounded-lg border border-white/10 xl:ml-0 bg-white/[.03] py-1.5 pl-2 pr-3 transition hover:border-white/25" aria-label="Your profile, level and balance">
           <span className="grid h-7 w-7 place-items-center rounded-md bg-[#a3f65c]/15 text-xs font-black text-[#a3f65c]" title="Level">{hydrated ? level.level : "–"}</span>
           <span className="hidden w-16 sm:block lg:hidden xl:block">
             <span className="block h-1.5 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-[#a3f65c]" style={{ width: `${pct}%` }} /></span>
@@ -99,7 +111,7 @@ export function ActivityTicker() {
     <div className="border-b border-white/[.06] bg-[#0e1210]">
       <div className="mx-auto flex max-w-[1400px] items-stretch gap-2 overflow-x-auto px-4 py-2 lg:px-6" style={{ scrollbarWidth: "none" }}>
         <div className="flex shrink-0 flex-col justify-center rounded-lg border border-amber-300/25 bg-amber-300/[.06] px-3 text-[10px] font-bold uppercase leading-tight tracking-wider text-amber-200/80">
-          <span>Live feed</span><span className="text-amber-200/50">Demo · simulated</span>
+          <span>Live feed</span><span className="text-amber-200/50">Simulated</span>
         </div>
         {feed.map((e) => {
           const color = e.skin.goldTier ? "#f6d477" : rarityHex(e.skin.rarity);
@@ -109,7 +121,7 @@ export function ActivityTicker() {
               <div className="min-w-0">
                 <div className="truncate text-[11px] font-semibold">{e.skin.weapon}</div>
                 <div className="truncate text-[11px] text-white/55">{e.skin.name}</div>
-                <div className={`truncate text-[10px] ${e.bot ? "text-amber-200/60" : "text-[#a3f65c]"}`}>{e.bot ? `${e.player} · demo bot` : "You"}</div>
+                <div className={`truncate text-[10px] ${e.bot ? "text-amber-200/60" : "text-[#a3f65c]"}`}>{e.bot ? `${e.player} · sim bot` : "You"}</div>
               </div>
             </div>
           );
@@ -142,7 +154,8 @@ export function SiteFooter() {
         <Logo />
         <div className="space-y-2 md:pl-8">
           <p><strong className="text-white/70">SKINOVA is an independent CS2 collection simulator and is not affiliated with, endorsed by or connected to Valve.</strong> CS2 names, item renders and case art belong to their owners; images come from the community CSGO-API catalogue.</p>
-          <p>Nova Coins, cases and drops are free and fictional. They cannot be bought, withdrawn, traded, transferred or sent to Steam and have no monetary value. Drop odds are the same for every case — a higher price does not improve them. Dollar amounts are approximate market references from a fixed public snapshot, shown for information only; SKINOVA never buys or sells items for money. Rankings and live feeds include simulated demo bots and are labelled as such.</p>
+          <p>Nova Coins, cases and drops are free and fictional. They cannot be bought, withdrawn, traded, transferred or sent to Steam and have no monetary value. Drop odds are the same for every case — a higher price does not improve them. Dollar amounts are approximate market references from a fixed public snapshot, shown for information only; SKINOVA never buys or sells items for money. Rankings, live feeds and battle opponents include simulated bots, always tagged “sim bot”.</p>
+          <p><Link href="/how-it-works" className="font-semibold text-[#a3f65c] hover:underline">How it works: coins, odds, prices and bots</Link></p>
         </div>
       </div>
     </footer>

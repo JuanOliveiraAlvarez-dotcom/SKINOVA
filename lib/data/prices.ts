@@ -1,7 +1,7 @@
 // Approximate market reference prices in USD — a fixed snapshot, NOT live and NOT an offer to buy or sell.
-// Source: Skinport public items API (suggested price), 2026-12-04. Wear: Field-Tested where available,
+// Source: Skinport public items API (suggested price), 2026-12-05. Wear: Field-Tested where available,
 // otherwise the closest listed wear. Inside SKINOVA these numbers only set demo values in Nova Coins.
-export const PRICE_SNAPSHOT = { source: "Skinport public API (suggested price)", date: "2026-12-04", currency: "USD" } as const;
+export const PRICE_SNAPSHOT = { source: "Skinport public API (suggested price)", date: "2026-12-05", currency: "USD" } as const;
 
 export const referencePrices: Record<string, { price: number; wear: string }> = {
   "awp-dragon-lore": {
@@ -807,5 +807,645 @@ export const referencePrices: Record<string, { price: number; wear: string }> = 
   "m249-emerald-poison-dart": {
     "price": 1.12,
     "wear": "Field-Tested"
+  },
+  "mag-7-insomnia": {
+    "price": 0.09,
+    "wear": "Field-Tested"
+  },
+  "mp9-featherweight": {
+    "price": 0.06,
+    "wear": "Field-Tested"
+  },
+  "scar-20-fragments": {
+    "price": 0.06,
+    "wear": "Field-Tested"
+  },
+  "p250-re-built": {
+    "price": 0.06,
+    "wear": "Field-Tested"
+  },
+  "mp5-sd-liquidation": {
+    "price": 0.06,
+    "wear": "Field-Tested"
+  },
+  "sg-553-cyberforce": {
+    "price": 0.06,
+    "wear": "Field-Tested"
+  },
+  "tec-9-rebel": {
+    "price": 0.06,
+    "wear": "Field-Tested"
+  },
+  "m4a1-s-emphorosaur-s": {
+    "price": 0.42,
+    "wear": "Field-Tested"
+  },
+  "glock-18-umbral-rabbit": {
+    "price": 0.35,
+    "wear": "Field-Tested"
+  },
+  "mac-10-sakkaku": {
+    "price": 0.61,
+    "wear": "Field-Tested"
+  },
+  "r8-revolver-banana-cannon": {
+    "price": 0.34,
+    "wear": "Field-Tested"
+  },
+  "p90-neoqueen": {
+    "price": 0.32,
+    "wear": "Field-Tested"
+  },
+  "awp-duality": {
+    "price": 2.67,
+    "wear": "Field-Tested"
+  },
+  "ump-45-wild-child": {
+    "price": 2.81,
+    "wear": "Field-Tested"
+  },
+  "p2000-wicked-sick": {
+    "price": 2.69,
+    "wear": "Field-Tested"
+  },
+  "m4a4-temukau": {
+    "price": 25.01,
+    "wear": "Field-Tested"
+  },
+  "ak-47-head-shot": {
+    "price": 25.21,
+    "wear": "Field-Tested"
+  },
+  "driver-gloves-imperial-plaid": {
+    "price": 118.97,
+    "wear": "Field-Tested"
+  },
+  "hand-wraps-arboreal": {
+    "price": 34.37,
+    "wear": "Field-Tested"
+  },
+  "hydra-gloves-case-hardened": {
+    "price": 52.55,
+    "wear": "Field-Tested"
+  },
+  "moto-gloves-polygon": {
+    "price": 79.31,
+    "wear": "Field-Tested"
+  },
+  "specialist-gloves-buckshot": {
+    "price": 36.78,
+    "wear": "Field-Tested"
+  },
+  "sport-gloves-amphibious": {
+    "price": 224.55,
+    "wear": "Field-Tested"
+  },
+  "famas-meow-36": {
+    "price": 0.12,
+    "wear": "Field-Tested"
+  },
+  "galil-ar-destroyer": {
+    "price": 0.08,
+    "wear": "Field-Tested"
+  },
+  "m4a4-poly-mag": {
+    "price": 0.09,
+    "wear": "Field-Tested"
+  },
+  "mac-10-monkeyflage": {
+    "price": 0.1,
+    "wear": "Field-Tested"
+  },
+  "negev-drop-me": {
+    "price": 0.11,
+    "wear": "Field-Tested"
+  },
+  "ump-45-roadblock": {
+    "price": 0.09,
+    "wear": "Field-Tested"
+  },
+  "glock-18-winterized": {
+    "price": 0.12,
+    "wear": "Field-Tested"
+  },
+  "r8-revolver-crazy-8": {
+    "price": 0.37,
+    "wear": "Field-Tested"
+  },
+  "m249-downtown": {
+    "price": 0.32,
+    "wear": "Field-Tested"
+  },
+  "sg-553-dragon-tech": {
+    "price": 0.35,
+    "wear": "Field-Tested"
+  },
+  "p90-vent-rush": {
+    "price": 0.31,
+    "wear": "Field-Tested"
+  },
+  "dual-berettas-flora-carnivora": {
+    "price": 0.39,
+    "wear": "Field-Tested"
+  },
+  "ak-47-ice-coaled": {
+    "price": 3.99,
+    "wear": "Field-Tested"
+  },
+  "p250-visions": {
+    "price": 2.99,
+    "wear": "Field-Tested"
+  },
+  "sawed-off-kiss-love": {
+    "price": 3.11,
+    "wear": "Field-Tested"
+  },
+  "usp-s-printstream": {
+    "price": 29.59,
+    "wear": "Field-Tested"
+  },
+  "awp-chromatic-aberration": {
+    "price": 26.19,
+    "wear": "Field-Tested"
+  },
+  "driver-gloves-black-tie": {
+    "price": 95.03,
+    "wear": "Field-Tested"
+  },
+  "moto-gloves-3rd-commando-company": {
+    "price": 32.4,
+    "wear": "Field-Tested"
+  },
+  "specialist-gloves-field-agent": {
+    "price": 91.51,
+    "wear": "Field-Tested"
+  },
+  "sport-gloves-big-game": {
+    "price": 103.24,
+    "wear": "Field-Tested"
+  },
+  "five-seven-scrawl": {
+    "price": 0.06,
+    "wear": "Field-Tested"
+  },
+  "mac-10-ensnared": {
+    "price": 0.05,
+    "wear": "Field-Tested"
+  },
+  "mag-7-foresight": {
+    "price": 0.06,
+    "wear": "Field-Tested"
+  },
+  "mp5-sd-necro-jr": {
+    "price": 0.08,
+    "wear": "Field-Tested"
+  },
+  "p2000-lifted-spirits": {
+    "price": 0.06,
+    "wear": "Field-Tested"
+  },
+  "scar-20-poultrygeist": {
+    "price": 0.06,
+    "wear": "Field-Tested"
+  },
+  "sawed-off-spirit-board": {
+    "price": 0.06,
+    "wear": "Field-Tested"
+  },
+  "pp-bizon-space-cat": {
+    "price": 0.44,
+    "wear": "Field-Tested"
+  },
+  "g3sg1-dream-glade": {
+    "price": 0.45,
+    "wear": "Field-Tested"
+  },
+  "m4a1-s-night-terror": {
+    "price": 0.5,
+    "wear": "Field-Tested"
+  },
+  "xm1014-zombie-offensive": {
+    "price": 0.42,
+    "wear": "Field-Tested"
+  },
+  "usp-s-ticket-to-hell": {
+    "price": 0.45,
+    "wear": "Field-Tested"
+  },
+  "dual-berettas-melondrama": {
+    "price": 4.72,
+    "wear": "Field-Tested"
+  },
+  "famas-rapid-eye-movement": {
+    "price": 4.63,
+    "wear": "Field-Tested"
+  },
+  "mp7-abyssal-apparition": {
+    "price": 4.61,
+    "wear": "Field-Tested"
+  },
+  "ak-47-nightwish": {
+    "price": 47.49,
+    "wear": "Field-Tested"
+  },
+  "bowie-knife-lore": {
+    "price": 70.58,
+    "wear": "Field-Tested"
+  },
+  "butterfly-knife-gamma-doppler": {
+    "price": 1641.01,
+    "wear": "Minimal Wear"
+  },
+  "shadow-daggers-black-laminate": {
+    "price": 33.59,
+    "wear": "Field-Tested"
+  },
+  "usp-s-27": {
+    "price": 0.35,
+    "wear": "Field-Tested"
+  },
+  "desert-eagle-calligraffiti": {
+    "price": 0.35,
+    "wear": "Field-Tested"
+  },
+  "mp5-sd-statics": {
+    "price": 0.28,
+    "wear": "Field-Tested"
+  },
+  "aug-luxe-trim": {
+    "price": 0.39,
+    "wear": "Field-Tested"
+  },
+  "m249-hypnosis": {
+    "price": 0.58,
+    "wear": "Field-Tested"
+  },
+  "r8-revolver-tango": {
+    "price": 0.34,
+    "wear": "Field-Tested"
+  },
+  "scar-20-trail-blazer": {
+    "price": 0.42,
+    "wear": "Field-Tested"
+  },
+  "m4a4-turbine": {
+    "price": 1.01,
+    "wear": "Field-Tested"
+  },
+  "dual-berettas-hydro-strike": {
+    "price": 0.85,
+    "wear": "Field-Tested"
+  },
+  "mac-10-saib-oni": {
+    "price": 0.97,
+    "wear": "Field-Tested"
+  },
+  "p90-randy-rush": {
+    "price": 0.51,
+    "wear": "Field-Tested"
+  },
+  "ssg-08-rapid-transit": {
+    "price": 1.09,
+    "wear": "Field-Tested"
+  },
+  "ak-47-the-outsiders": {
+    "price": 5.34,
+    "wear": "Field-Tested"
+  },
+  "p250-epicenter": {
+    "price": 3.62,
+    "wear": "Field-Tested"
+  },
+  "ump-45-neo-noir": {
+    "price": 3.71,
+    "wear": "Field-Tested"
+  },
+  "glock-18-gold-toof": {
+    "price": 24.6,
+    "wear": "Field-Tested"
+  },
+  "m4a1-s-vaporwave": {
+    "price": 38.71,
+    "wear": "Field-Tested"
+  },
+  "kukri-knife-night-stripe": {
+    "price": 43.92,
+    "wear": "Field-Tested"
+  },
+  "kukri-knife-scorched": {
+    "price": 37.18,
+    "wear": "Field-Tested"
+  },
+  "kukri-knife-stained": {
+    "price": 51.97,
+    "wear": "Field-Tested"
+  },
+  "pp-bizon-night-riot": {
+    "price": 0.24,
+    "wear": "Field-Tested"
+  },
+  "five-seven-flame-test": {
+    "price": 0.21,
+    "wear": "Field-Tested"
+  },
+  "mp9-black-sand": {
+    "price": 0.19,
+    "wear": "Field-Tested"
+  },
+  "p2000-urban-hazard": {
+    "price": 0.21,
+    "wear": "Field-Tested"
+  },
+  "r8-revolver-grip": {
+    "price": 0.43,
+    "wear": "Field-Tested"
+  },
+  "sg-553-aloha": {
+    "price": 0.21,
+    "wear": "Field-Tested"
+  },
+  "xm1014-oxide-blaze": {
+    "price": 0.17,
+    "wear": "Field-Tested"
+  },
+  "glock-18-moonrise": {
+    "price": 0.82,
+    "wear": "Field-Tested"
+  },
+  "negev-lionfish": {
+    "price": 0.39,
+    "wear": "Field-Tested"
+  },
+  "nova-wild-six": {
+    "price": 0.38,
+    "wear": "Field-Tested"
+  },
+  "mag-7-swag-7": {
+    "price": 0.39,
+    "wear": "Field-Tested"
+  },
+  "ump-45-arctic-wolf": {
+    "price": 0.39,
+    "wear": "Field-Tested"
+  },
+  "aug-stymphalian": {
+    "price": 2.83,
+    "wear": "Field-Tested"
+  },
+  "awp-mortis": {
+    "price": 2.97,
+    "wear": "Field-Tested"
+  },
+  "usp-s-cortex": {
+    "price": 3.14,
+    "wear": "Field-Tested"
+  },
+  "m4a4-neo-noir": {
+    "price": 26.01,
+    "wear": "Field-Tested"
+  },
+  "aug-tom-cat": {
+    "price": 0.53,
+    "wear": "Field-Tested"
+  },
+  "awp-capillary": {
+    "price": 0.66,
+    "wear": "Field-Tested"
+  },
+  "cz75-auto-distressed": {
+    "price": 0.48,
+    "wear": "Field-Tested"
+  },
+  "desert-eagle-blue-ply": {
+    "price": 0.41,
+    "wear": "Field-Tested"
+  },
+  "mp5-sd-desert-strike": {
+    "price": 0.34,
+    "wear": "Field-Tested"
+  },
+  "negev-prototype": {
+    "price": 0.32,
+    "wear": "Field-Tested"
+  },
+  "r8-revolver-bone-forged": {
+    "price": 0.32,
+    "wear": "Field-Tested"
+  },
+  "p2000-acid-etched": {
+    "price": 0.59,
+    "wear": "Field-Tested"
+  },
+  "scar-20-enforcer": {
+    "price": 0.53,
+    "wear": "Field-Tested"
+  },
+  "sg-553-darkwing": {
+    "price": 0.63,
+    "wear": "Field-Tested"
+  },
+  "ssg-08-fever-dream": {
+    "price": 0.82,
+    "wear": "Field-Tested"
+  },
+  "ak-47-phantom-disruptor": {
+    "price": 4.84,
+    "wear": "Field-Tested"
+  },
+  "mac-10-disco-tech": {
+    "price": 4.87,
+    "wear": "Field-Tested"
+  },
+  "m4a1-s-player-two": {
+    "price": 44.39,
+    "wear": "Field-Tested"
+  },
+  "glock-18-bullet-queen": {
+    "price": 45.26,
+    "wear": "Field-Tested"
+  },
+  "navaja-knife-damascus-steel": {
+    "price": 37.4,
+    "wear": "Field-Tested"
+  },
+  "navaja-knife-tiger-tooth": {
+    "price": 82.19,
+    "wear": "Minimal Wear"
+  },
+  "stiletto-knife-marble-fade": {
+    "price": 365.4,
+    "wear": "Minimal Wear"
+  },
+  "talon-knife-damascus-steel": {
+    "price": 238.54,
+    "wear": "Field-Tested"
+  },
+  "talon-knife-tiger-tooth": {
+    "price": 501.34,
+    "wear": "Minimal Wear"
+  },
+  "ursus-knife-marble-fade": {
+    "price": 149.78,
+    "wear": "Minimal Wear"
+  },
+  "sg-553-heavy-metal": {
+    "price": 0.5,
+    "wear": "Field-Tested"
+  },
+  "glock-18-clear-polymer": {
+    "price": 0.46,
+    "wear": "Field-Tested"
+  },
+  "m249-o-s-i-p-r": {
+    "price": 0.28,
+    "wear": "Field-Tested"
+  },
+  "cz75-auto-circaetus": {
+    "price": 0.31,
+    "wear": "Field-Tested"
+  },
+  "ump-45-oscillator": {
+    "price": 0.36,
+    "wear": "Field-Tested"
+  },
+  "r8-revolver-junk-yard": {
+    "price": 0.3,
+    "wear": "Field-Tested"
+  },
+  "nova-windblown": {
+    "price": 0.28,
+    "wear": "Field-Tested"
+  },
+  "p250-cyber-shell": {
+    "price": 0.35,
+    "wear": "Field-Tested"
+  },
+  "negev-dev-texture": {
+    "price": 0.34,
+    "wear": "Field-Tested"
+  },
+  "mac-10-button-masher": {
+    "price": 0.36,
+    "wear": "Field-Tested"
+  },
+  "desert-eagle-trigger-discipline": {
+    "price": 0.66,
+    "wear": "Field-Tested"
+  },
+  "ak-47-slate": {
+    "price": 3.92,
+    "wear": "Field-Tested"
+  },
+  "mp9-food-chain": {
+    "price": 3.09,
+    "wear": "Field-Tested"
+  },
+  "xm1014-xoxo": {
+    "price": 3.3,
+    "wear": "Field-Tested"
+  },
+  "galil-ar-chromatic-aberration": {
+    "price": 3.35,
+    "wear": "Field-Tested"
+  },
+  "usp-s-the-traitor": {
+    "price": 27.71,
+    "wear": "Field-Tested"
+  },
+  "m4a4-in-living-color": {
+    "price": 26.33,
+    "wear": "Field-Tested"
+  },
+  "negev-ultralight": {
+    "price": 0.08,
+    "wear": "Field-Tested"
+  },
+  "p2000-gnarled": {
+    "price": 0.08,
+    "wear": "Field-Tested"
+  },
+  "sg-553-ol-rusty": {
+    "price": 0.09,
+    "wear": "Field-Tested"
+  },
+  "ssg-08-mainframe-001": {
+    "price": 0.11,
+    "wear": "Field-Tested"
+  },
+  "p250-cassette": {
+    "price": 0.09,
+    "wear": "Field-Tested"
+  },
+  "p90-freight": {
+    "price": 0.08,
+    "wear": "Field-Tested"
+  },
+  "pp-bizon-runic": {
+    "price": 0.1,
+    "wear": "Field-Tested"
+  },
+  "mag-7-monster-call": {
+    "price": 0.38,
+    "wear": "Field-Tested"
+  },
+  "tec-9-brother": {
+    "price": 0.36,
+    "wear": "Field-Tested"
+  },
+  "mac-10-allure": {
+    "price": 0.34,
+    "wear": "Field-Tested"
+  },
+  "galil-ar-connexion": {
+    "price": 0.34,
+    "wear": "Field-Tested"
+  },
+  "mp5-sd-kitbash": {
+    "price": 0.32,
+    "wear": "Field-Tested"
+  },
+  "m4a4-tooth-fairy": {
+    "price": 3.09,
+    "wear": "Field-Tested"
+  },
+  "glock-18-vogue": {
+    "price": 3.16,
+    "wear": "Field-Tested"
+  },
+  "xm1014-entombed": {
+    "price": 2.89,
+    "wear": "Field-Tested"
+  },
+  "desert-eagle-printstream": {
+    "price": 28.25,
+    "wear": "Field-Tested"
+  },
+  "ak-47-legion-of-anubis": {
+    "price": 27.27,
+    "wear": "Field-Tested"
+  },
+  "nomad-knife-blue-steel": {
+    "price": 115.72,
+    "wear": "Field-Tested"
+  },
+  "nomad-knife-scorched": {
+    "price": 66.5,
+    "wear": "Field-Tested"
+  },
+  "paracord-knife-fade": {
+    "price": 178.75,
+    "wear": "Minimal Wear"
+  },
+  "skeleton-knife-blue-steel": {
+    "price": 168.08,
+    "wear": "Field-Tested"
+  },
+  "skeleton-knife-scorched": {
+    "price": 105.46,
+    "wear": "Field-Tested"
+  },
+  "survival-knife-fade": {
+    "price": 161.21,
+    "wear": "Minimal Wear"
   }
 };

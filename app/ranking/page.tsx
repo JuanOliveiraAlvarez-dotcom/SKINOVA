@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Activity, Bot, Gem, Trophy } from "lucide-react";
 import { caseById, skinById, useDemo } from "@/components/demo-store";
-import { Usd } from "@/components/price";
+import { BotBadge, Usd } from "@/components/price";
 import { ItemThumb, rarityHex } from "@/components/skin-art";
 import { useNow } from "@/components/use-now";
 import { botHighlights, botInventories, recentBotActivity, type ActivityEntry } from "@/lib/demo-activity";
@@ -28,8 +28,8 @@ function ago(ms: number) {
 
 function PlayerTag({ player, bot }: { player: string; bot: boolean }) {
   return bot
-    ? <span className="inline-flex items-center gap-1 text-amber-200/75"><Bot size={13} />{player} <span className="rounded bg-amber-300/10 px-1 text-[11px]">demo bot</span></span>
-    : <span className="text-[#c9ff9c]">{player} <span className="rounded bg-[#a3f65c]/10 px-1 text-[11px]">you · demo</span></span>;
+    ? <span className="inline-flex items-center gap-1 text-white/70"><Bot size={13} className="text-amber-200/70" />{player} <BotBadge /></span>
+    : <span className="text-[#c9ff9c]">{player} <span className="rounded bg-[#a3f65c]/10 px-1 text-[10px] font-bold uppercase">you</span></span>;
 }
 
 type Board = "drops" | "value";
@@ -69,9 +69,7 @@ export default function RankingPage() {
     <div className="space-y-5">
       <div>
         <h1 className="display text-4xl font-black">Ranking & activity</h1>
-        <p className="mt-1 rounded-lg border border-amber-300/25 bg-amber-300/[.06] px-3 py-2 text-sm text-amber-100/80">
-          <strong>Demo data.</strong> Entries marked “demo bot” are simulated by SKINOVA to show how the ranking works — they are not real players or real results. Entries marked “you” are your own demo profile in this browser. $ values are approximate market references, informational only.
-        </p>
+        <p className="mt-1 text-sm text-white/50">Players tagged <BotBadge /> are simulated by SKINOVA — not real people or real results. <a href="/how-it-works" className="text-[#a3f65c] hover:underline">How it works</a></p>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section className="rounded-2xl border border-white/10 bg-[#121713] p-4">
@@ -108,7 +106,7 @@ export default function RankingPage() {
             </ol>
           ) : (
             <>
-              <p className="mb-2 text-sm text-white/50">Total reference value of each demo collection. Demo bot collections are simulated and refresh daily.</p>
+              <p className="mb-2 text-sm text-white/50">Total reference value of each collection. Bot collections are simulated and refresh daily.</p>
               <ol className="divide-y divide-white/[.06]">
                 {values.map((v, i) => (
                   <li key={`${v.player}-${i}`} className={`flex items-center gap-3 py-2.5 ${v.bot ? "" : "rounded-lg bg-[#a3f65c]/[.05]"}`}>

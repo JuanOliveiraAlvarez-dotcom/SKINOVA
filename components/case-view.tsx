@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, Coins, Info, Layers, X, Zap } from "lucide-react";
 import { useDemo } from "@/components/demo-store";
+import { confetti, sfx } from "@/components/fx";
 import { PriceNote, Usd, priceTitle } from "@/components/price";
 import { CARD_WIDTH, Roulette, STRIP_LENGTH, WINNER_INDEX } from "@/components/roulette";
 import { CaseArt, ItemThumb, SkinArt, rarityHex } from "@/components/skin-art";
@@ -12,7 +13,7 @@ import { useRotation } from "@/components/use-now";
 import { cases } from "@/lib/data/catalog";
 import { weaponCategory } from "@/lib/data/categories";
 import { events, eventKindLabel } from "@/lib/data/events";
-import { cachedPools, formatChance, itemChance, rollDrop } from "@/lib/odds";
+import { cachedPools, formatChance, itemChance, rollDrop, tierOf, tierRank } from "@/lib/odds";
 
 const byValue = (a: Skin, b: Skin) => itemValue(b.id) - itemValue(a.id);
 import { CASE_MARGIN, caseExpectedValue, caseValueRange, coinsToUsd, formatCoins, formatUsd, itemValue } from "@/lib/economy";
@@ -55,6 +56,7 @@ export function CaseView({ id }: { id: string }) {
   const resolve = (outcome: "kept" | "sold") => {
     if (phase.kind !== "result" || phase.resolved) return;
     resolveDrop(outcome);
+    if (outcome === "sold") sfx.coin();
     pendingRef.current = false;
     setPhase({ ...phase, resolved: outcome });
   };
@@ -100,7 +102,7 @@ export function CaseView({ id }: { id: string }) {
             <label className="flex cursor-pointer items-center gap-2 text-sm text-white/60"><input type="checkbox" checked={fast} onChange={(e) => setFast(e.target.checked)} className="h-4 w-4 accent-[#a3f65c]" /> Fast spin</label>
             <span className="text-sm text-white/50">Balance: <strong className="text-white">◆ {hydrated ? state.coins.toLocaleString("en-US") : "—"}</strong></span>
           </div>
-          {hydrated && !affordable && !busy && <p className="mt-2 text-sm text-amber-200/80">Not enough demo Nova Coins. Earn more for free in <Link href="/rewards" className="font-semibold underline">Rewards</Link>.</p>}
+          {hydrated && !affordable && !busy && <p className="mt-2 text-sm text-amber-200/80">Not enough Nova Coins. Earn more for free in <Link href="/rewards" className="font-semibold underline">Rewards</Link>.</p>}
           {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
         </div>
       </section>
@@ -109,7 +111,12 @@ export function CaseView({ id }: { id: string }) {
         {phase.kind === "spinning" && (
           <div>
             <p className="mb-2 text-center text-sm font-semibold text-white/60">Opening {item.name}…</p>
-            <Roulette strip={phase.strip} stopOffset={phase.offset} durationMs={duration} onDone={() => setPhase({ kind: "result", result: phase.result, resolved: null })} />
+            <Roulette strip={phase.strip} stopOffset={phase.offset} durationMs={duration} onDone={() => {
+              const rank = tierRank[tierOf(phase.result) ?? "Mil-Spec"];
+              sfx.reveal(rank);
+              if (rank >= 3) confetti(rank === 4 ? ["#f6d477", "#ffe7a3", "#ffffff"] : ["#eb4b4b", "#ff9b9b", "#ffffff"]);
+              window.setTimeout(() => setPhase({ kind: "result", result: phase.result, resolved: null }), reduceMotion ? 0 : 650);
+            }} />
           </div>
         )}
       </div>
@@ -158,12 +165,12 @@ export function CaseView({ id }: { id: string }) {
 
 function ContentItem({ skin, chance }: { skin: Skin; chance: number }) {
   return (
-    <div className="rounded-lg border border-white/[.06] bg-[#121713] p-1.5">
+    <Link href={`/skin/${skin.id}`} className="block rounded-lg border border-white/[.06] bg-[#121713] p-1.5 transition hover:border-white/20">
       <SkinArt skin={skin} />
       <div className="px-1 pt-2 text-xs text-white/50">{skin.weapon} · {weaponCategory(skin.weapon)}</div>
       <div className="truncate px-1 text-sm font-semibold">{skin.name}</div>
       <div className="flex items-baseline justify-between px-1 pb-1 text-xs tabular-nums"><Usd skinId={skin.id} className="font-semibold text-white/85" /><span className="text-white/45">{formatChance(chance)}</span></div>
-    </div>
+    </Link>
   );
 }
 
@@ -192,17 +199,17 @@ function ResultDialog({ skin, caseName, resolved, canOpenAgain, cost, onKeep, on
           <span className="text-2xl font-black"><Usd skinId={skin.id} /></span>
           <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${diff >= 0 ? "bg-[#a3f65c]/15 text-[#c9ff9c]" : "bg-white/[.06] text-white/55"}`}>{diff >= 0 ? "+" : "−"}{formatCoins(Math.abs(diff)).replace("◆ ", "◆")} vs case price</span>
         </div>
-        <p className="mt-1 text-xs text-white/40">From {caseName}. Approximate market reference, informational only — a fictional demo item.</p>
+        <p className="mt-1 text-xs text-white/40">From {caseName}. Approximate market reference, informational only only.</p>
 
         {resolved === null ? (
           <div className="mt-5 grid gap-2">
             <button type="button" onClick={onKeep} className="flex items-center justify-center gap-2 rounded-xl bg-[#a3f65c] px-4 py-3 text-base font-bold text-[#101510] hover:bg-[#bdff86]"><Layers size={18} /> Add to collection</button>
             <button type="button" onClick={onSell} className="flex items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/85 hover:border-white/35"><Coins size={16} /> Sell for {formatCoins(value)}</button>
-            <p className="text-xs text-white/40">Selling pays demo Nova Coins to open more cases. Closing this window keeps the item.</p>
+            <p className="text-xs text-white/40">Selling pays Nova Coins to open more cases. Closing this window keeps the item.</p>
           </div>
         ) : (
           <div className="mt-5 grid gap-2">
-            <p className="rounded-lg bg-white/[.04] px-3 py-2 text-sm text-white/70">{resolved === "kept" ? "Added to your collection." : `Sold for ${formatCoins(value)} demo Nova Coins.`}</p>
+            <p className="rounded-lg bg-white/[.04] px-3 py-2 text-sm text-white/70">{resolved === "kept" ? "Added to your collection." : `Sold for ${formatCoins(value)} Nova Coins.`}</p>
             <div className="grid grid-cols-2 gap-2">
               <Link href="/collection" className="rounded-xl border border-white/15 px-3 py-3 text-sm font-semibold hover:border-white/35">View collection</Link>
               <button type="button" onClick={onClose} className="rounded-xl border border-white/15 px-3 py-3 text-sm font-semibold hover:border-white/35">Back to case</button>

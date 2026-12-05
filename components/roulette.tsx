@@ -1,6 +1,8 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
+import { sfx } from "@/components/fx";
 import { ItemThumb, rarityHex } from "@/components/skin-art";
 import type { Skin } from "@/types/catalog";
 
@@ -17,6 +19,13 @@ export const STRIP_LENGTH = 50;
  */
 export function Roulette({ strip, stopOffset, durationMs, onDone }: { strip: Skin[]; stopOffset: number; durationMs: number; onDone: () => void }) {
   const distance = WINNER_INDEX * (CARD_WIDTH + CARD_GAP) + stopOffset;
+  const lastCard = useRef(0);
+  const [stopped, setStopped] = useState(false);
+  // One tick each time a new card crosses the marker.
+  const onUpdate = (latest: { x?: number | string }) => {
+    const card = Math.floor((-Number(latest.x ?? 0) + CARD_WIDTH / 2) / (CARD_WIDTH + CARD_GAP));
+    if (card !== lastCard.current) { lastCard.current = card; sfx.tick(); }
+  };
   return (
     <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#0a0d0b] py-3" aria-hidden="true">
       <div className="pointer-events-none absolute inset-y-0 left-0 z-20 w-16 bg-gradient-to-r from-[#0a0d0b] to-transparent sm:w-28" />
@@ -30,12 +39,13 @@ export function Roulette({ strip, stopOffset, durationMs, onDone }: { strip: Ski
         initial={{ x: 0 }}
         animate={{ x: -distance }}
         transition={{ duration: durationMs / 1000, ease: [0.12, 0.8, 0.14, 1] }}
-        onAnimationComplete={onDone}
+        onUpdate={onUpdate}
+        onAnimationComplete={() => { setStopped(true); onDone(); }}
       >
         {strip.map((item, index) => {
           const color = item.goldTier ? "#f6d477" : rarityHex(item.rarity);
           return (
-            <div key={`${item.id}-${index}`} data-roulette-card data-name={`${item.weapon} | ${item.name}`} className="shrink-0 rounded-lg border border-white/[.07] bg-[#151b16] p-1.5" style={{ width: CARD_WIDTH, boxShadow: `inset 0 -3px 0 ${color}` }}>
+            <div key={`${item.id}-${index}`} data-roulette-card data-name={`${item.weapon} | ${item.name}`} className={`shrink-0 rounded-lg border bg-[#151b16] p-1.5 transition-transform duration-300 ${stopped && index === WINNER_INDEX ? "winner-flash scale-105 border-white/40" : "border-white/[.07]"} ${stopped && index !== WINNER_INDEX ? "opacity-40" : ""}`} style={{ width: CARD_WIDTH, boxShadow: `inset 0 -3px 0 ${color}`, ["--win" as string]: color }}>
               <ItemThumb skin={item} className="h-24 w-full" />
               <div className="mt-1.5 truncate px-0.5 text-xs font-semibold text-white/80">{item.weapon}</div>
               <div className="truncate px-0.5 pb-1 text-xs text-white/50">{item.name}</div>

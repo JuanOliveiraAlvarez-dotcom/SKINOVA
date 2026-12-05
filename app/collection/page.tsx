@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowUpCircle, Coins, Search, Swords, X } from "lucide-react";
 import { CatalogueBrowser } from "@/components/catalogue-browser";
 import { caseById, inventoryValue, skinById, useDemo } from "@/components/demo-store";
+import { sfx } from "@/components/fx";
 import { CoinsWithUsd, ItemTile, PriceNote } from "@/components/price";
 import { ItemThumb } from "@/components/skin-art";
 import { skinCategories, weaponCategory } from "@/lib/data/categories";
@@ -60,7 +61,7 @@ export default function CollectionPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="display text-4xl font-black">Collection</h1>
-          <p className="text-sm text-white/55">Keep your best drops, sell the rest for demo Nova Coins, or use them in the upgrader, trade-up contracts and battles.</p>
+          <p className="text-sm text-white/55">Keep your best drops, sell the rest for Nova Coins, or use them in the upgrader, trade-up contracts and battles.</p>
         </div>
         <div className="rounded-xl border border-white/10 bg-[#121713] px-4 py-2.5 text-right">
           <div className="text-xs text-white/45">Collection value</div>
@@ -109,7 +110,7 @@ export default function CollectionPage() {
                 <div className="mr-auto text-sm"><strong>{selected.length}</strong> selected · <CoinsWithUsd coins={selectedValue} className="font-bold" /></div>
                 {confirm ? (
                   <>
-                    <button type="button" onClick={() => { sellOwned(selected); setSelected([]); setConfirm(false); }} className="rounded-lg bg-[#a3f65c] px-4 py-2 text-sm font-bold text-[#101510]">Confirm: sell for {formatCoins(selectedValue)}</button>
+                    <button type="button" onClick={() => { sellOwned(selected); sfx.coin(); setSelected([]); setConfirm(false); }} className="rounded-lg bg-[#a3f65c] px-4 py-2 text-sm font-bold text-[#101510]">Confirm: sell for {formatCoins(selectedValue)}</button>
                     <button type="button" onClick={() => setConfirm(false)} className="rounded-lg border border-white/15 px-3 py-2 text-sm">Cancel</button>
                   </>
                 ) : (
@@ -125,7 +126,7 @@ export default function CollectionPage() {
           {hydrated && state.inventory.length > 0 && (
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               <Link href="/upgrade" className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#121713] p-4 hover:border-white/25"><ArrowUpCircle className="text-[#a3f65c]" /><div><div className="font-semibold">Upgrader & trade-up contracts</div><div className="text-sm text-white/50">Turn cheap items into better ones.</div></div></Link>
-              <Link href="/battles" className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#121713] p-4 hover:border-white/25"><Swords className="text-[#a3f65c]" /><div><div className="font-semibold">Case battles</div><div className="text-sm text-white/50">Open cases against demo bots — highest value wins.</div></div></Link>
+              <Link href="/battles" className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#121713] p-4 hover:border-white/25"><Swords className="text-[#a3f65c]" /><div><div className="font-semibold">Case battles</div><div className="text-sm text-white/50">Open cases against bots — highest value wins.</div></div></Link>
             </div>
           )}
         </section>
@@ -133,7 +134,7 @@ export default function CollectionPage() {
 
       {tab === "sets" && (
         <section id="sets" className="space-y-3">
-          <p className="text-sm text-white/55">Collect every non-gold item of a set to claim its one-time demo reward. Missing items are shown faded.</p>
+          <p className="text-sm text-white/55">Collect every non-gold item of a set to claim its one-time reward. Missing items are shown faded.</p>
           {collectionSets.map((set) => {
             const have = set.itemIds.filter((id) => owned.has(id)).length;
             const claimed = state.claimedSets.includes(set.id);

@@ -5,10 +5,11 @@ import { useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpCircle, FileSignature, Info, Search } from "lucide-react";
 import { inventoryValue, skinById, useDemo } from "@/components/demo-store";
+import { confetti, sfx } from "@/components/fx";
 import { CoinsWithUsd, ItemTile, PriceNote, Usd, rarityColor } from "@/components/price";
 import { SkinArt } from "@/components/skin-art";
 import { formatCoins, itemValue } from "@/lib/economy";
-import { formatChance, tierOf, tiers, type Tier } from "@/lib/odds";
+import { formatChance, tierOf, tierRank, tiers, type Tier } from "@/lib/odds";
 import {
   CONTRACT_SIZE, MAX_UPGRADE_CHANCE, MAX_UPGRADE_INPUTS, NEXT_TIER, UPGRADE_EDGE, contractOutcomes, upgradeChance, upgradeTargets
 } from "@/lib/trade";
@@ -23,7 +24,7 @@ export default function UpgradePage() {
     <div className="space-y-5">
       <div>
         <h1 className="display text-4xl font-black">Upgrade</h1>
-        <p className="text-sm text-white/55">Use items from your demo collection to try for better ones. Everything here is fictional and has no monetary value.</p>
+        <p className="text-sm text-white/55">Turn items from your collection into better ones — every chance is shown before you commit.</p>
       </div>
       <div className="flex gap-1 rounded-xl border border-white/10 bg-[#121713] p-1" role="tablist">
         {([["upgrader", "Upgrader", ArrowUpCircle], ["contracts", "Trade-up contracts", FileSignature]] as const).map(([id, label, Icon]) => (
@@ -133,7 +134,11 @@ function Upgrader() {
 
       <section className="flex flex-col items-center rounded-2xl border border-white/10 bg-[#121713] p-4 text-center">
         <h2 className="mb-3 self-start font-bold">3 · Upgrade</h2>
-        <Dial chance={chance} spin={spin} onDone={() => setSpin((s) => (s ? { ...s, done: true } : s))} />
+        <Dial chance={chance} spin={spin} onDone={() => {
+          if (!spin || spin.done) return;
+          if (spin.won) { sfx.win(); confetti(); } else sfx.lose();
+          setSpin({ ...spin, done: true });
+        }} />
         {spin?.done ? (
           <div className="mt-4 w-full">
             {spin.won ? (
@@ -211,6 +216,9 @@ function Contracts() {
     if ("error" in res) { setError(res.error); return; }
     setPicked([]);
     setResult(res.skin);
+    const rank = tierRank[tierOf(res.skin) ?? "Mil-Spec"];
+    sfx.reveal(rank);
+    if (rank >= 3) confetti();
   };
 
   if (!hydrated) return <p className="text-white/50">Loading…</p>;

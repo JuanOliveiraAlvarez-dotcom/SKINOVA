@@ -3,7 +3,7 @@
 // 1 USD of reference = 100 Nova Coins. Nova Coins cannot be bought, withdrawn or exchanged for anything real.
 import { referencePrices, PRICE_SNAPSHOT } from "@/lib/data/prices";
 import { cachedPools } from "@/lib/odds";
-import type { CaseItem } from "@/types/catalog";
+import type { CaseItem, Skin } from "@/types/catalog";
 
 export { PRICE_SNAPSHOT };
 export const COINS_PER_USD = 100;
@@ -50,4 +50,15 @@ export const formatCoins = (n: number) => `◆ ${Math.round(n).toLocaleString("e
 
 export function sumValue(ids: string[]) {
   return ids.reduce((a, id) => a + itemValue(id), 0);
+}
+
+const topCache = new Map<string, Skin[]>();
+/** The most valuable items a case can drop (unique), for previews. */
+export function caseTopItems(item: CaseItem, n = 3): Skin[] {
+  if (!topCache.has(item.id)) {
+    const own = cachedPools(item).filter((p) => !p.fromCatalogue).flatMap((p) => p.items);
+    const pool = own.length >= n ? own : cachedPools(item).flatMap((p) => p.items);
+    topCache.set(item.id, [...new Map(pool.map((s) => [s.id, s])).values()].sort((a, b) => itemValue(b.id) - itemValue(a.id)).slice(0, 8));
+  }
+  return topCache.get(item.id)!.slice(0, n);
 }
