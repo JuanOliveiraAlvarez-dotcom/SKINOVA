@@ -14,7 +14,7 @@ export function Usd({ skinId, className = "" }: { skinId: string; className?: st
   return <span className={`tabular-nums ${className}`} title={priceTitle}>{formatUsd(itemUsd(skinId))}</span>;
 }
 
-/** A demo balance amount. */
+/** A fictional Nova Coin balance amount. */
 export function CoinsWithUsd({ coins, className = "" }: { coins: number; className?: string }) {
   return (
     <span className={`tabular-nums ${className}`}>
@@ -26,7 +26,7 @@ export function CoinsWithUsd({ coins, className = "" }: { coins: number; classNa
 export function PriceNote({ className = "" }: { className?: string }) {
   return (
     <p className={`text-xs text-white/40 ${className}`}>
-      $ = approximate market reference ({PRICE_SNAPSHOT.source}, {PRICE_SNAPSHOT.date}), informational only. Selling adds that amount to your demo balance, which has no real value and cannot be withdrawn.
+      $ = approximate market reference ({PRICE_SNAPSHOT.source}, {PRICE_SNAPSHOT.date}), informational only. The snapshot only sets fictional Nova Coin values; coins cannot be bought, withdrawn, transferred or exchanged for anything real.
     </p>
   );
 }

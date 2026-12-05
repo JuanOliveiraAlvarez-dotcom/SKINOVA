@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Zap } from "lucide-react";
-import { formatMoney, formatUsd } from "@/lib/economy";
+import { caseReturnPercent, formatMoney, formatUsd } from "@/lib/economy";
 import { events } from "@/lib/data/events";
 import type { CaseItem } from "@/types/catalog";
 
@@ -51,6 +51,7 @@ export function CaseCard({ item, live = false, affordable = true }: { item: Case
       <div className={`mt-2 inline-flex items-center rounded-lg px-4 py-1.5 text-sm font-black tabular-nums transition ${affordable ? "bg-[#ffa31a] text-[#1a1206] shadow-[0_6px_18px_-6px_rgba(255,163,26,.7)] group-hover:bg-[#ffb84d]" : "bg-white/[.06] text-white/45"}`}>
         {formatMoney(item.coinCost)}
       </div>
+      <div className="mt-1 text-[10px] font-semibold tabular-nums text-white/40">~{caseReturnPercent(item).toFixed(1)}% average coin return</div>
     </Link>
   );
 }

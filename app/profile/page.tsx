@@ -54,7 +54,7 @@ export default function ProfilePage() {
         <div className="rounded-xl border border-white/10 bg-black/25 px-5 py-3 text-right">
           <div className="text-sm text-white/50">Balance</div>
           <div className="text-3xl font-black tabular-nums">{formatMoney(state.coins)}</div>
-          <div className="text-xs text-white/40">Demo balance · no real value</div>
+          <div className="text-xs text-white/40">Nova Coins · demo only, no real value</div>
           <div className="mt-2 border-t border-white/10 pt-2 text-sm text-white/50">Collection <CoinsWithUsd coins={value} className="font-semibold text-white" /></div>
         </div>
       </section>

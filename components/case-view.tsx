@@ -16,7 +16,7 @@ import { events, eventKindLabel } from "@/lib/data/events";
 import { cachedPools, formatChance, itemChance, rollDrop, tierOf, tierRank } from "@/lib/odds";
 
 const byValue = (a: Skin, b: Skin) => itemValue(b.id) - itemValue(a.id);
-import { CASE_MARGIN, caseExpectedValue, caseValueRange, coinsToUsd, formatMoney, formatUsd, itemValue } from "@/lib/economy";
+import { caseExpectedValue, caseReturnPercent, caseValueRange, coinsToUsd, formatMoney, formatUsd, itemValue } from "@/lib/economy";
 import { EVENT_XP_MULTIPLIER } from "@/lib/progression";
 import type { Skin } from "@/types/catalog";
 
@@ -125,9 +125,9 @@ export function CaseView({ id }: { id: string }) {
           <div className="mx-auto mt-2 flex max-w-4xl flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-white/45">
             <span title={priceTitle}>Items worth <strong className="text-white/75">{formatUsd(coinsToUsd(range.min))} – {formatUsd(coinsToUsd(range.max))}</strong></span>
             <span>Average drop <strong className="text-white/75">{formatMoney(ev)}</strong></span>
-            <span>Price = average × {CASE_MARGIN}</span>
+            <span>Average return <strong className="text-white/75">{caseReturnPercent(item).toFixed(1)}%</strong> of case cost</span>
           </div>
-          <p className="mx-auto mt-2 flex max-w-3xl items-start justify-center gap-1.5 text-center text-[11px] text-white/35"><Info size={12} className="mt-0.5 shrink-0" />Rarity odds are identical in every SKINOVA case; the price reflects the items inside and does not improve the odds. On average a case returns less than it costs.</p>
+          <p className="mx-auto mt-2 flex max-w-3xl items-start justify-center gap-1.5 text-center text-[11px] text-white/35"><Info size={12} className="mt-0.5 shrink-0" />The average is calculated across many simulated openings; one opening can return more or less. Rarity odds stay the same across cases, so a higher price never improves them. Nova Coins and item values are fictional and cannot be withdrawn or transferred. The average does not guarantee any single result.</p>
         </div>
       </section>
 
@@ -209,13 +209,13 @@ function ResultDialog({ skin, caseName, resolved, canOpenAgain, cost, onKeep, on
           <span className="text-2xl font-black"><Usd skinId={skin.id} /></span>
           <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${diff >= 0 ? "bg-[#ffa31a]/15 text-[#ffc670]" : "bg-white/[.06] text-white/55"}`}>{diff >= 0 ? "+" : "−"}{formatMoney(Math.abs(diff))} vs case price</span>
         </div>
-        <p className="mt-1 text-xs text-white/40">From {caseName}. Approximate market reference, informational only only.</p>
+        <p className="mt-1 text-xs text-white/40">From {caseName}. Approximate market reference for information only; this drop has no cash value.</p>
 
         {resolved === null ? (
           <div className="mt-5 grid gap-2">
             <button type="button" onClick={onKeep} className="flex items-center justify-center gap-2 rounded-xl bg-[#ffa31a] px-4 py-3 text-base font-bold text-[#1a1206] hover:bg-[#ffb84d]"><Layers size={18} /> Add to collection</button>
             <button type="button" onClick={onSell} className="flex items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/85 hover:border-white/35"><Coins size={16} /> Sell for {formatMoney(value)}</button>
-            <p className="text-xs text-white/40">Selling adds the value to your demo balance. Closing this window keeps the item.</p>
+            <p className="text-xs text-white/40">Selling adds fictional Nova Coins to your balance. Closing this window keeps the item.</p>
           </div>
         ) : (
           <div className="mt-5 grid gap-2">

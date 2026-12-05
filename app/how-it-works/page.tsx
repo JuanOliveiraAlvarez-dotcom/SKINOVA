@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowUpCircle, Bot, Coins, Dices, FileSignature, ShieldCheck, Swords } from "lucide-react";
-import { CASE_MARGIN, COINS_PER_USD, PRICE_SNAPSHOT } from "@/lib/economy";
+import { PRICE_SNAPSHOT } from "@/lib/economy";
 import { tiers } from "@/lib/odds";
 import { MAX_UPGRADE_CHANCE, UPGRADE_EDGE } from "@/lib/trade";
 
@@ -14,18 +14,18 @@ const blocks = [
   },
   {
     icon: Coins,
-    title: "Demo balance",
-    body: "Your balance is shown in dollars but it is demo money: it is free and only works inside SKINOVA. You top it up from the starting balance, daily check-ins, missions, achievements, level-ups, collection sets, a daily refill and by selling items. It has no real value: there are no deposits, it cannot be withdrawn and it cannot be exchanged for anything real."
+    title: "Nova Coins",
+    body: "Your balance uses fictional Nova Coins. They are free, only work inside SKINOVA and have no real value. You top it up from the starting balance, daily check-ins, missions, achievements, level-ups, collection sets, a daily refill and by selling items. Coins cannot be bought, withdrawn, transferred or exchanged for anything real."
   },
   {
     icon: Dices,
     title: "Odds and case prices",
-    body: `Every case uses the same published CS2 rarity odds. A case's price is the average value of what's inside × ${CASE_MARGIN}, rounded up — so a pricier case simply holds pricier items; it never improves your odds, and on average a case returns less than it costs.`
+    body: `Every case uses the same published CS2 rarity odds. A case is priced from the expected item value to target a 95% long-run return in demo coins. The exact average is shown on each case; one opening can return more or less. A pricier case contains pricier items and never improves its rarity odds.`
   },
   {
     icon: Coins,
-    title: "Dollar values",
-    body: `Each item shows an approximate market reference in USD from a fixed public snapshot (${PRICE_SNAPSHOT.source}, ${PRICE_SNAPSHOT.date}; Field-Tested where listed). It is informational only. Selling an item inside SKINOVA adds that amount to your demo balance.`
+    title: "Item reference values",
+    body: `Each item shows an approximate market reference in USD from a fixed public snapshot (${PRICE_SNAPSHOT.source}, ${PRICE_SNAPSHOT.date}; Field-Tested where listed). It is informational only. Selling an item inside SKINOVA adds its fictional Nova Coin value to your balance.`
   },
   {
     icon: ArrowUpCircle,
@@ -54,7 +54,7 @@ export default function HowItWorks() {
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
         <h1 className="display text-5xl font-black">How it works</h1>
-        <p className="mt-1 text-white/55">Everything about the demo balance, odds, prices and simulated players in one place.</p>
+        <p className="mt-1 text-white/55">Everything about Nova Coins, odds, reference values and simulated players in one place.</p>
       </div>
       <section className="rounded-2xl border border-white/10 bg-[#151720] p-5">
         <h2 className="font-bold">Rarity odds — identical in every case</h2>
