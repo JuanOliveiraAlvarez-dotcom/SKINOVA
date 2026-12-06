@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { PointerEvent } from "react";
+import { memo, useState, type PointerEvent } from "react";
 import { Star, Zap } from "lucide-react";
 import { caseReturnPercent, formatMoney, formatUsd, itemValue } from "@/lib/economy";
 import { events } from "@/lib/data/events";
@@ -23,6 +23,7 @@ export function priceTier(cost: number): PriceTier {
   return priceTiers.find((t) => cost <= t.max)!.id;
 }
 
+const groupColor: Record<string, string> = { community: "#3fd18c", knife: "#ff6b81", glove: "#b98bff", premium: "#ffd23f" };
 const toneGlow: Record<string, string> = { lime: "#7bd94b", red: "#ff4d4d", gold: "#ebb84c", violet: "#a670ff", blue: "#4e9dff", orange: "#ff8540" };
 
 export const shortUsd = (usd: number) => (usd >= 1000 ? `$${(usd / 1000).toFixed(usd >= 10000 ? 0 : 1)}k` : formatUsd(usd).replace(/\.00$/, ""));
@@ -50,7 +51,9 @@ function tilt(e: PointerEvent<HTMLAnchorElement>) {
 function untilt(e: PointerEvent<HTMLAnchorElement>) { e.currentTarget.style.transform = ""; }
 
 /** Case tile: case art on a lit pedestal, best items peeking out on hover, name and price button. */
-export function CaseCard({ item, live = false, affordable = true }: { item: CaseItem; live?: boolean; affordable?: boolean }) {
+export const CaseCard = memo(function CaseCard({ item, live = false, affordable = true }: { item: CaseItem; live?: boolean; affordable?: boolean }) {
+  // The hover peek renders load only once the pointer reaches the tile (saves ~3 images per case).
+  const [peek, setPeek] = useState(false);
   const event = events.find((e) => e.id === item.eventId);
   const glow = event?.accent ?? toneGlow[item.tone] ?? "#ffa31a";
   const contain = item.imageFit === "contain";
@@ -59,6 +62,7 @@ export function CaseCard({ item, live = false, affordable = true }: { item: Case
     <div className="tile-in" style={{ perspective: 900 }}>
     <Link
       href={`/case/${item.id}`}
+      onPointerEnter={() => setPeek(true)}
       onPointerMove={tilt}
       onPointerLeave={untilt}
       className="case-tile group relative flex h-full flex-col items-center overflow-hidden rounded-2xl border border-white/[.05] px-2 pb-4 pt-3 text-center transition-[transform,border-color,box-shadow] duration-200 ease-out will-change-transform hover:border-white/[.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ffa31a]"
@@ -68,7 +72,7 @@ export function CaseCard({ item, live = false, affordable = true }: { item: Case
       <span className="case-shine pointer-events-none absolute inset-0" aria-hidden="true" />
       <span className="case-glare pointer-events-none absolute inset-0 z-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
       {live && <span className="absolute right-2 top-2 z-20 flex items-center gap-1 rounded-md bg-[#ffa31a] px-1.5 py-0.5 text-[10px] font-black uppercase text-[#1a1206]"><Zap size={10} /> XP ×2</span>}
-      {item.community && <span className="absolute left-2 top-2 z-20 rounded-md bg-[#3fd18c]/15 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#3fd18c]">{item.tag}</span>}
+      {item.community && <span className="absolute left-2 top-2 z-20 rounded-md px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider" style={{ color: groupColor[item.group ?? "community"], background: `${groupColor[item.group ?? "community"]}22` }}>{item.tag}</span>}
       {event && <span className="absolute left-2 top-2 z-20 rounded-md bg-black/50 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider" style={{ color: event.accent }}>Event</span>}
       {gold > 0 && (
         <span className={`absolute ${live ? "top-8" : "top-2"} right-2 z-20 flex items-center gap-0.5 rounded-md bg-[#ffd23f]/15 px-1.5 py-0.5 text-[9px] font-black tabular-nums text-[#ffd23f] ring-1 ring-[#ffd23f]/30`} title="Chance of a knife or gloves">
@@ -82,13 +86,14 @@ export function CaseCard({ item, live = false, affordable = true }: { item: Case
         <span className="absolute left-1/2 top-1/2 h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-45 blur-2xl transition duration-300 group-hover:opacity-90" style={{ background: glow }} aria-hidden="true" />
         {/* best items fanning out behind the case on hover */}
         <div className="pointer-events-none absolute inset-0 hidden sm:block" aria-hidden="true">
-          {top.map((skin, i) => (
+          {peek && top.map((skin, i) => (
             // eslint-disable-next-line @next/next/no-img-element -- local item render
             <img
               key={skin.id}
               src={skin.image}
               alt=""
               loading="lazy"
+              decoding="async"
               className="case-peek absolute left-1/2 top-1/2 w-20 object-contain opacity-0"
               style={{ ["--peek-x" as string]: `${(i - 1) * 46}px`, ["--peek-r" as string]: `${(i - 1) * 14}deg`, filter: `drop-shadow(0 0 10px ${rarityHex(skin.rarity)})`, transitionDelay: `${i * 40}ms` }}
             />
@@ -110,7 +115,7 @@ export function CaseCard({ item, live = false, affordable = true }: { item: Case
           {[...item.community].sort((a, b) => b.chance - a.chance).slice(0, 4).map((e) => {
             const skin = skinById.get(e.skinId);
             const color = skin?.goldTier ? "#ffd23f" : skin ? rarityHex(skin.rarity) : "#888";
-            return <span key={e.skinId} className="rounded px-1.5 py-0.5 text-[10px] font-black tabular-nums" style={{ color, background: `${color}1f`, boxShadow: `inset 0 0 0 1px ${color}44` }}>{e.chance}%</span>;
+            return <span key={e.skinId} className="rounded px-1.5 py-0.5 text-[10px] font-black tabular-nums" style={{ color, background: `${color}1f`, boxShadow: `inset 0 0 0 1px ${color}44` }}>{Number(e.chance.toFixed(e.chance < 1 ? 2 : 1))}%</span>;
           })}
           {item.community.length > 4 && <span className="px-1 text-[10px] font-bold text-white/40">+{item.community.length - 4}</span>}
         </div>
@@ -127,4 +132,4 @@ export function CaseCard({ item, live = false, affordable = true }: { item: Case
     </Link>
     </div>
   );
-}
+});

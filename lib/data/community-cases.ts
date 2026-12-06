@@ -17,6 +17,8 @@ export type CommunitySpec = {
   description: string;
   /** Item whose render is used as the case art. Defaults to the most valuable item. */
   cover?: string;
+  /** Home-page shelf: community (default), knife, glove or premium collection. */
+  group?: "community" | "knife" | "glove" | "premium";
   /** Item odds in %, must add up to 100. */
   odds: [skinId: string, chance: number][];
 };

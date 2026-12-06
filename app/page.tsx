@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, ArrowUpCircle, CalendarClock, CircleDollarSign, Coins, FileSignature, Gem, Gift, Package, Search, Swords, Users, Zap, type LucideIcon } from "lucide-react";
+import { ArrowRight, ArrowUpCircle, CalendarClock, CircleDollarSign, Coins, Crown, FileSignature, Gem, Gift, Hand, Landmark, Package, Search, Swords, Sword, Users, Zap, type LucideIcon } from "lucide-react";
 import { CaseCard, priceTier, priceTiers } from "@/components/case-card";
 import { HeroShowcase } from "@/components/hero-showcase";
 import { BonusCases } from "@/components/bonus-cases";
@@ -11,6 +11,7 @@ import { BotBadge, Usd } from "@/components/price";
 import { ItemThumb, rarityHex } from "@/components/skin-art";
 import { useNow, useRotation } from "@/components/use-now";
 import { cases, skins } from "@/lib/data/catalog";
+import { classicCases } from "@/lib/data/classic-cases";
 import { skinCategories, weaponCategory } from "@/lib/data/categories";
 import { eventKindLabel, events } from "@/lib/data/events";
 import { botHighlights } from "@/lib/demo-activity";
@@ -20,10 +21,10 @@ import { formatCountdown } from "@/lib/progression";
 import type { CaseItem, SkinCategory } from "@/types/catalog";
 
 const caseTypes = new Map(cases.map((c) => [c.id, new Set<SkinCategory>(skins.filter((s) => c.featuredSkinIds.includes(s.id)).map((s) => weaponCategory(s.weapon)))]));
-type TabId = "community" | "bonus" | "budget" | "standard" | "premium" | "events";
+type TabId = "knife" | "glove" | "high-roller" | "community" | "classic" | "bonus" | "budget" | "standard" | "premium" | "events";
 type Cover = { src: string; contain: boolean };
 type Tab = { id: TabId; label: string; title: string; note: string; icon: LucideIcon; color: string; list: CaseItem[]; count?: number; covers?: Cover[] };
-const hashTab: Record<string, TabId> = { community: "community", bonus: "bonus", "bonus-cases": "bonus", budget: "budget", standard: "standard", premium: "premium", events: "events" };
+const hashTab: Record<string, TabId> = { knife: "knife", glove: "glove", "high-roller": "high-roller", classic: "classic", community: "community", bonus: "bonus", "bonus-cases": "bonus", budget: "budget", standard: "standard", premium: "premium", events: "events" };
 /** The three priciest cases of a list, as art for the 3D tab and banner. */
 const coversOf = (t: Tab): Cover[] => t.covers ?? [...t.list].sort((x, y) => y.coinCost - x.coinCost).slice(0, 3).map((c) => ({ src: c.image, contain: c.imageFit === "contain" }));
 
@@ -163,11 +164,17 @@ export default function Home() {
   }, [now]);
 
   const card = (c: CaseItem) => <CaseCard key={c.id} item={c} live={!!c.eventId && rotation.live.includes(c.eventId)} affordable={!hydrated || state.coins >= c.coinCost} />;
-  const standard = cases.filter((c) => !c.eventId && !c.community);
-  const community = cases.filter((c) => c.community);
+  const classicIds = new Set(classicCases.map((c) => c.id));
+  const standard = cases.filter((c) => !c.eventId && !c.community && !classicIds.has(c.id));
+  const shelf = (g: CaseItem["group"]) => cases.filter((c) => c.community && c.group === g);
+  const community = shelf("community");
   const eventCases = cases.filter((c) => c.eventId);
   const liveEvents = rotation.live.length ? rotation.live : events.slice(0, 2).map((e) => e.id);
   const tabs: Tab[] = [
+    { id: "knife", label: "Knives", title: "Knife cases", note: "One knife type or one finish per case — Karambit, M9, Butterfly, Doppler, Fade, Tiger Tooth…", icon: Sword, color: "#ff4d6d", list: shelf("knife") },
+    { id: "glove", label: "Gloves", title: "Glove cases", note: "Sport, Driver, Moto, Specialist and Hand Wraps — from cheap pairs to the glove vault", icon: Hand, color: "#a670ff", list: shelf("glove") },
+    { id: "high-roller", label: "High roller", title: "High roller", note: "Premium cases: only knives and gloves worth hundreds or thousands, Covert fillers", icon: Crown, color: "#ffd23f", list: shelf("premium") },
+    { id: "classic", label: "CS2 cases", title: "Classic CS2 cases", note: "Real CS2 weapon case contents with their rarity tiers", icon: Landmark, color: "#56d5c7", list: cases.filter((c) => classicIds.has(c.id)) },
     { id: "community", label: "Community", title: "Community cases", note: "Few items, round odds — 50/50, 75/25, 1 %… the price is set from the odds", icon: Users, color: "#3fd18c", list: community },
     { id: "bonus", label: "Bonus", title: "Bonus cases", note: "68% bonus hit · rare CS2 item jackpots · every outcome shown", icon: CircleDollarSign, color: "#56d5c7", list: [], count: bonusCases.length, covers: bonusCases.slice(0, 3).map((c) => ({ src: bonusCaseSkin(c.jackpotSkinId)?.image ?? "", contain: true })) },
     ...priceTiers.map((t, i): Tab => ({ id: t.id.toLowerCase() as TabId, label: t.id, title: t.title, note: t.note, icon: [Coins, Package, Gem][i], color: ["#7bd94b", "#4e9dff", "#a670ff"][i], list: standard.filter((c) => priceTier(c.coinCost) === t.id) })),
@@ -221,7 +228,7 @@ export default function Home() {
             {matches.length ? <div className={grid}>{matches.map(card)}</div> : <p className="rounded-xl border border-dashed border-white/10 py-10 text-center text-sm text-white/45">No cases match. <button type="button" className="font-semibold text-[#ffa31a]" onClick={() => { setQuery(""); setType("all"); }}>Clear filters</button></p>}
           </Section>
         ) : tabs.map((t) => (
-          <section key={t.id} id={t.id} className="scroll-mt-32 overflow-x-clip" aria-labelledby={`${t.id}-title`}>
+          <section key={t.id} id={t.id} className="sec-cv scroll-mt-32 overflow-x-clip" aria-labelledby={`${t.id}-title`}>
             <div className="sec-3d">
               <SectionHeader tab={t} />
               {t.id === "bonus" ? <BonusCases bare /> : (

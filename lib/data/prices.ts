@@ -3,7 +3,9 @@
 // otherwise the closest listed wear. Inside SKINOVA these numbers only set demo values in Nova Coins.
 export const PRICE_SNAPSHOT = { source: "Skinport public API (suggested price)", date: "2026-12-05", currency: "USD" } as const;
 
-export const referencePrices: Record<string, { price: number; wear: string }> = {
+import { premiumPrices } from "@/lib/data/premium-items";
+
+const basePrices: Record<string, { price: number; wear: string }> = {
   "awp-dragon-lore": {
     "price": 6160.84,
     "wear": "Field-Tested"
@@ -1449,3 +1451,6 @@ export const referencePrices: Record<string, { price: number; wear: string }> = 
     "wear": "Minimal Wear"
   }
 };
+
+/** Every reference price: the original snapshot plus the knives and gloves in premium-items.ts. */
+export const referencePrices: Record<string, { price: number; wear: string }> = { ...basePrices, ...premiumPrices };

@@ -5,6 +5,8 @@ import { casePrices } from "@/lib/data/case-prices";
 import { classicCases, classicItems } from "@/lib/data/classic-cases";
 import { COMMUNITY_RETURN, communitySpecs } from "@/lib/data/community-cases";
 import { referencePrices } from "@/lib/data/prices";
+import { premiumItemEntries } from "@/lib/data/premium-items";
+import { collectionSpecs } from "@/lib/data/collection-cases";
 
 // Illustrative CS2-inspired catalogue. Demo items are not redeemable or transferable.
 const catalogueEntries: Omit<Skin, "image">[] = [
@@ -76,7 +78,7 @@ const catalogueEntries: Omit<Skin, "image">[] = [
 
 // Item renders come from the community CSGO-API catalogue (https://github.com/ByMykel/CSGO-API).
 // They were downloaded once and are served from /public/items so the demo never hotlinks Steam's CDN.
-export const skins: Skin[] = [...catalogueEntries, ...extraCatalogueEntries, ...classicItems].map((entry) => ({ ...entry, image: `/items/${entry.id}.webp` }));
+export const skins: Skin[] = [...catalogueEntries, ...extraCatalogueEntries, ...classicItems, ...premiumItemEntries].map((entry) => ({ ...entry, image: `/items/${entry.id}.webp` }));
 
 const ids = (...values: string[]) => values;
 
@@ -106,7 +108,7 @@ const standardList: CaseItem[] = [...standardCases, ...classicCases, ...eventCas
 
 // Community cases: fixed odds, price = expected item value / COMMUNITY_RETURN (rounded up to the cent).
 const centsOf = (id: string) => Math.max(1, Math.round((referencePrices[id]?.price ?? 0) * 100));
-export const communityCases: CaseItem[] = communitySpecs.map((spec) => {
+export const communityCases: CaseItem[] = [...communitySpecs, ...collectionSpecs].map((spec) => {
   const ev = spec.odds.reduce((sum, [id, chance]) => sum + (chance / 100) * centsOf(id), 0);
   const cover = spec.cover ?? [...spec.odds].sort((a, b) => centsOf(b[0]) - centsOf(a[0]))[0][0];
   return {
@@ -114,7 +116,8 @@ export const communityCases: CaseItem[] = communitySpecs.map((spec) => {
     image: `/items/${cover}.webp`, imageFit: "contain" as const,
     coinCost: Math.ceil(ev / COMMUNITY_RETURN),
     featuredSkinIds: spec.odds.map(([id]) => id),
-    community: spec.odds.map(([skinId, chance]) => ({ skinId, chance }))
+    community: spec.odds.map(([skinId, chance]) => ({ skinId, chance })),
+    group: spec.group ?? "community"
   };
 });
 

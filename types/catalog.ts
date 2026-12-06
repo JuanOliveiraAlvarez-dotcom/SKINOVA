@@ -45,4 +45,6 @@ export type CaseItem = {
   eventId?: string;
   /** Community case: fixed odds per item in % (they add up to 100). The price is derived from them. */
   community?: { skinId: string; chance: number }[];
+  /** Shelf of a fixed-odds case: community, knife, glove or premium. */
+  group?: "community" | "knife" | "glove" | "premium";
 };
