@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Award, CalendarCheck, CheckCircle2, Gift, LifeBuoy, Target, TrendingUp, Zap } from "lucide-react";
+import { Award, CalendarCheck, CalendarClock, CheckCircle2, Flag, Gift, LifeBuoy, Target, TrendingUp, Zap } from "lucide-react";
 import { achievementProgress, useDemo, skinById } from "@/components/demo-store";
 import { achievements } from "@/lib/achievements";
 import { confetti, sfx } from "@/components/fx";
@@ -11,7 +11,7 @@ import { useNow, useRotation } from "@/components/use-now";
 import { events } from "@/lib/data/events";
 import {
   CHECK_IN_BASE, EVENT_XP_MULTIPLIER, REFILL_AMOUNT, REFILL_THRESHOLD, checkInReward, collectionSets, formatCountdown, isYesterday,
-  levelCoinReward, levelItemRewards, missions, nextMidnight, xpForDrop
+  levelCoinReward, levelItemRewards, missions, nextMidnight, weekKey, weeklyChallenges, xpForDrop
 } from "@/lib/progression";
 
 function Card({ icon, title, note, children }: { icon: React.ReactNode; title: string; note?: string; children: React.ReactNode }) {
@@ -27,7 +27,7 @@ function Card({ icon, title, note, children }: { icon: React.ReactNode; title: s
 const btn = "rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206] transition hover:bg-[#ffb84d] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/40";
 
 export default function RewardsPage() {
-  const { state, hydrated, level, checkIn, claimMission, claimRefill, claimSet, claimAchievement } = useDemo();
+  const { state, hydrated, level, checkIn, claimMission, claimRefill, claimSet, claimAchievement, claimWeekly } = useDemo();
   const now = useNow(30_000);
   const rotation = useRotation();
   const renew = now ? `Renews in ${formatCountdown(nextMidnight(new Date(now)).getTime() - now)} (00:00 your local time)` : "Renews daily at 00:00 local time";
@@ -78,6 +78,41 @@ export default function RewardsPage() {
                 <span className="w-14 text-sm tabular-nums text-white/55">{progress}/{m.goal}</span>
                 <span className="w-20 text-sm font-bold">{formatMoney(m.reward)}</span>
                 <button type="button" className={btn} disabled={claimed || progress < m.goal} onClick={() => { claimMission(m.id); sfx.coin(); }}>{claimed ? "Claimed" : "Claim"}</button>
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+
+      <Card icon={<Flag size={19} className="text-[#ffa31a]" />} title="Weekly challenges" note={rotation.endsAt && now ? `New challenges with the event rotation in ${formatCountdown(rotation.endsAt.getTime() - now)} (Monday 00:00 local time). Rewards are demo dollars.` : "New challenges every Monday with the event rotation. Rewards are demo dollars."}>
+        <div className="mb-3 flex flex-wrap gap-2">
+          {rotation.live.map((id) => {
+            const ev = events.find((e) => e.id === id);
+            if (!ev) return null;
+            return <Link key={id} href={`/#events`} className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold" style={{ borderColor: `${ev.accent}55`, color: ev.accent, background: `${ev.accent}14` }}><CalendarClock size={12} /> Live: {ev.name}</Link>;
+          })}
+        </div>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {weeklyChallenges.map((c) => {
+            const w = state.weekly?.week === weekKey() ? state.weekly : null;
+            const progress = Math.min(w?.progress[c.id] ?? 0, c.goal);
+            const claimed = !!w?.claimed.includes(c.id);
+            const done = progress >= c.goal;
+            return (
+              <li key={c.id} className={`rounded-xl border p-3 transition ${claimed ? "border-white/[.06] opacity-60" : done ? "border-[#ffa31a]/50 bg-[#ffa31a]/[.06]" : "border-white/[.08] bg-black/20"}`}>
+                <div className="flex items-start gap-2">
+                  {claimed ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-[#ffa31a]" /> : <Flag size={16} className="mt-0.5 shrink-0 text-white/35" />}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold">{c.title}</div>
+                    <div className="text-xs text-white/45">{c.note}</div>
+                  </div>
+                  <span className="shrink-0 text-sm font-black tabular-nums">{formatMoney(c.reward)}</span>
+                </div>
+                <div className="mt-2 flex items-center gap-2">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={c.goal} aria-valuenow={progress} aria-label={c.title}><div className="h-full rounded-full bg-[#ffa31a] transition-[width] duration-500" style={{ width: `${(progress / c.goal) * 100}%` }} /></div>
+                  <span className="w-10 text-right text-xs tabular-nums text-white/55">{progress}/{c.goal}</span>
+                  <button type="button" className="rounded-md bg-[#ffa31a] px-3 py-1 text-xs font-bold text-[#1a1206] disabled:bg-white/10 disabled:text-white/40" disabled={claimed || !done} onClick={() => { claimWeekly(c.id); sfx.coin(); }}>{claimed ? "Claimed" : "Claim"}</button>
+                </div>
               </li>
             );
           })}

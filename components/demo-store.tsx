@@ -11,8 +11,7 @@ import { floatFor, isWear, rollWear, wearFromName, type Wear } from "@/lib/wear"
 import { referencePrices } from "@/lib/data/prices";
 import {
   EVENT_XP_MULTIPLIER, REFILL_AMOUNT, REFILL_THRESHOLD, STARTING_COINS, OLD_STARTING_COINS, checkInReward, collectionSets, dayKey, eventRotation,
-  isYesterday, levelCoinReward, levelFromXp, levelItemRewards, missions, xpForDrop, type MissionId
-} from "@/lib/progression";
+  isYesterday, levelCoinReward, levelFromXp, levelItemRewards, missions, xpForDrop, type MissionId, weeklyChallenges, weekKey, type WeeklyId } from "@/lib/progression";
 import {
   BATTLE_MAX_ROUNDS, CONTRACT_SIZE, MAX_UPGRADE_INPUTS, contractTier, rollContract, simulateBattle, upgradeChance, type BattleMode, type BattleResult, BATTLE_BORROW_STEPS, battleStake, UPGRADE_SPIN_MS, UPGRADE_STREAK_SPIN_MS, defuseClimb, climbPrize, type ClimbItem, boostedChance, upgradeOutcome, type UpgradeOutcome } from "@/lib/trade";
 import type { CaseItem, Skin } from "@/types/catalog";
@@ -51,6 +50,10 @@ export type DemoState = {
   start2500?: boolean;
   /** Prizes decided but not yet shown (upgrader / bonus case spins). Settled when the animation ends, or on load. */
   reveals?: PendingReveal[];
+  /** Item uids marked as favourites: kept out of bulk selections and bulk sells. */
+  favorites?: string[];
+  /** Weekly challenge progress, reset each Monday with the event rotation. */
+  weekly?: { week: string; progress: Partial<Record<WeeklyId, number>>; claimed: WeeklyId[] };
 };
 
 /** A result that is already decided and paid for, waiting for its animation to reveal it. */
@@ -112,6 +115,14 @@ function addCoins(s: DemoState, amount: number, reason: string, earned = true): 
   };
 }
 
+/** Weekly challenge progress (a new week starts from zero). */
+function weekBump(s: DemoState, id: WeeklyId, by = 1): DemoState {
+  const week = weekKey();
+  const w = s.weekly?.week === week ? s.weekly : { week, progress: {}, claimed: [] };
+  return { ...s, weekly: { ...w, progress: { ...w.progress, [id]: (w.progress[id] ?? 0) + by } } };
+}
+const isLiveEvent = (item?: CaseItem) => !!item?.eventId && eventRotation().live.includes(item.eventId);
+
 function bump(s: DemoState, id: MissionId, by = 1): DemoState {
   return { ...s, daily: { ...s.daily, progress: { ...s.daily.progress, [id]: (s.daily.progress[id] ?? 0) + by } } };
 }
@@ -148,6 +159,7 @@ function applyReveal(s: DemoState, id: string, notes: string[]): DemoState {
     if (r.defuseAmount > 0) next = addCoins(next, r.defuseAmount, "Defuse kit (upgrader)");
     // Defuse auto-upgrade: the last item won while climbing.
     if (r.outcome === "defuse" && r.prize && skinById.has(r.prize.skinId)) next = addItems(next, [{ skinId: r.prize.skinId, caseId: null, source: "upgrade", ...(r.prize.wear ? { wear: r.prize.wear, float: floatFor(r.prize.skinId, r.prize.wear) } : {}) }]);
+    if (won || (r.outcome === "defuse" && r.prize)) next = weekBump(next, "upgrade-win");
     return addXp(next, 15, notes);
   }
   if (r.kind === "multi") {
@@ -162,6 +174,7 @@ function applyReveal(s: DemoState, id: string, notes: string[]): DemoState {
       const tier = tierOf(skin) ?? "Mil-Spec";
       next = obtained(next, skin);
       if (tierRank[tier] >= tierRank.Restricted) next = bump(next, "restricted-plus");
+      if (tierRank[tier] >= tierRank.Classified) next = weekBump(next, "classified-plus");
       xp += xpForDrop[tier] * (live ? EVENT_XP_MULTIPLIER : 1);
       next = {
         ...next,
@@ -175,9 +188,12 @@ function applyReveal(s: DemoState, id: string, notes: string[]): DemoState {
   }
   if (r.kind === "battle") {
     next = stat(next, { battlesWon: next.stats.battlesWon + (r.won ? 1 : 0) });
+    if (r.won) next = weekBump(next, "battle-win");
     for (const id of r.seen) { const sk = skinById.get(id); if (sk) next = obtained(next, sk); }
     const items = r.items.filter((i) => skinById.has(i.skinId)).map((i) => ({ ...i, source: "battle" as const }));
     if (items.length) next = addItems(next, items);
+    const bigDrops = items.filter((i) => tierRank[tierOf(skinById.get(i.skinId)!) ?? "Mil-Spec"] >= tierRank.Classified).length;
+    if (bigDrops) next = weekBump(next, "classified-plus", bigDrops);
     if (r.coins > 0) next = addCoins(next, r.coins, r.coinsLabel);
     return addXp(next, r.xp, notes);
   }
@@ -218,6 +234,7 @@ function finalize(s: DemoState, outcome: "kept" | "sold", notes: string[]): Demo
   const caseItem = caseById.get(p.caseId);
   let next: DemoState = obtained({ ...rollDay(s), pending: null, drops: [{ ...p, outcome }, ...s.drops].slice(0, 500) }, skin);
   if (tierRank[tier] >= tierRank.Restricted) next = bump(next, "restricted-plus");
+  if (tierRank[tier] >= tierRank.Classified) next = weekBump(next, "classified-plus");
   const live = caseItem?.eventId && eventRotation().live.includes(caseItem.eventId);
   next = addXp(next, xpForDrop[tier] * (live ? EVENT_XP_MULTIPLIER : 1), notes);
   if (outcome === "kept") {
@@ -299,6 +316,8 @@ type DemoApi = {
   contract: (itemUids: string[]) => ContractResult;
   battle: (caseIds: string[], bots: number, mode?: BattleMode, revealDelayMs?: number, borrow?: number) => BattleOutcome;
   claimMission: (id: MissionId) => void;
+  claimWeekly: (id: WeeklyId) => void;
+  toggleFavorite: (uid: string) => void;
   claimAchievement: (id: string) => void;
   checkIn: () => void;
   claimRefill: () => void;
@@ -400,6 +419,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       let next = addCoins(cur, -cost, `Opened ${count}× ${item.name}`, false);
       next = bump(next, "open-3", count);
       if (item.eventId) next = bump(next, "open-event", count);
+      if (isLiveEvent(item)) next = weekBump(next, "event-open", count);
       next = stat(next, { opened: next.stats.opened + count, spent: next.stats.spent + cost });
       return { ...next, reveals: [...(next.reveals ?? []), reveal] };
     });
@@ -422,6 +442,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       let next = addCoins(cur, -item.coinCost, `Opened ${item.name}`, false);
       next = bump(next, "open-3");
       if (item.eventId) next = bump(next, "open-event");
+      if (isLiveEvent(item)) next = weekBump(next, "event-open");
       return { ...stat(next, { opened: next.stats.opened + 1, spent: next.stats.spent + item.coinCost }), pending };
     });
     return { roll, uid: id };
@@ -537,6 +558,16 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       const m = missions.find((x) => x.id === id)!;
       if (s.daily.claimed.includes(id) || (s.daily.progress[id] ?? 0) < m.goal) return s;
       return { ...addCoins(s, m.reward, `Daily mission: ${m.title}`), daily: { ...s.daily, claimed: [...s.daily.claimed, id] } };
+    }),
+    claimWeekly: (id) => commit((s) => {
+      const c = weeklyChallenges.find((x) => x.id === id);
+      const w = s.weekly;
+      if (!c || !w || w.week !== weekKey() || w.claimed.includes(id) || (w.progress[id] ?? 0) < c.goal) return s;
+      return { ...addCoins(s, c.reward, `Weekly challenge: ${c.title}`), weekly: { ...w, claimed: [...w.claimed, id] } };
+    }),
+    toggleFavorite: (itemUid) => commit((s) => {
+      const fav = s.favorites ?? [];
+      return { ...s, favorites: fav.includes(itemUid) ? fav.filter((x) => x !== itemUid) : [...fav, itemUid] };
     }),
     claimAchievement: (id) => commit((s) => {
       const a = achievements.find((x) => x.id === id);

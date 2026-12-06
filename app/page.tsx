@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, ArrowUpCircle, CalendarClock, CircleDollarSign, Coins, Crown, FileSignature, Gem, Gift, Hand, Landmark, Package, Search, Swords, Sword, Users, Zap, type LucideIcon } from "lucide-react";
+import { ArrowRight, ArrowUpCircle, CalendarClock, CircleDollarSign, Coins, Crown, FileSignature, Gem, Gift, Hand, Landmark, Package, Scale, Search, Sparkles, Swords, Sword, Users, Zap, type LucideIcon } from "lucide-react";
 import { CaseCard, priceTier, priceTiers } from "@/components/case-card";
 import { HeroShowcase } from "@/components/hero-showcase";
 import { BonusCases } from "@/components/bonus-cases";
@@ -16,6 +16,7 @@ import { skinCategories, weaponCategory } from "@/lib/data/categories";
 import { eventKindLabel, events } from "@/lib/data/events";
 import { botHighlights } from "@/lib/demo-activity";
 import { caseReturnPercent, formatMoney, itemValue } from "@/lib/economy";
+import { cachedPools } from "@/lib/odds";
 import { bonusCaseSkin, bonusCases } from "@/lib/data/bonus-cases";
 import { formatCountdown } from "@/lib/progression";
 import type { CaseItem, SkinCategory } from "@/types/catalog";
@@ -27,6 +28,24 @@ type Tab = { id: TabId; label: string; title: string; note: string; icon: Lucide
 const hashTab: Record<string, TabId> = { knife: "knife", glove: "glove", "high-roller": "high-roller", classic: "classic", community: "community", bonus: "bonus", "bonus-cases": "bonus", budget: "budget", standard: "standard", premium: "premium", events: "events" };
 /** The three priciest cases of a list, as art for the 3D tab and banner. */
 const coversOf = (t: Tab): Cover[] => t.covers ?? [...t.list].sort((x, y) => y.coinCost - x.coinCost).slice(0, 3).map((c) => ({ src: c.image, contain: c.imageFit === "contain" }));
+
+/** Price filter ranges in demo cents. */
+const priceRanges = [
+  { id: "all", label: "Any price", min: 0, max: Infinity },
+  { id: "u5", label: "Under $5", min: 0, max: 500 },
+  { id: "5-25", label: "$5 – $25", min: 500, max: 2500 },
+  { id: "25-100", label: "$25 – $100", min: 2500, max: 10000 },
+  { id: "100+", label: "$100+", min: 10000, max: Infinity }
+] as const;
+/** Rarity filter: cases whose own items include that rarity (gold = a knife or gloves inside). */
+const rarityFilters = [
+  { id: "all", label: "Any rarity" },
+  { id: "Gold", label: "★ Has knives / gloves" },
+  { id: "Covert", label: "Has Covert items" },
+  { id: "Classified", label: "Has Classified items" }
+] as const;
+const classicIds = new Set(classicCases.map((c) => c.id));
+const ownTiers = new Map(cases.map((c) => [c.id, new Set(cachedPools(c).filter((p) => !p.fromCatalogue).map((p) => p.tier as string))]));
 
 const grid = "grid grid-cols-2 gap-x-2 gap-y-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6";
 
@@ -129,13 +148,18 @@ export default function Home() {
   const now = useNow(60_000);
   const [query, setQuery] = useState("");
   const [type, setType] = useState<SkinCategory | "all">("all");
+  const [price, setPrice] = useState<(typeof priceRanges)[number]["id"]>("all");
+  const [rarity, setRarity] = useState<(typeof rarityFilters)[number]["id"]>("all");
+  const [shelfF, setShelfF] = useState<string>("all");
+  const [sort, setSort] = useState<"featured" | "price-asc" | "price-desc" | "return">("featured");
+  const clearFilters = () => { setQuery(""); setType("all"); setPrice("all"); setRarity("all"); setShelfF("all"); setSort("featured"); };
   const stageRef = useRef<HTMLDivElement>(null);
   // #bonus-cases, #premium… open that tab (links from the game modes and other pages)
   useEffect(() => {
     const sync = () => {
       const t = hashTab[window.location.hash.slice(1)];
       if (!t) return;
-      setQuery(""); setType("all");
+      clearFilters();
       window.setTimeout(() => document.getElementById(t)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
     };
     sync();
@@ -143,20 +167,24 @@ export default function Home() {
     return () => window.removeEventListener("hashchange", sync);
   }, []);
   const jump = (id: TabId) => {
-    setQuery(""); setType("all");
+    clearFilters();
     window.history.replaceState(null, "", `#${id}`);
     window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
   };
-  const filtering = query.trim() !== "" || type !== "all";
+  const filtering = query.trim() !== "" || type !== "all" || price !== "all" || rarity !== "all" || shelfF !== "all" || sort !== "featured";
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     return cases.filter((c) => {
       if (q && !`${c.name} ${c.description} ${events.find((e) => e.id === c.eventId)?.name ?? ""}`.toLowerCase().includes(q)) return false;
       if (type !== "all" && !caseTypes.get(c.id)?.has(type)) return false;
+      const r = priceRanges.find((x) => x.id === price)!;
+      if (c.coinCost < r.min || c.coinCost >= r.max) return false;
+      if (rarity !== "all" && !ownTiers.get(c.id)?.has(rarity)) return false;
+      if (shelfF !== "all" && shelfOf(c) !== shelfF) return false;
       return true;
-    });
-  }, [query, type]);
+    }).sort((a, b) => sort === "price-asc" ? a.coinCost - b.coinCost : sort === "price-desc" ? b.coinCost - a.coinCost : sort === "return" ? caseReturnPercent(b) - caseReturnPercent(a) : 0);
+  }, [query, type, price, rarity, shelfF, sort]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const topDrops = useMemo(() => {
     if (now === null) return [];
@@ -164,12 +192,28 @@ export default function Home() {
   }, [now]);
 
   const card = (c: CaseItem) => <CaseCard key={c.id} item={c} live={!!c.eventId && rotation.live.includes(c.eventId)} affordable={!hydrated || state.coins >= c.coinCost} />;
-  const classicIds = new Set(classicCases.map((c) => c.id));
   const standard = cases.filter((c) => !c.eventId && !c.community && !classicIds.has(c.id));
   const shelf = (g: CaseItem["group"]) => cases.filter((c) => c.community && c.group === g);
   const community = shelf("community");
   const eventCases = cases.filter((c) => c.eventId);
   const liveEvents = rotation.live.length ? rotation.live : events.slice(0, 2).map((e) => e.id);
+  /** Which home shelf a case sits on (used by the collection filter). */
+  function shelfOf(c: CaseItem): string {
+    if (c.eventId) return "events";
+    if (classicIds.has(c.id)) return "classic";
+    if (c.community) return c.group === "knife" ? "knife" : c.group === "glove" ? "glove" : c.group === "premium" ? "high-roller" : "community";
+    return "standard";
+  }
+  // Picked for your balance: affordable cases near 2–15 % of it, best return first, one per shelf.
+  const recommended = (() => {
+    if (!hydrated) return [];
+    const budget = state.coins;
+    const pool = cases.filter((c) => c.coinCost <= budget * 0.15 && c.coinCost >= Math.min(budget * 0.02, 500)).sort((a, b) => caseReturnPercent(b) - caseReturnPercent(a) || b.coinCost - a.coinCost);
+    const seen = new Set<string>();
+    const out: CaseItem[] = [];
+    for (const c of pool) { const sh = shelfOf(c); if (seen.has(sh)) continue; seen.add(sh); out.push(c); if (out.length >= 6) break; }
+    return out;
+  })();
   const tabs: Tab[] = [
     { id: "knife", label: "Knives", title: "Knife cases", note: "One knife type or one finish per case — Karambit, M9, Butterfly, Doppler, Fade, Tiger Tooth…", icon: Sword, color: "#ff4d6d", list: shelf("knife") },
     { id: "glove", label: "Gloves", title: "Glove cases", note: "Sport, Driver, Moto, Specialist and Hand Wraps — from cheap pairs to the glove vault", icon: Hand, color: "#a670ff", list: shelf("glove") },
@@ -216,16 +260,55 @@ export default function Home() {
               <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" />
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search all cases…" className="field w-full py-1.5 pl-9" />
             </label>
-            <select aria-label="Weapon type" value={type} onChange={(e) => setType(e.target.value as SkinCategory | "all")} className="field w-full py-1.5 sm:w-auto">
+            <Link href="/compare" className="flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs font-bold uppercase tracking-[.06em] text-white/60 hover:border-white/30 hover:text-white"><Scale size={13} /> Compare</Link>
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Filter cases">
+            <select aria-label="Weapon type" value={type} onChange={(e) => setType(e.target.value as SkinCategory | "all")} className="field py-1.5 text-sm sm:w-auto">
               <option value="all">All weapon types</option>
               {skinCategories.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
+            <select aria-label="Price" value={price} onChange={(e) => setPrice(e.target.value as typeof price)} className="field py-1.5 text-sm sm:w-auto">
+              {priceRanges.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+            </select>
+            <select aria-label="Rarity" value={rarity} onChange={(e) => setRarity(e.target.value as typeof rarity)} className="field py-1.5 text-sm sm:w-auto">
+              {rarityFilters.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+            </select>
+            <select aria-label="Collection" value={shelfF} onChange={(e) => setShelfF(e.target.value)} className="field py-1.5 text-sm sm:w-auto">
+              <option value="all">All collections</option>
+              <option value="classic">Classic CS2 cases</option>
+              <option value="knife">Knife cases</option>
+              <option value="glove">Glove cases</option>
+              <option value="high-roller">High roller</option>
+              <option value="community">Community</option>
+              <option value="events">Events</option>
+              <option value="standard">Budget / Standard / Premium</option>
+            </select>
+            <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="field py-1.5 text-sm sm:w-auto">
+              <option value="featured">Featured order</option>
+              <option value="price-asc">Price: low to high</option>
+              <option value="price-desc">Price: high to low</option>
+              <option value="return">Best average return</option>
+            </select>
+            {filtering && <button type="button" onClick={clearFilters} className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-[#ffa31a] hover:bg-white/5">Clear filters</button>}
           </div>
         </div>
 
+        {!filtering && recommended.length > 0 && (
+          <section aria-labelledby="picked-title" className="rounded-2xl border border-[#ffa31a]/15 bg-[radial-gradient(60%_80%_at_0%_0%,rgba(255,163,26,.10),transparent)] p-3 md:p-4">
+            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 id="picked-title" className="display flex items-center gap-2 text-2xl font-black uppercase"><Sparkles size={18} className="text-[#ffa31a]" /> Picked for your balance</h2>
+                <p className="text-xs text-white/45">Affordable cases up to 15 % of your {formatMoney(state.coins)} demo balance, best average return first, one per collection.</p>
+              </div>
+              <Link href={`/compare?c=${recommended.slice(0, 3).map((c) => c.id).join(",")}`} className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-[#ffa31a] hover:underline"><Scale size={13} /> Compare the top 3</Link>
+            </div>
+            <div className={grid}>{recommended.map(card)}</div>
+          </section>
+        )}
+
         {filtering ? (
           <Section id="results" title="Results" note={type === "all" ? "" : `Cases with ${type.toLowerCase()}`} count={matches.length}>
-            {matches.length ? <div className={grid}>{matches.map(card)}</div> : <p className="rounded-xl border border-dashed border-white/10 py-10 text-center text-sm text-white/45">No cases match. <button type="button" className="font-semibold text-[#ffa31a]" onClick={() => { setQuery(""); setType("all"); }}>Clear filters</button></p>}
+            {matches.length ? <div className={grid}>{matches.map(card)}</div> : <p className="rounded-xl border border-dashed border-white/10 py-10 text-center text-sm text-white/45">No cases match. <button type="button" className="font-semibold text-[#ffa31a]" onClick={clearFilters}>Clear filters</button></p>}
           </Section>
         ) : tabs.map((t) => (
           <section key={t.id} id={t.id} className="sec-cv scroll-mt-32 overflow-x-clip" aria-labelledby={`${t.id}-title`}>

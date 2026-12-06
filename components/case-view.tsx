@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, Coins, FastForward, Info, Layers, X, Zap } from "lucide-react";
+import { ArrowLeft, Coins, FastForward, Info, Layers, Scale, X, Zap } from "lucide-react";
 import { MAX_MULTI_OPEN, useDemo } from "@/components/demo-store";
 import { confetti, sfx } from "@/components/fx";
 import { ItemTile, PriceNote, Usd, priceTitle } from "@/components/price";
@@ -111,7 +111,10 @@ export function CaseView({ id }: { id: string }) {
 
   return (
     <div className="space-y-6">
-      <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/60 hover:text-white"><ArrowLeft size={16} /> All cases</Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/60 hover:text-white"><ArrowLeft size={16} /> All cases</Link>
+        <Link href={`/compare?c=${item.id}`} className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-white/60 hover:border-white/30 hover:text-white"><Scale size={14} /> Compare</Link>
+      </div>
 
       <section className="relative overflow-hidden rounded-2xl border border-white/[.07] bg-[#11121a]" style={event ? { borderColor: `${event.accent}44` } : undefined}>
         <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(520px 260px at 50% 38%, ${event?.accent ?? "#ffa31a"}26, transparent 70%)` }} />

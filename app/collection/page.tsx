@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpCircle, Coins, Search, Swords, X } from "lucide-react";
+import { ArrowUpCircle, Coins, Package, Search, Star, Swords, X } from "lucide-react";
 import { CatalogueBrowser } from "@/components/catalogue-browser";
 import { caseById, inventoryValue, skinById, useDemo } from "@/components/demo-store";
 import { sfx } from "@/components/fx";
@@ -18,7 +18,9 @@ type Tab = "mine" | "sets" | "catalogue";
 const sourceLabel = { case: "", level: "Level reward", upgrade: "Upgrader", contract: "Trade-up contract", battle: "Case battle" } as const;
 
 export default function CollectionPage() {
-  const { state, hydrated, value, sellOwned, claimSet } = useDemo();
+  const { state, hydrated, value, sellOwned, claimSet, toggleFavorite } = useDemo();
+  const [favOnly, setFavOnly] = useState(false);
+  const favorites = useMemo(() => new Set(state.favorites ?? []), [state.favorites]);
   const [tab, setTab] = useState<Tab>("mine");
   const [query, setQuery] = useState("");
   const [type, setType] = useState("all");
@@ -41,17 +43,25 @@ export default function CollectionPage() {
         if (type !== "all" && weaponCategory(skin.weapon) !== type) return false;
         if (tier !== "all" && tierOf(skin) !== tier) return false;
         return true;
-      });
+      })
+      .filter((i) => !favOnly || favorites.has(i.uid));
     if (sort === "value") list.sort((a, b) => b.value - a.value || b.at - a.at);
     if (sort === "cheap") list.sort((a, b) => a.value - b.value || b.at - a.at);
     if (sort === "rarity") list.sort((a, b) => tierRank[tierOf(b.skin) ?? "Mil-Spec"] - tierRank[tierOf(a.skin) ?? "Mil-Spec"] || b.value - a.value);
+    if (sort === "new") list.sort((a, b) => b.at - a.at);
     return list;
-  }, [state.inventory, query, type, tier, sort]);
+  }, [state.inventory, query, type, tier, sort, favOnly, favorites]);
 
   // Drop selections for items that are gone (sold, upgraded…).
   useEffect(() => setSelected((sel) => sel.filter((id) => state.inventory.some((i) => i.uid === id))), [state.inventory]);
 
-  const selectedValue = inventoryValue(state.inventory.filter((i) => selected.includes(i.uid)));
+  // Favourites are never sold in bulk: unstar an item to sell it.
+  const sellable = selected.filter((id) => !favorites.has(id));
+  const keptFavs = selected.length - sellable.length;
+  const selectedValue = inventoryValue(state.inventory.filter((i) => sellable.includes(i.uid)));
+  const single = selected.length === 1 ? state.inventory.find((i) => i.uid === selected[0]) : undefined;
+  const singleCase = single?.caseId ? caseById.get(single.caseId) : undefined;
+  const upgradeHref = `/upgrade?items=${selected.slice(0, 5).join(",")}`;
   const toggle = (id: string) => { setConfirm(false); setSelected((sel) => (sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id])); };
   const owned = new Set(state.inventory.map((i) => i.skinId));
   const tabs: [Tab, string][] = [["mine", `My items (${hydrated ? state.inventory.length : 0})`], ["sets", "Sets to complete"], ["catalogue", "All items"]];
@@ -76,30 +86,40 @@ export default function CollectionPage() {
 
       {tab === "mine" && (
         <section className="pb-20">
-          <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_auto_auto_auto]">
+          <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_auto_auto_auto_auto]">
             <label className="relative"><span className="sr-only">Search your items</span><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" /><input className="field w-full pl-9" placeholder="Search your items…" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
             <select aria-label="Type" className="field" value={type} onChange={(e) => setType(e.target.value)}><option value="all">All types</option>{skinCategories.map((c) => <option key={c}>{c}</option>)}</select>
             <select aria-label="Rarity" className="field" value={tier} onChange={(e) => setTier(e.target.value)}><option value="all">All rarities</option>{tiers.map((t) => <option key={t.tier} value={t.tier}>{t.label}</option>)}</select>
+            <button type="button" aria-pressed={favOnly} onClick={() => setFavOnly((v) => !v)} className={`field flex items-center justify-center gap-1.5 ${favOnly ? "border-[#ffd23f]/60 text-[#ffd23f]" : ""}`}><Star size={14} className={favOnly ? "fill-[#ffd23f]" : ""} /> Favourites ({hydrated ? favorites.size : 0})</button>
             <select aria-label="Sort" className="field" value={sort} onChange={(e) => setSort(e.target.value)}><option value="value">Most valuable</option><option value="cheap">Least valuable</option><option value="rarity">Rarest first</option><option value="new">Newest first</option></select>
           </div>
           {hydrated && items.length > 0 && (
             <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-              <span className="text-white/50">{items.length} item{items.length === 1 ? "" : "s"} shown · tap items to select</span>
-              <button type="button" onClick={() => setSelected(items.map((i) => i.uid))} className="rounded-md border border-white/10 px-2.5 py-1 text-white/70 hover:border-white/30">Select all shown</button>
-              <button type="button" onClick={() => setSelected(items.filter((i) => tierOf(i.skin) === "Mil-Spec").map((i) => i.uid))} className="rounded-md border border-white/10 px-2.5 py-1 text-white/70 hover:border-white/30">Select Mil-Spec</button>
+              <span className="text-white/50">{items.length} item{items.length === 1 ? "" : "s"} shown · tap items to select{favorites.size > 0 ? " · bulk selections skip favourites" : ""}</span>
+              <button type="button" onClick={() => setSelected(items.filter((i) => !favorites.has(i.uid)).map((i) => i.uid))} className="rounded-md border border-white/10 px-2.5 py-1 text-white/70 hover:border-white/30">Select all shown</button>
+              <button type="button" onClick={() => setSelected(items.filter((i) => tierOf(i.skin) === "Mil-Spec" && !favorites.has(i.uid)).map((i) => i.uid))} className="rounded-md border border-white/10 px-2.5 py-1 text-white/70 hover:border-white/30">Select Mil-Spec</button>
               {selected.length > 0 && <button type="button" onClick={() => setSelected([])} className="rounded-md px-2 py-1 text-white/50 hover:text-white">Clear</button>}
             </div>
           )}
           {!hydrated ? <p className="text-white/50">Loading…</p> : items.length === 0 ? (
             <div className="rounded-xl border border-dashed border-white/10 py-12 text-center">
-              <p className="font-semibold text-white/70">{state.inventory.length ? "No items match these filters." : "Your collection is empty."}</p>
+              <p className="font-semibold text-white/70">{state.inventory.length ? (favOnly && !favorites.size ? "No favourites yet — tap the star on an item to keep it safe from bulk sells." : "No items match these filters.") : "Your collection is empty."}</p>
+              {!state.inventory.length && <p className="mt-1 text-sm text-white/45">Every case shows its full contents and odds before you open it.</p>}
               {!state.inventory.length && <Link href="/" className="mt-3 inline-block rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206]">Open a case</Link>}
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
-              {items.map(({ uid, skin, caseId, source, wear, float }) => (
-                <ItemTile key={uid} skin={skin} wear={wear} float={float} selected={selected.includes(uid)} onClick={() => toggle(uid)} subtitle={source === "case" ? caseById.get(caseId ?? "")?.name : sourceLabel[source]} />
-              ))}
+              {items.map(({ uid, skin, caseId, source, wear, float }) => {
+                const fav = favorites.has(uid);
+                return (
+                  <div key={uid} className="relative">
+                    <ItemTile skin={skin} wear={wear} float={float} selected={selected.includes(uid)} onClick={() => toggle(uid)} subtitle={source === "case" ? caseById.get(caseId ?? "")?.name : sourceLabel[source]} />
+                    <button type="button" onClick={() => { toggleFavorite(uid); sfx.click(); }} aria-pressed={fav} aria-label={`${fav ? "Remove" : "Add"} ${skin.weapon} | ${skin.name} ${fav ? "from" : "to"} favourites`} title={fav ? "Favourite: kept out of bulk sells" : "Mark as favourite"} className={`absolute left-2.5 top-2.5 z-20 grid h-7 w-7 place-items-center rounded-full backdrop-blur transition active:scale-90 ${fav ? "bg-[#ffd23f]/20 text-[#ffd23f]" : "bg-black/40 text-white/40 hover:text-white"}`}>
+                      <Star size={14} className={fav ? "fill-[#ffd23f]" : ""} />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
           <PriceNote className="mt-4" />
@@ -107,16 +127,17 @@ export default function CollectionPage() {
           {selected.length > 0 && (
             <div className="fixed inset-x-0 bottom-16 z-40 px-3 lg:bottom-4">
               <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-2xl border border-white/15 bg-[#191b26]/95 p-3 shadow-2xl backdrop-blur">
-                <div className="mr-auto text-sm"><strong>{selected.length}</strong> selected · <CoinsWithUsd coins={selectedValue} className="font-bold" /></div>
+                <div className="mr-auto text-sm"><strong>{selected.length}</strong> selected · <CoinsWithUsd coins={selectedValue} className="font-bold" />{keptFavs > 0 && <span className="ml-1 text-xs text-[#ffd23f]">· {keptFavs} favourite{keptFavs === 1 ? "" : "s"} kept</span>}</div>
                 {confirm ? (
                   <>
-                    <button type="button" onClick={() => { sellOwned(selected); sfx.coin(); setSelected([]); setConfirm(false); }} className="rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206]">Confirm: sell for {formatMoney(selectedValue)}</button>
+                    <button type="button" onClick={() => { sellOwned(sellable); sfx.coin(); setSelected([]); setConfirm(false); }} className="rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206]">Confirm: sell {sellable.length} for {formatMoney(selectedValue)}</button>
                     <button type="button" onClick={() => setConfirm(false)} className="rounded-lg border border-white/15 px-3 py-2 text-sm">Cancel</button>
                   </>
                 ) : (
                   <>
-                    <button type="button" onClick={() => setConfirm(true)} className="flex items-center gap-1.5 rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206]"><Coins size={15} /> Sell</button>
-                    <Link href="/upgrade" className="flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold hover:border-white/35"><ArrowUpCircle size={15} /> Upgrade</Link>
+                    <button type="button" onClick={() => setConfirm(true)} disabled={!sellable.length} className="flex items-center gap-1.5 rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206] disabled:bg-white/10 disabled:text-white/40"><Coins size={15} /> Sell</button>
+                    <Link href={upgradeHref} className="flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold hover:border-white/35" title={selected.length > 5 ? "The upgrader takes up to 5 items: the first 5 are used" : undefined}><ArrowUpCircle size={15} /> {single ? "Upgrade this" : `Upgrade ${Math.min(5, selected.length)}`}</Link>
+                    {singleCase && <Link href={`/case/${singleCase.id}`} className="flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold hover:border-white/35"><Package size={15} /> Open {singleCase.name} again</Link>}
                     <button type="button" onClick={() => setSelected([])} aria-label="Clear selection" className="rounded-lg p-2 text-white/50 hover:text-white"><X size={16} /></button>
                   </>
                 )}

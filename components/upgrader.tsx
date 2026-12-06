@@ -75,6 +75,15 @@ function StageCard({ title, color, empty, children, onClear }: { title: string; 
 export function Upgrader() {
   const { state, hydrated, upgrade, settleReveal } = useDemo();
   const [inputs, setInputs] = useState<string[]>([]);
+  // "Upgrade this item" from the collection: /upgrade?items=uid,uid preselects them (up to 5 you still own).
+  const preselected = useRef(false);
+  useEffect(() => {
+    if (!hydrated || preselected.current) return;
+    preselected.current = true;
+    const ids = new URLSearchParams(window.location.search).get("items")?.split(",") ?? [];
+    const valid = ids.filter((id) => state.inventory.some((i) => i.uid === id)).slice(0, 5);
+    if (valid.length) setInputs(valid);
+  }, [hydrated, state.inventory]);
   const [targetId, setTargetId] = useState<string | null>(null);
   const [invQuery, setInvQuery] = useState("");
   const [invSort, setInvSort] = useState<Sort>("high");
