@@ -114,7 +114,7 @@ export function BattleArena({ result, spectator = false, fast = false, startAtRo
     return () => window.clearTimeout(t);
   }, [finished, spectator, result.winner, startAtRound, rounds]);
 
-  const totals = result.players.map((_, p) => result.drops.slice(0, revealed).reduce((a, r) => a + itemValue(r[p]), 0));
+  const totals = result.players.map((_, p) => result.drops.slice(0, revealed).reduce((a, r, i) => a + itemValue(r[p], result.wears?.[i]?.[p]?.wear), 0));
   const leader = revealed === 0 ? -1 : totals.indexOf(result.mode === "crazy" ? Math.min(...totals) : Math.max(...totals));
   const pot = result.totals.reduce((a, b) => a + b, 0);
   const potSoFar = totals.reduce((a, b) => a + b, 0);
@@ -184,7 +184,7 @@ export function BattleArena({ result, spectator = false, fast = false, startAtRo
           const color = playerColors[p];
           const goldHere = goldRound === round && !!goldStrips[p];
           const leading = !finished && leader === p;
-          const mine = result.drops.slice(0, revealed).map((r, i) => ({ skin: skinById.get(r[p])!, round: i })).reverse();
+          const mine = result.drops.slice(0, revealed).map((r, i) => ({ skin: skinById.get(r[p])!, round: i, wear: result.wears?.[i]?.[p]?.wear })).reverse();
           return (
             <motion.div layout key={p} className={`relative flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-[#12131b] transition duration-500 ${won ? "border-[#ffd23f]/70 shadow-[0_0_50px_rgba(255,210,63,.2)]" : leading ? "border-white/20" : "border-white/[.07]"} ${lost ? "opacity-55" : ""} ${goldHere ? "gold-pulse" : ""}`}>
               <span className="absolute inset-x-0 top-0 h-1" style={{ background: color }} />
@@ -245,13 +245,13 @@ export function BattleArena({ result, spectator = false, fast = false, startAtRo
               {/* drops won so far */}
               <div className="grid max-h-[340px] grid-cols-1 gap-1.5 overflow-y-auto p-1.5 sm:grid-cols-2 sm:p-2" style={{ scrollbarWidth: "thin" }}>
                 <AnimatePresence initial={false}>
-                  {mine.map(({ skin: s, round: r }) => (
+                  {mine.map(({ skin: s, round: r, wear: w }) => (
                     <motion.div key={r} layout initial={{ opacity: 0, scale: 0.85, y: -10 }} animate={{ opacity: 1, scale: 1, y: 0 }} className="relative rounded-lg border p-1.5" style={{ borderColor: `${rarityColor(s)}55`, background: `linear-gradient(180deg,#191b26,${rarityColor(s)}26)` }} title={`${s.weapon} | ${s.name}`}>
                       <span className="absolute left-1.5 top-1 text-[9px] font-black text-white/30">{r + 1}</span>
                       {/* eslint-disable-next-line @next/next/no-img-element -- local item render */}
                       <img src={s.image} alt={`${s.weapon} | ${s.name}`} className="mx-auto h-10 w-full object-contain" />
                       <div className="truncate text-center text-[10px] text-white/55">{s.name}</div>
-                      <div className="text-center text-[11px] font-black tabular-nums" style={{ color: s.goldTier ? GOLD : undefined }}>{formatMoney(itemValue(s.id))}</div>
+                      <div className="text-center text-[11px] font-black tabular-nums" style={{ color: s.goldTier ? GOLD : undefined }}>{formatMoney(itemValue(s.id, w))}{w && <span className="ml-1 text-[9px] font-black text-white/45">{w}</span>}</div>
                     </motion.div>
                   ))}
                 </AnimatePresence>

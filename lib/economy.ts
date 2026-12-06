@@ -3,6 +3,7 @@
 import { referencePrices, PRICE_SNAPSHOT } from "@/lib/data/prices";
 import { cachedPools, caseOdds, referencePools } from "@/lib/odds";
 import type { CaseItem, Skin } from "@/types/catalog";
+import { wearUsd, type Wear } from "@/lib/wear";
 
 export { PRICE_SNAPSHOT };
 export const COINS_PER_USD = 100;
@@ -11,7 +12,9 @@ export const CASE_RETURN_TARGET = 0.95;
 /** A case is priced from its expected item value at the disclosed target return. */
 export const CASE_MARGIN = 1 / CASE_RETURN_TARGET;
 
-export function itemUsd(skinId: string): number {
+/** Reference price in USD: of a given wear when known, otherwise the average over the wears it drops in. */
+export function itemUsd(skinId: string, wear?: Wear | null): number {
+  if (wear) { const w = wearUsd(skinId, wear); if (w != null) return w; }
   return referencePrices[skinId]?.price ?? 0;
 }
 
@@ -20,8 +23,8 @@ export function itemWear(skinId: string): string | null {
 }
 
 /** Fictional demo-dollar amount paid when selling an item inside the simulator. */
-export function itemValue(skinId: string): number {
-  return Math.max(1, Math.round(itemUsd(skinId) * COINS_PER_USD));
+export function itemValue(skinId: string, wear?: Wear | null): number {
+  return Math.max(1, Math.round(itemUsd(skinId, wear) * COINS_PER_USD));
 }
 
 /** Average return of one opening (items + demo-balance outcomes), in cents. */

@@ -1,5 +1,6 @@
 import { skins } from "@/lib/data/catalog";
 import { referencePrices } from "@/lib/data/prices";
+import { rollWear, type Wear } from "@/lib/wear";
 import { weaponCategory } from "@/lib/data/categories";
 import type { CaseItem, Skin } from "@/types/catalog";
 
@@ -155,7 +156,8 @@ export function referencePools(item: CaseItem): TierPool[] {
   return basePools(item);
 }
 
-export type CaseRoll = { kind: "item"; skin: Skin } | { kind: "cash"; cash: CashOutcome };
+export type CaseRoll = { kind: "item"; skin: Skin; wear?: Wear; float?: number } | { kind: "cash"; cash: CashOutcome };
+const withWear = (skin: Skin, rng: () => number): CaseRoll => ({ kind: "item", skin, ...(rollWear(skin.id, rng) ?? {}) });
 
 /** One opening: a demo-balance outcome or an item, using exactly the published odds. */
 export function rollCase(item: CaseItem, rng: () => number = Math.random): CaseRoll {
@@ -166,11 +168,11 @@ export function rollCase(item: CaseItem, rng: () => number = Math.random): CaseR
     roll -= c.chance;
   }
   for (const pool of pools) {
-    if (roll < pool.chance) return { kind: "item", skin: pickInPool(pool, roll, rng) };
+    if (roll < pool.chance) return withWear(pickInPool(pool, roll, rng), rng);
     roll -= pool.chance;
   }
   const last = pools[pools.length - 1];
-  return { kind: "item", skin: pickInPool(last, last.chance - 1e-9, rng) };
+  return withWear(pickInPool(last, last.chance - 1e-9, rng), rng);
 }
 
 /** Chance (in %) of one specific item dropping from the case. */

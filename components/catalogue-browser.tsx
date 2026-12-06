@@ -8,7 +8,10 @@ import { SkinArt, rarityHex } from "@/components/skin-art";
 import { cases, skins } from "@/lib/data/catalog";
 import { skinCategories, weaponCategory } from "@/lib/data/categories";
 import { events } from "@/lib/data/events";
-import { skinCollections } from "@/lib/data/weapon-items";
+import { skinCollections as weaponCollections } from "@/lib/data/weapon-items";
+import { highendCollections } from "@/lib/data/highend-items";
+
+const skinCollections: Record<string, string> = { ...weaponCollections, ...highendCollections };
 import { itemUsd } from "@/lib/economy";
 
 const PAGE = 24;

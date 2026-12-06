@@ -189,7 +189,7 @@ export function BonusCases({ bare = false }: { bare?: boolean } = {}) {
               {active.result.kind === "jackpot" ? <Trophy className="mx-auto text-[#f6d477]" size={22} /> : <Sparkles className="mx-auto" style={{ color: active.item.accent }} size={22} />}
               <div className="display mt-1 text-2xl font-black">{active.result.skin.weapon} | {active.result.skin.name}</div>
               <div className="mx-auto mt-2 max-w-xs"><ItemThumb skin={active.result.skin} className="h-28 w-full" /></div>
-              <p className="mt-2 text-xs font-bold text-white/55">{active.result.kind === "jackpot" ? "JACKPOT · " : "CS2 ITEM · "}{formatMoney(itemValue(active.result.skin.id))} informational demo reference</p>
+              <p className="mt-2 text-xs font-bold text-white/55">{active.result.kind === "jackpot" ? "JACKPOT · " : "CS2 ITEM · "}{active.result.wear ? `${active.result.wear} · ` : ""}{formatMoney(itemValue(active.result.skin.id, active.result.wear))} informational demo reference</p>
               <p className="mt-1 text-[10px] text-white/35">Added to your collection. Items and displayed values have no real value and cannot be transferred.</p>
             </>}
             <button type="button" onClick={close} autoFocus className="mt-4 rounded-lg bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[.1em] text-white/80 hover:bg-white/15">Continue</button>

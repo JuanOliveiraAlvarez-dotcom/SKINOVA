@@ -7,6 +7,8 @@ import { cases, skins } from "@/lib/data/catalog";
 import { bonusCaseJackpotChance, bonusCaseSkin, bonusCases } from "@/lib/data/bonus-cases";
 import { formatMoney, itemValue } from "@/lib/economy";
 import { rollCase, tierOf, tierRank, type CaseRoll, type Tier } from "@/lib/odds";
+import { floatFor, isWear, rollWear, wearFromName, type Wear } from "@/lib/wear";
+import { referencePrices } from "@/lib/data/prices";
 import {
   EVENT_XP_MULTIPLIER, REFILL_AMOUNT, REFILL_THRESHOLD, STARTING_COINS, OLD_STARTING_COINS, checkInReward, collectionSets, dayKey, eventRotation,
   isYesterday, levelCoinReward, levelFromXp, levelItemRewards, missions, xpForDrop, type MissionId
@@ -18,11 +20,11 @@ import type { CaseItem, Skin } from "@/types/catalog";
 const STORAGE_KEY = "skinova-demo-profile-v1";
 
 export type ItemSource = "case" | "level" | "upgrade" | "contract" | "battle";
-export type InventoryItem = { uid: string; skinId: string; caseId: string | null; source: ItemSource; at: number };
+export type InventoryItem = { uid: string; skinId: string; caseId: string | null; source: ItemSource; at: number; wear?: Wear; float?: number };
 export type CoinEntry = { at: number; amount: number; reason: string; balance: number };
-export type DropRecord = { uid: string; skinId: string; caseId: string; at: number; outcome: "kept" | "sold" };
+export type DropRecord = { uid: string; skinId: string; caseId: string; at: number; outcome: "kept" | "sold"; wear?: Wear; float?: number };
 /** An opening waiting for its roulette to stop: an item to keep or sell, or a demo-balance outcome to credit. */
-type Pending = { uid: string; skinId: string; caseId: string; at: number; cash?: { amount: number; label: string } };
+type Pending = { uid: string; skinId: string; caseId: string; at: number; wear?: Wear; float?: number; cash?: { amount: number; label: string } };
 type Daily = { day: string; progress: Partial<Record<MissionId, number>>; claimed: MissionId[]; checkedIn: boolean; refillUsed: boolean };
 type Stats = {
   opened: number; spent: number; sold: number; earned: number; upgrades: number; upgradesWon: number;
@@ -53,9 +55,9 @@ export type DemoState = {
 
 /** A result that is already decided and paid for, waiting for its animation to reveal it. */
 export type PendingReveal =
-  | { id: string; kind: "upgrade"; outcome: UpgradeOutcome; targetId: string; defuseAmount: number }
-  | { id: string; kind: "battle"; won: boolean; seen: string[]; items: { skinId: string; caseId: string }[]; coins: number; coinsLabel: string; xp: number }
-  | { id: string; kind: "bonus"; caseName: string; cost: number; profit: number; result: "profit" | "skin" | "jackpot" | "miss"; skinId?: string };
+  | { id: string; kind: "upgrade"; outcome: UpgradeOutcome; targetId: string; targetWear?: Wear; defuseAmount: number }
+  | { id: string; kind: "battle"; won: boolean; seen: string[]; items: { skinId: string; caseId: string; wear?: Wear; float?: number }[]; coins: number; coinsLabel: string; xp: number }
+  | { id: string; kind: "bonus"; caseName: string; cost: number; profit: number; result: "profit" | "skin" | "jackpot" | "miss"; skinId?: string; wear?: Wear; float?: number };
 
 export type Toast = { id: number; text: string; tone: "info" | "gold" | "reward" };
 
@@ -83,8 +85,8 @@ const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice
 export const skinById = new Map(skins.map((s) => [s.id, s]));
 export const caseById = new Map(cases.map((c) => [c.id, c]));
 
-export function inventoryValue(inventory: { skinId: string }[]) {
-  return inventory.reduce((sum, i) => sum + itemValue(i.skinId), 0);
+export function inventoryValue(inventory: { skinId: string; wear?: Wear }[]) {
+  return inventory.reduce((sum, i) => sum + itemValue(i.skinId, i.wear), 0);
 }
 
 export function achievementProgress(s: DemoState): AchievementProgress {
@@ -123,9 +125,11 @@ function obtained(s: DemoState, skin: Skin): DemoState {
   return rank > s.stats.bestRank ? stat(s, { bestRank: rank }) : s;
 }
 
-function addItems(s: DemoState, items: { skinId: string; caseId: string | null; source: ItemSource }[]): DemoState {
+/** Adds items; any item without a wear gets one rolled with the real wear odds. */
+function addItems(s: DemoState, items: { skinId: string; caseId: string | null; source: ItemSource; wear?: Wear; float?: number }[]): DemoState {
   const now = Date.now();
-  let next: DemoState = { ...s, inventory: [...items.map((i) => ({ ...i, uid: uid(), at: now })), ...s.inventory] };
+  const withWear = items.map((i) => (i.wear ? i : { ...i, ...(rollWear(i.skinId) ?? {}) }));
+  let next: DemoState = { ...s, inventory: [...withWear.map((i) => ({ ...i, uid: uid(), at: now })), ...s.inventory] };
   for (const i of items) next = obtained(next, skinById.get(i.skinId)!);
   return next;
 }
@@ -139,7 +143,7 @@ function applyReveal(s: DemoState, id: string, notes: string[]): DemoState {
     const won = r.outcome === "win";
     if (r.outcome === "boost") next = { ...next, upgradeBoost: true };
     next = bump(stat(next, { upgrades: next.stats.upgrades + 1, upgradesWon: next.stats.upgradesWon + (won ? 1 : 0) }), "trade-1");
-    if (won && skinById.has(r.targetId)) next = addItems(next, [{ skinId: r.targetId, caseId: null, source: "upgrade" }]);
+    if (won && skinById.has(r.targetId)) next = addItems(next, [{ skinId: r.targetId, caseId: null, source: "upgrade", ...(r.targetWear ? { wear: r.targetWear, float: floatFor(r.targetId, r.targetWear) } : {}) }]);
     if (r.defuseAmount > 0) next = addCoins(next, r.defuseAmount, "Defuse kit + 50% streak (upgrader)");
     return addXp(next, 15, notes);
   }
@@ -152,7 +156,7 @@ function applyReveal(s: DemoState, id: string, notes: string[]): DemoState {
     return addXp(next, r.xp, notes);
   }
   if (r.result === "profit") return addCoins(next, r.cost + r.profit, `${r.caseName} payout (+${formatMoney(r.profit)})`);
-  if ((r.result === "skin" || r.result === "jackpot") && r.skinId && skinById.has(r.skinId)) return addItems(next, [{ skinId: r.skinId, caseId: null, source: "case" }]);
+  if ((r.result === "skin" || r.result === "jackpot") && r.skinId && skinById.has(r.skinId)) return addItems(next, [{ skinId: r.skinId, caseId: null, source: "case", wear: r.wear, float: r.float }]);
   return next;
 }
 
@@ -191,9 +195,9 @@ function finalize(s: DemoState, outcome: "kept" | "sold", notes: string[]): Demo
   const live = caseItem?.eventId && eventRotation().live.includes(caseItem.eventId);
   next = addXp(next, xpForDrop[tier] * (live ? EVENT_XP_MULTIPLIER : 1), notes);
   if (outcome === "kept") {
-    next = bump({ ...next, inventory: [{ uid: p.uid, skinId: p.skinId, caseId: p.caseId, source: "case", at: p.at }, ...next.inventory] }, "keep-5");
+    next = bump({ ...next, inventory: [{ uid: p.uid, skinId: p.skinId, caseId: p.caseId, source: "case", at: p.at, wear: p.wear, float: p.float }, ...next.inventory] }, "keep-5");
   } else {
-    next = addCoins(bump(next, "sell-1"), itemValue(skin.id), `Sold ${label(skin)}`);
+    next = addCoins(bump(next, "sell-1"), itemValue(skin.id, p.wear), `Sold ${label(skin)}${p.wear ? ` (${p.wear})` : ""}`);
     next = stat(next, { sold: next.stats.sold + 1 });
   }
   return next;
@@ -225,6 +229,12 @@ function load(): DemoState {
     if (!parsed.start2500) state = { ...addCoins(state, STARTING_COINS - OLD_STARTING_COINS, "Starting balance raised to $2,500", false), start2500: true };
     // Items that no longer exist in the catalogue are dropped.
     state.inventory = state.inventory.filter((i) => skinById.has(i.skinId));
+    // Items saved before wears existed keep the wear their old price referred to.
+    state.inventory = state.inventory.map((i) => {
+      if (isWear(i.wear)) return i;
+      const w = wearFromName(referencePrices[i.skinId]?.wear);
+      return w ? { ...i, wear: w, float: floatFor(i.skinId, w) } : i;
+    });
     // A drop left unresolved (tab closed mid-spin) is kept, so nothing is lost.
     // Reveals interrupted by a reload are paid out now: the items or balance used are never lost.
     for (const r of state.reveals ?? []) state = applyReveal(state, r.id, []);
@@ -236,10 +246,10 @@ function load(): DemoState {
 
 // ---------- context ----------
 type OpenResult = { roll: CaseRoll; uid: string } | { error: string };
-export type BonusOutcome = { kind: "profit"; profit: number } | { kind: "skin" | "jackpot"; skin: Skin } | { kind: "miss" };
+export type BonusOutcome = { kind: "profit"; profit: number } | { kind: "skin" | "jackpot"; skin: Skin; wear?: Wear; float?: number } | { kind: "miss" };
 export type BonusCaseResult = (BonusOutcome & { revealId: string }) | { error: string };
-export type UpgradeResult = { won: boolean; chance: number; roll: number; target: Skin; outcome: UpgradeOutcome; boosted: boolean; defuseAmount: number; revealId: string; inputValue: number; streak: number[] } | { error: string };
-export type ContractResult = { skin: Skin } | { error: string };
+export type UpgradeResult = { won: boolean; chance: number; roll: number; target: Skin; outcome: UpgradeOutcome; boosted: boolean; defuseAmount: number; revealId: string; inputValue: number; streak: number[]; targetWear: Wear | null; targetValue: number } | { error: string };
+export type ContractResult = { skin: Skin; wear?: Wear; float?: number } | { error: string };
 export type BattleOutcome = BattleResult | { error: string };
 
 type DemoApi = {
@@ -253,7 +263,7 @@ type DemoApi = {
   openBonusCase: (caseId: string) => BonusCaseResult;
   resolveDrop: (outcome: "kept" | "sold") => void;
   sellOwned: (itemUids: string[]) => void;
-  upgrade: (itemUids: string[], targetId: string) => UpgradeResult;
+  upgrade: (itemUids: string[], targetId: string, targetWear?: Wear | null) => UpgradeResult;
   /** Pays out a pending reveal (call when its animation ends). Safe to call more than once. */
   settleReveal: (id: string) => void;
   contract: (itemUids: string[]) => ContractResult;
@@ -325,13 +335,13 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const outcome: BonusOutcome = roll < 0.68
       ? { kind: "profit", profit: spec.profit }
       : roll < 0.72
-        ? { kind: "skin", skin: betterSkin }
+        ? { kind: "skin", skin: betterSkin, ...(rollWear(betterSkin.id) ?? {}) }
         : roll < 0.72 + jackpotChance
-          ? { kind: "jackpot", skin: jackpotSkin }
+          ? { kind: "jackpot", skin: jackpotSkin, ...(rollWear(jackpotSkin.id) ?? {}) }
           : { kind: "miss" };
     const revealId = uid();
     // The entry is paid now; the payout waits in `reveals` until the reel stops (settleReveal), so nothing spoils it.
-    const reveal: PendingReveal = { id: revealId, kind: "bonus", caseName: spec.name, cost: spec.cost, profit: spec.profit, result: outcome.kind, skinId: "skin" in outcome ? outcome.skin.id : undefined };
+    const reveal: PendingReveal = { id: revealId, kind: "bonus", caseName: spec.name, cost: spec.cost, profit: spec.profit, result: outcome.kind, skinId: "skin" in outcome ? outcome.skin.id : undefined, wear: "skin" in outcome ? outcome.wear : undefined, float: "skin" in outcome ? outcome.float : undefined };
     commit((cur) => {
       let next = addCoins(cur, -spec.cost, `Opened ${spec.name}`, false);
       next = bump(stat(next, { opened: next.stats.opened + 1, spent: next.stats.spent + spec.cost }), "open-3");
@@ -350,7 +360,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const id = uid();
     const at = Date.now();
     const pending: Pending = roll.kind === "item"
-      ? { uid: id, skinId: roll.skin.id, caseId: item.id, at }
+      ? { uid: id, skinId: roll.skin.id, caseId: item.id, at, wear: roll.wear, float: roll.float }
       : { uid: id, skinId: "", caseId: item.id, at, cash: { amount: roll.cash.amount, label: roll.cash.label } };
     commit((cur) => {
       let next = addCoins(cur, -item.coinCost, `Opened ${item.name}`, false);
@@ -361,14 +371,15 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     return { roll, uid: id };
   }, [commit]);
 
-  const upgrade = useCallback((itemUids: string[], targetId: string): UpgradeResult => {
+  const upgrade = useCallback((itemUids: string[], targetId: string, targetWear: Wear | null = null): UpgradeResult => {
     const s = ref.current;
     const inputs = s.inventory.filter((i) => itemUids.includes(i.uid));
     const target = skinById.get(targetId);
     if (!target || inputs.length === 0 || inputs.length !== itemUids.length) return { error: "Choose items from your collection and a target." };
     if (inputs.length > MAX_UPGRADE_INPUTS) return { error: `Use at most ${MAX_UPGRADE_INPUTS} items.` };
     const inputValue = inventoryValue(inputs);
-    const base = upgradeChance(inputValue, itemValue(targetId));
+    const targetValue = itemValue(targetId, targetWear);
+    const base = upgradeChance(inputValue, targetValue);
     if (base <= 0) return { error: "The target must be worth more than your items." };
     const boosted = !!s.upgradeBoost;
     const chance = boosted ? boostedChance(base) : base;
@@ -385,10 +396,10 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       ...cur,
       inventory: cur.inventory.filter((i) => !itemUids.includes(i.uid)),
       upgradeBoost: false,
-      reveals: [...(cur.reveals ?? []), { id: revealId, kind: "upgrade", outcome, targetId, defuseAmount }]
+      reveals: [...(cur.reveals ?? []), { id: revealId, kind: "upgrade", outcome, targetId, targetWear: targetWear ?? undefined, defuseAmount }]
     }));
     window.setTimeout(() => commit((cur, notes) => applyReveal(cur, revealId, notes)), UPGRADE_SPIN_MS + streak.length * (UPGRADE_STREAK_SPIN_MS + 1000) + 10_000);
-    return { won, chance, roll, target, outcome, boosted, defuseAmount, revealId, inputValue, streak };
+    return { won, chance, roll, target, outcome, boosted, defuseAmount, revealId, inputValue, streak, targetWear, targetValue };
   }, [commit]);
 
   const contract = useCallback((itemUids: string[]): ContractResult => {
@@ -397,12 +408,13 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const tier = contractTier(inputs);
     if (!tier || inputs.length !== itemUids.length || inputs.length !== CONTRACT_SIZE[tier]) return { error: "A contract needs the right number of items, all of the same rarity." };
     const out = rollContract(inputs);
+    const outWear = rollWear(out.skin.id);
     commit((cur, notes) => {
       let next: DemoState = { ...cur, inventory: cur.inventory.filter((i) => !itemUids.includes(i.uid)) };
-      next = addItems(bump(stat(next, { contracts: next.stats.contracts + 1 }), "trade-1"), [{ skinId: out.skin.id, caseId: out.caseId, source: "contract" }]);
+      next = addItems(bump(stat(next, { contracts: next.stats.contracts + 1 }), "trade-1"), [{ skinId: out.skin.id, caseId: out.caseId, source: "contract", ...(outWear ?? {}) }]);
       return addXp(next, xpForDrop[tierOf(out.skin) ?? "Mil-Spec"], notes);
     });
-    return { skin: out.skin };
+    return { skin: out.skin, wear: outWear?.wear, float: outWear?.float };
   }, [commit]);
 
   const battle = useCallback((caseIds: string[], bots: number, mode: BattleMode = "classic", revealDelayMs = 0, borrow = 0): BattleOutcome => {
@@ -421,7 +433,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const reveal: PendingReveal = {
       id: revealId, kind: "battle", won,
       seen: result.drops.map((round) => round[0]),
-      items: won && borrow === 0 ? result.drops.flatMap((round, r) => round.map((skinId) => ({ skinId, caseId: caseIds[r] }))) : [],
+      items: won && borrow === 0 ? result.drops.flatMap((round, r) => round.map((skinId, p) => ({ skinId, caseId: caseIds[r], ...(result.wears?.[r][p] ?? {}) }))) : [],
       coins: won && borrow > 0 ? battleStake(result.totals.reduce((a, t) => a + t, 0), borrow) : 0,
       coinsLabel: `Battle win (${Math.round((1 - borrow) * 100)}% of the pot)`,
       xp: result.drops.reduce((a, round) => a + xpForDrop[tierOf(skinById.get(round[0])!) ?? "Mil-Spec"], 0)

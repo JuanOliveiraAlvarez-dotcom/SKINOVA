@@ -9,6 +9,7 @@ import { confetti, sfx } from "@/components/fx";
 import { PriceNote, Usd, priceTitle } from "@/components/price";
 import { CashCard, Roulette, STRIP_LENGTH, WINNER_INDEX, randomStop, reelColor } from "@/components/roulette";
 import { GoldReveal } from "@/components/gold-reveal";
+import { wearName } from "@/lib/wear";
 import { ItemThumb, SkinArt, rarityHex } from "@/components/skin-art";
 import { useRotation } from "@/components/use-now";
 import { cases } from "@/lib/data/catalog";
@@ -182,7 +183,7 @@ export function CaseView({ id }: { id: string }) {
       </section>
 
       <AnimatePresence>
-        {phase.kind === "gold" && <GoldReveal key="gold" skin={phase.result.skin} pool={pools.find((p) => p.tier === "Gold")?.items ?? []} onDone={() => setPhase({ kind: "result", result: phase.result, resolved: null, balanceBefore: balanceRef.current })} />}
+        {phase.kind === "gold" && <GoldReveal key="gold" skin={phase.result.skin} wear={phase.result.kind === "item" ? phase.result.wear : undefined} pool={pools.find((p) => p.tier === "Gold")?.items ?? []} onDone={() => setPhase({ kind: "result", result: phase.result, resolved: null, balanceBefore: balanceRef.current })} />}
       </AnimatePresence>
       <AnimatePresence>
         {phase.kind === "result" && (
@@ -223,7 +224,7 @@ function ResultDialog({ roll, balanceBefore, balance, caseName, resolved, canOpe
   onKeep: () => void; onSell: () => void; onClose: () => void; onAgain: () => void;
 }) {
   const color = reelColor(roll);
-  const value = roll.kind === "cash" ? roll.cash.amount : itemValue(roll.skin.id);
+  const value = roll.kind === "cash" ? roll.cash.amount : itemValue(roll.skin.id, roll.wear);
   const diff = value - cost;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -249,6 +250,7 @@ function ResultDialog({ roll, balanceBefore, balance, caseName, resolved, canOpe
             <div className={`mt-3 ${skin!.goldTier ? "gold-drop-reveal" : ""}`}><SkinArt skin={skin!} large /></div>
             <h2 id="result-title" className="display mt-3 text-3xl font-black leading-tight" style={skin!.goldTier ? { color: "#ffe7a3" } : undefined}>{skin!.name}</h2>
             <p className="text-sm text-white/60">{skin!.weapon} · {weaponCategory(skin!.weapon)} · <span style={{ color }}>{skin!.goldTier ? "Gold (knife/gloves)" : skin!.rarity}</span></p>
+            {roll.kind === "item" && roll.wear && <p className="mt-1 text-sm font-bold text-white/80">{wearName[roll.wear]}{roll.float != null && <span className="ml-1.5 font-semibold tabular-nums text-white/45">float {roll.float.toFixed(6)}</span>}</p>}
           </>
         )}
 

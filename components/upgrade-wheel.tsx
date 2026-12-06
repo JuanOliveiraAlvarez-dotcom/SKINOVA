@@ -7,6 +7,7 @@ import { sfx } from "@/components/fx";
 import { formatMoney } from "@/lib/economy";
 import { UPGRADE_BOOST_ZONE, UPGRADE_DEFUSE_AT, UPGRADE_DEFUSE_ZONE, UPGRADE_SPIN_MS, UPGRADE_STREAK_CHANCE, UPGRADE_STREAK_SPIN_MS, defuseKitBack, inWinZone, streakWinValue, type UpgradeOutcome } from "@/lib/trade";
 import type { Skin } from "@/types/catalog";
+import type { Wear } from "@/lib/wear";
 
 export const WIN = "#3fd18c";
 export const BOOST = "#4e9dff";
@@ -36,7 +37,7 @@ export function DefuseKit({ className = "h-24 w-24", blink = true }: { className
 }
 
 /** step -1: the main spin · step ≥ 0: automatic Defuse streak spin number `step` (positions in `streak`). */
-export type WheelSpin = { chance: number; roll: number; outcome: UpgradeOutcome; target: Skin; boosted: boolean; defuseAmount: number; done: boolean; revealId: string; inputValue: number; streak: number[]; step: number };
+export type WheelSpin = { chance: number; roll: number; outcome: UpgradeOutcome; target: Skin; targetWear?: Wear | null; targetValue?: number; boosted: boolean; defuseAmount: number; done: boolean; revealId: string; inputValue: number; streak: number[]; step: number };
 
 const R = 128;
 const C = 2 * Math.PI * R;

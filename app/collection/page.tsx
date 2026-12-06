@@ -35,7 +35,7 @@ export default function CollectionPage() {
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = state.inventory
-      .map((i) => ({ ...i, skin: skinById.get(i.skinId)!, value: itemValue(i.skinId) }))
+      .map((i) => ({ ...i, skin: skinById.get(i.skinId)!, value: itemValue(i.skinId, i.wear) }))
       .filter(({ skin }) => {
         if (q && !`${skin.weapon} ${skin.name}`.toLowerCase().includes(q)) return false;
         if (type !== "all" && weaponCategory(skin.weapon) !== type) return false;
@@ -97,8 +97,8 @@ export default function CollectionPage() {
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
-              {items.map(({ uid, skin, caseId, source }) => (
-                <ItemTile key={uid} skin={skin} selected={selected.includes(uid)} onClick={() => toggle(uid)} subtitle={source === "case" ? caseById.get(caseId ?? "")?.name : sourceLabel[source]} />
+              {items.map(({ uid, skin, caseId, source, wear, float }) => (
+                <ItemTile key={uid} skin={skin} wear={wear} float={float} selected={selected.includes(uid)} onClick={() => toggle(uid)} subtitle={source === "case" ? caseById.get(caseId ?? "")?.name : sourceLabel[source]} />
               ))}
             </div>
           )}

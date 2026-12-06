@@ -8,6 +8,7 @@ import { referencePrices } from "@/lib/data/prices";
 import { premiumItemEntries } from "@/lib/data/premium-items";
 import { collectionSpecs } from "@/lib/data/collection-cases";
 import { weaponItemEntries } from "@/lib/data/weapon-items";
+import { highendItemEntries } from "@/lib/data/highend-items";
 import { weaponCategory } from "@/lib/data/categories";
 
 // Illustrative CS2-inspired catalogue. Demo items are not redeemable or transferable.
@@ -80,7 +81,7 @@ const catalogueEntries: Omit<Skin, "image">[] = [
 
 // Item renders come from the community CSGO-API catalogue (https://github.com/ByMykel/CSGO-API).
 // They were downloaded once and are served from /public/items so the demo never hotlinks Steam's CDN.
-export const skins: Skin[] = [...catalogueEntries, ...extraCatalogueEntries, ...classicItems, ...premiumItemEntries, ...weaponItemEntries].map((entry) => ({ ...entry, image: `/items/${entry.id}.webp` }));
+export const skins: Skin[] = [...catalogueEntries, ...extraCatalogueEntries, ...classicItems, ...premiumItemEntries, ...weaponItemEntries, ...highendItemEntries].map((entry) => ({ ...entry, image: `/items/${entry.id}.webp` }));
 
 const ids = (...values: string[]) => values;
 

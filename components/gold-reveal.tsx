@@ -9,6 +9,7 @@ import { Roulette, STRIP_LENGTH, WINNER_INDEX, randomStop } from "@/components/r
 import { formatMoney, itemValue } from "@/lib/economy";
 import type { CaseRoll } from "@/lib/odds";
 import type { Skin } from "@/types/catalog";
+import type { Wear } from "@/lib/wear";
 
 /** Counts up to a cents value once `run` turns true. */
 function useCountUp(target: number, run: boolean, ms = 900) {
@@ -28,7 +29,7 @@ function useCountUp(target: number, run: boolean, ms = 900) {
  * this case can give. Its reel spins and stops on the item that was already decided (`skin`), then the
  * item is shown. `pool` = every knife/glove of the case (the reel's filler cards; the winner is `skin`).
  */
-export function GoldReveal({ skin, pool, onDone, label = "Exclusive drop" }: { skin: Skin; pool: Skin[]; onDone: () => void; label?: string }) {
+export function GoldReveal({ skin, pool, onDone, label = "Exclusive drop", wear }: { skin: Skin; pool: Skin[]; onDone: () => void; label?: string; wear?: Wear }) {
   const reduce = useReducedMotion();
   const [stage, setStage] = useState<"open" | "spin" | "won">(reduce ? "won" : "open");
   const doneRef = useRef(false);
@@ -39,7 +40,7 @@ export function GoldReveal({ skin, pool, onDone, label = "Exclusive drop" }: { s
   }, [pool, skin]);
   const strip = useMemo<CaseRoll[]>(() => Array.from({ length: STRIP_LENGTH }, (_, i) => ({ kind: "item" as const, skin: i === WINNER_INDEX ? skin : options[Math.floor(Math.random() * options.length)] })), [options, skin]);
   const stop = useMemo(() => randomStop(), []);
-  const price = useCountUp(itemValue(skin.id), stage === "won", 1000);
+  const price = useCountUp(itemValue(skin.id, wear), stage === "won", 1000);
 
   useEffect(() => {
     if (stage !== "open") return;

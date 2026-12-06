@@ -14,6 +14,7 @@ import {
   UPGRADE_STREAK_CHANCE, UPGRADE_STREAK_WIN, STREAK_EXPECTED_WINS, boostedChance, defuseKitBack, inWinZone, streakWinValue, upgradeChance, upgradeTargets, upgradeZones
 } from "@/lib/trade";
 import type { Skin } from "@/types/catalog";
+import { WEARS, wearName, type Wear } from "@/lib/wear";
 
 type Sort = "high" | "low";
 const ranges = [
@@ -21,17 +22,18 @@ const ranges = [
   { id: "x2", label: "×1–2", min: 0, max: 2 },
   { id: "x5", label: "×2–5", min: 2, max: 5 },
   { id: "x10", label: "×5–10", min: 5, max: 10 },
-  { id: "x10+", label: "×10+", min: 10, max: Infinity }
+  { id: "x10-100", label: "×10–100", min: 10, max: 100 },
+  { id: "x100+", label: "×100+", min: 100, max: Infinity }
 ] as const;
-const chancePresets = [75, 50, 30, 15, 5];
+const chancePresets = [75, 50, 30, 15, 5, 1];
 
 function chanceColor(c: number) {
   return c >= 50 ? WIN : c >= 20 ? "#ffd23f" : c >= 8 ? "#ff8540" : "#ff4d6d";
 }
 
 /** Item card used in both lists: rarity glow, render, name, price and an optional badge. */
-function UpCard({ skin, value, selected, disabled, onClick, badge, badgeColor }: {
-  skin: Skin; value: number; selected: boolean; disabled?: boolean; onClick: () => void; badge?: string; badgeColor?: string;
+function UpCard({ skin, value, selected, disabled, onClick, badge, badgeColor, wear }: {
+  skin: Skin; value: number; selected: boolean; disabled?: boolean; onClick: () => void; badge?: string; badgeColor?: string; wear?: Wear | null;
 }) {
   const color = rarityColor(skin);
   return (
@@ -48,7 +50,7 @@ function UpCard({ skin, value, selected, disabled, onClick, badge, badgeColor }:
       </div>
       <div className="mt-1 truncate text-[10px] font-semibold text-white/45">{skin.weapon}</div>
       <div className="truncate text-xs font-bold text-white/85">{skin.name}</div>
-      <div className="mt-1 text-xs font-black tabular-nums text-[#ffa31a]">{formatMoney(value)}</div>
+      <div className="mt-1 flex items-center justify-between gap-1"><span className="text-xs font-black tabular-nums text-[#ffa31a]">{formatMoney(value)}</span>{wear && <span className="rounded bg-white/[.07] px-1 text-[9px] font-black text-white/60" title={wearName[wear]}>{wear}</span>}</div>
       <span className="absolute inset-x-0 bottom-0 h-[3px]" style={{ background: color }} />
     </button>
   );
@@ -79,15 +81,16 @@ export function Upgrader() {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("low");
   const [range, setRange] = useState<(typeof ranges)[number]["id"]>("all");
+  const [wearFilter, setWearFilter] = useState<Wear | "all">("all");
   const [spin, setSpin] = useState<WheelSpin | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** What went into the running/finished spin, so the left card keeps showing it. */
   const [staked, setStaked] = useState<{ items: { uid: string; skin: Skin; value: number }[]; value: number } | null>(null);
 
-  const owned = useMemo(() => state.inventory.map((i) => ({ ...i, skin: skinById.get(i.skinId)!, value: itemValue(i.skinId) })), [state.inventory]);
+  const owned = useMemo(() => state.inventory.map((i) => ({ ...i, skin: skinById.get(i.skinId)!, value: itemValue(i.skinId, i.wear) })), [state.inventory]);
   const inputValue = inventoryValue(state.inventory.filter((i) => inputs.includes(i.uid)));
   const targets = useMemo(() => (inputValue > 0 ? upgradeTargets(inputValue) : []), [inputValue]);
-  const target = targetId ? targets.find((t) => t.skin.id === targetId) ?? null : null;
+  const target = targetId ? targets.find((t) => t.key === targetId) ?? null : null;
   const boost = !!state.upgradeBoost;
   const baseChance = target ? upgradeChance(inputValue, target.value) : 0;
   const chance = boost ? boostedChance(baseChance) : baseChance;
@@ -103,13 +106,14 @@ export function Upgrader() {
     const r = ranges.find((x) => x.id === range)!;
     return targets
       .filter((t) => !q || `${t.skin.weapon} ${t.skin.name}`.toLowerCase().includes(q))
+      .filter((t) => wearFilter === "all" || t.wear === wearFilter)
       .filter((t) => { const m = t.value / inputValue; return m > r.min && m <= r.max; })
       .sort((a, b) => (sort === "low" ? a.value - b.value : b.value - a.value))
-      .slice(0, 90);
-  }, [targets, query, range, sort, inputValue]);
+      .slice(0, 120);
+  }, [targets, query, range, sort, inputValue, wearFilter]);
 
   // A changed selection invalidates a target that is no longer valid.
-  useEffect(() => { if (targetId && !targets.some((t) => t.skin.id === targetId)) setTargetId(null); }, [targets, targetId]);
+  useEffect(() => { if (targetId && !targets.some((t) => t.key === targetId)) setTargetId(null); }, [targets, targetId]);
 
   const reset = () => { if (!spinning && spin) { setSpin(null); setStaked(null); } };
   const toggle = (uid: string) => {
@@ -123,18 +127,18 @@ export function Upgrader() {
     if (spinning || !targets.length) return;
     const ch = (t: (typeof targets)[number]) => (boost ? boostedChance(t.chance) : t.chance);
     const best = [...targets].sort((a, b) => Math.abs(ch(a) - want) - Math.abs(ch(b) - want))[0];
-    reset(); setTargetId(best.skin.id); sfx.click();
+    reset(); setTargetId(best.key); sfx.click();
   };
   const pickMultiplier = (m: number) => {
     if (spinning || !targets.length) return;
     const goal = inputValue * m;
     const best = [...targets].sort((a, b) => Math.abs(a.value - goal) - Math.abs(b.value - goal))[0];
-    reset(); setTargetId(best.skin.id); sfx.click();
+    reset(); setTargetId(best.key); sfx.click();
   };
   const go = () => {
     if (!target || spinning) return;
     setError(null);
-    const res = upgrade(inputs, target.skin.id);
+    const res = upgrade(inputs, target.skin.id, target.wear);
     if ("error" in res) { setError(res.error); return; }
     setStaked({ items: selected, value: inputValue });
     setInputs([]);
@@ -184,6 +188,8 @@ export function Upgrader() {
 
   const shownTarget = spin ? spin.target : target?.skin ?? null;
   const shownChance = spin ? spin.chance : chance;
+  const shownWear = spin ? spin.targetWear ?? null : target?.wear ?? null;
+  const shownValue = spin ? spin.targetValue ?? itemValue(spin.target.id) : target?.value ?? 0;
   const tColor = shownTarget ? rarityColor(shownTarget) : WIN;
   const mult = target && inputValue ? target.value / inputValue : 0;
   // What can happen, shown before confirming. Zones: [0, win) win · then Boost · then Defuse · rest loses.
@@ -236,7 +242,8 @@ export function Upgrader() {
                   <div className="mt-2 w-full truncate text-[11px] font-semibold text-white/45">{shownTarget.weapon}</div>
                   <div className="w-full truncate text-sm font-black" style={{ color: tColor }}>{shownTarget.name}</div>
                   <div className="mt-0.5 flex items-center gap-2">
-                    <span className="text-xl font-black tabular-nums md:text-2xl">{formatMoney(itemValue(shownTarget.id))}</span>
+                    <span className="text-xl font-black tabular-nums md:text-2xl">{formatMoney(shownValue)}</span>
+                    {shownWear && <span className="rounded-md bg-white/[.07] px-1.5 py-0.5 text-[11px] font-black text-white/70" title={wearName[shownWear]}>{shownWear}</span>}
                     {mult > 0 && !spin && <span className="rounded-md bg-white/[.07] px-1.5 py-0.5 text-[11px] font-black tabular-nums text-white/70">×{mult.toFixed(2)}</span>}
                   </div>
                 </>
@@ -264,7 +271,7 @@ export function Upgrader() {
           <AnimatePresence mode="wait">
             {spin?.done ? (
               <motion.div key="result" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-center">
-                {spin.outcome === "win" && <><div className="display text-3xl font-black" style={{ color: WIN }}>Upgrade won!</div><p className="text-sm text-white/55">{spin.target.weapon} | {spin.target.name} · {formatMoney(itemValue(spin.target.id))} — added to your collection.</p></>}
+                {spin.outcome === "win" && <><div className="display text-3xl font-black" style={{ color: WIN }}>Upgrade won!</div><p className="text-sm text-white/55">{spin.target.weapon} | {spin.target.name}{spin.targetWear ? ` (${wearName[spin.targetWear]})` : ""} · {formatMoney(spin.targetValue ?? itemValue(spin.target.id))} — added to your collection.</p></>}
                 {spin.outcome === "boost" && <><div className="display text-3xl font-black" style={{ color: BOOST }}>Boost!</div><p className="text-sm text-white/55">The items are gone, but your next upgrade gets ×{UPGRADE_BOOST_MULT} chance (max {MAX_UPGRADE_CHANCE}%).</p></>}
                 {spin.outcome === "defuse" && <><div className="display text-3xl font-black" style={{ color: DEFUSE }}>Defuse kit!</div><p className="text-sm text-white/55">The needle hit the bottom zone: {formatMoney(defuseKitBack(spin.inputValue))} back, plus {spin.streak.filter((p) => inWinZone(p, UPGRADE_STREAK_CHANCE)).length} win(s) in the automatic 50% spins at {formatMoney(streakWinValue(spin.inputValue))} each — {formatMoney(spin.defuseAmount)} added to your demo balance.</p></>}
                 {spin.outcome === "lose" && <><div className="display text-3xl font-black text-white/85">Not this time</div><p className="text-sm text-white/50">The needle stopped at {spin.roll.toFixed(2)} — outside every zone. The items used were lost.</p></>}
@@ -284,7 +291,7 @@ export function Upgrader() {
                   ))}
                   <span className="mx-1 hidden h-5 w-px bg-white/10 sm:block" />
                   <span className="mr-1 text-[10px] font-black uppercase tracking-[.16em] text-white/35">Multiplier</span>
-                  {[1.5, 2, 5, 10].map((m) => (
+                  {[1.5, 2, 5, 10, 50, 100].map((m) => (
                     <button key={m} type="button" disabled={!targets.length || spinning} onClick={() => pickMultiplier(m)} className="rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-1.5 text-xs font-black text-white/80 transition hover:bg-white/[.08] disabled:opacity-30">×{m}</button>
                   ))}
                 </div>
@@ -330,7 +337,7 @@ export function Upgrader() {
           <div className="grid max-h-[520px] grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4 xl:grid-cols-5">
             {invList.map((i) => {
               const on = inputs.includes(i.uid);
-              return <UpCard key={i.uid} skin={i.skin} value={i.value} selected={on} disabled={spinning || (!on && inputs.length >= MAX_UPGRADE_INPUTS)} onClick={() => toggle(i.uid)} />;
+              return <UpCard key={i.uid} skin={i.skin} value={i.value} wear={i.wear} selected={on} disabled={spinning || (!on && inputs.length >= MAX_UPGRADE_INPUTS)} onClick={() => toggle(i.uid)} />;
             })}
           </div>
         </section>
@@ -339,6 +346,7 @@ export function Upgrader() {
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <h2 id="up-target" className="mr-auto text-sm font-black uppercase tracking-[.1em]">Choose a target {inputValue > 0 && <span className="font-semibold text-white/40">· {targets.length}</span>}</h2>
             <label className="relative w-full sm:w-44"><span className="sr-only">Search targets</span><Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" /><input className="field w-full py-1.5 pl-8 text-sm" placeholder="Search…" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+            <select aria-label="Filter targets by wear" className="field py-1.5 text-sm" value={wearFilter} onChange={(e) => setWearFilter(e.target.value as Wear | "all")}><option value="all">Any wear</option>{WEARS.map((w) => <option key={w} value={w}>{wearName[w]}</option>)}</select>
             <select aria-label="Sort targets" className="field py-1.5 text-sm" value={sort} onChange={(e) => setSort(e.target.value as Sort)}><option value="low">Price ↑</option><option value="high">Price ↓</option></select>
           </div>
           {inputValue === 0 ? (
@@ -351,7 +359,7 @@ export function Upgrader() {
               <div className="grid max-h-[476px] grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4 xl:grid-cols-5">
                 {targetList.map((t) => {
                   const c = boost ? boostedChance(t.chance) : t.chance;
-                  return <UpCard key={t.skin.id} skin={t.skin} value={t.value} selected={targetId === t.skin.id} disabled={spinning} onClick={() => pickTarget(t.skin.id)} badge={`${c.toFixed(c < 10 ? 2 : 1)}%`} badgeColor={chanceColor(c)} />;
+                  return <UpCard key={t.key} skin={t.skin} value={t.value} wear={t.wear} selected={targetId === t.key} disabled={spinning} onClick={() => pickTarget(t.key)} badge={`${c.toFixed(c < 10 ? 2 : 1)}%`} badgeColor={chanceColor(c)} />;
                 })}
               </div>
               {targetList.length === 0 && <p className="py-6 text-center text-sm text-white/45">Nothing in this range for {formatMoney(inputValue)}.</p>}

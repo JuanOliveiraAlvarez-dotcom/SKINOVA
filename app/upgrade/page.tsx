@@ -5,13 +5,14 @@ import { motion } from "framer-motion";
 import { ArrowUpCircle, FileSignature } from "lucide-react";
 import { inventoryValue, skinById, useDemo } from "@/components/demo-store";
 import { confetti, sfx } from "@/components/fx";
-import { ItemTile, PriceNote, Usd, rarityColor } from "@/components/price";
+import { ItemTile, PriceNote, Usd, rarityColor , WearTag } from "@/components/price";
 import { SkinArt } from "@/components/skin-art";
 import { Upgrader } from "@/components/upgrader";
 import { formatMoney, itemValue } from "@/lib/economy";
 import { formatChance, tierOf, tierRank, tiers, type Tier } from "@/lib/odds";
 import { CONTRACT_SIZE, NEXT_TIER, contractOutcomes } from "@/lib/trade";
 import type { Skin } from "@/types/catalog";
+import type { Wear } from "@/lib/wear";
 
 type Tab = "upgrader" | "contracts";
 
@@ -43,10 +44,11 @@ function Contracts() {
   const [tier, setTier] = useState<Tier>("Mil-Spec");
   const [picked, setPicked] = useState<string[]>([]);
   const [result, setResult] = useState<Skin | null>(null);
+  const [resultWear, setResultWear] = useState<{ wear?: Wear; float?: number }>({});
   const [error, setError] = useState<string | null>(null);
   const size = CONTRACT_SIZE[tier]!;
 
-  const eligible = useMemo(() => state.inventory.filter((i) => tierOf(skinById.get(i.skinId)!) === tier).map((i) => ({ ...i, skin: skinById.get(i.skinId)!, value: itemValue(i.skinId) })).sort((a, b) => a.value - b.value), [state.inventory, tier]);
+  const eligible = useMemo(() => state.inventory.filter((i) => tierOf(skinById.get(i.skinId)!) === tier).map((i) => ({ ...i, skin: skinById.get(i.skinId)!, value: itemValue(i.skinId, i.wear) })).sort((a, b) => a.value - b.value), [state.inventory, tier]);
   const inputs = state.inventory.filter((i) => picked.includes(i.uid));
   const outcomes = useMemo(() => (inputs.length === size ? contractOutcomes(inputs) : []), [inputs, size]);
   const inputValue = inventoryValue(inputs);
@@ -61,6 +63,7 @@ function Contracts() {
     if ("error" in res) { setError(res.error); return; }
     setPicked([]);
     setResult(res.skin);
+    setResultWear({ wear: res.wear, float: res.float });
     const rank = tierRank[tierOf(res.skin) ?? "Mil-Spec"];
     sfx.reveal(rank);
     if (rank >= 3) confetti();
@@ -87,7 +90,7 @@ function Contracts() {
           </div>
           {eligible.length === 0 ? <p className="py-6 text-center text-sm text-white/50">You have no {tier} items yet. Keep some drops instead of selling them.</p> : (
             <div className="grid max-h-[520px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 xl:grid-cols-4">
-              {eligible.map((i) => <ItemTile key={i.uid} skin={i.skin} compact selected={picked.includes(i.uid)} onClick={() => toggle(i.uid)} disabled={!picked.includes(i.uid) && picked.length >= size} />)}
+              {eligible.map((i) => <ItemTile key={i.uid} skin={i.skin} wear={i.wear} float={i.float} compact selected={picked.includes(i.uid)} onClick={() => toggle(i.uid)} disabled={!picked.includes(i.uid) && picked.length >= size} />)}
             </div>
           )}
           {eligible.length > 0 && eligible.length < size && <p className="mt-3 text-sm text-amber-200/75">You need {size - eligible.length} more {tier} item{size - eligible.length === 1 ? "" : "s"}.</p>}
@@ -99,7 +102,7 @@ function Contracts() {
               <div className="text-sm font-bold uppercase tracking-wider" style={{ color: rarityColor(result) }}>Contract result</div>
               <div className="mx-auto mt-2 max-w-[240px]"><SkinArt skin={result} large /></div>
               <div className="mt-2 text-lg font-bold">{result.weapon} | {result.name}</div>
-              <div className="text-xl font-black"><Usd skinId={result.id} /></div>
+              <div className="flex items-center justify-center gap-2 text-xl font-black"><Usd skinId={result.id} wear={resultWear.wear} /><WearTag wear={resultWear.wear} float={resultWear.float} /></div>
               <p className="text-sm text-white/50">Added to your collection.</p>
               <button type="button" onClick={() => setResult(null)} className="mt-3 rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold hover:border-white/35">New contract</button>
             </motion.div>

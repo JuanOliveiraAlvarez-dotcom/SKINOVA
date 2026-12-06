@@ -2,16 +2,23 @@
 
 import { Check } from "lucide-react";
 import { SkinArt, rarityHex } from "@/components/skin-art";
-import { PRICE_SNAPSHOT, formatMoney, formatUsd, itemUsd, itemWear } from "@/lib/economy";
+import { PRICE_SNAPSHOT, formatMoney, formatUsd, itemUsd } from "@/lib/economy";
 import type { Skin } from "@/types/catalog";
+import { wearName, type Wear } from "@/lib/wear";
 
 export const priceTitle = `Approximate market reference (${PRICE_SNAPSHOT.source}, snapshot ${PRICE_SNAPSHOT.date}). Shown for information only — SKINOVA items cannot be sold for real money.`;
 
 export const rarityColor = (skin: Skin) => (skin.goldTier ? "#f6d477" : rarityHex(skin.rarity));
 
 /** "$12.34" reference price with an explanatory tooltip. */
-export function Usd({ skinId, className = "" }: { skinId: string; className?: string }) {
-  return <span className={`tabular-nums ${className}`} title={priceTitle}>{formatUsd(itemUsd(skinId))}</span>;
+export function Usd({ skinId, wear, className = "" }: { skinId: string; wear?: Wear | null; className?: string }) {
+  return <span className={`tabular-nums ${className}`} title={wear ? `${wearName[wear]} · ${priceTitle}` : `Average over the wears it drops in · ${priceTitle}`}>{formatUsd(itemUsd(skinId, wear))}</span>;
+}
+
+/** "FN · 0.0412" wear tag of an owned or dropped item. */
+export function WearTag({ wear, float, className = "" }: { wear?: Wear | null; float?: number; className?: string }) {
+  if (!wear) return null;
+  return <span className={`inline-flex items-center gap-1 rounded bg-white/[.07] px-1.5 py-0.5 text-[10px] font-black tabular-nums text-white/70 ${className}`} title={`${wearName[wear]}${float != null ? ` · float ${float.toFixed(6)}` : ""}`}>{wear}{float != null && <span className="font-semibold text-white/45">{float.toFixed(4)}</span>}</span>;
 }
 
 /** A fictional demo-dollar balance amount. */
@@ -32,8 +39,8 @@ export function PriceNote({ className = "" }: { className?: string }) {
 }
 
 /** Compact, clean item tile used across collection, upgrader, contracts and battles. */
-export function ItemTile({ skin, subtitle, selected, onClick, disabled, children, compact = false }: {
-  skin: Skin; subtitle?: React.ReactNode; selected?: boolean; onClick?: () => void; disabled?: boolean; children?: React.ReactNode; compact?: boolean;
+export function ItemTile({ skin, subtitle, selected, onClick, disabled, children, compact = false, wear, float }: {
+  skin: Skin; subtitle?: React.ReactNode; selected?: boolean; onClick?: () => void; disabled?: boolean; children?: React.ReactNode; compact?: boolean; wear?: Wear | null; float?: number;
 }) {
   const color = rarityColor(skin);
   const body = (
@@ -41,10 +48,10 @@ export function ItemTile({ skin, subtitle, selected, onClick, disabled, children
       {selected && <span className="absolute right-2 top-2 z-10 grid h-5 w-5 place-items-center rounded-full bg-[#ffa31a] text-[#1a1206]"><Check size={13} strokeWidth={3} /></span>}
       <SkinArt skin={skin} />
       <div className={`px-1 ${compact ? "pt-1.5" : "pt-2"}`}>
-        <div className="truncate text-[11px] text-white/45">{skin.weapon}{itemWear(skin.id) ? ` · ${itemWear(skin.id)}` : ""}</div>
+        <div className="truncate text-[11px] text-white/45">{skin.weapon}{wear ? ` · ${wearName[wear]}` : ""}</div>
         <div className="truncate text-sm font-semibold">{skin.name}</div>
         {subtitle && <div className="truncate text-[11px]" style={{ color }}>{subtitle}</div>}
-        <Usd skinId={skin.id} className="mt-1 block text-sm font-bold text-white" />
+        <div className="mt-1 flex items-center justify-between gap-1"><Usd skinId={skin.id} wear={wear} className="text-sm font-bold text-white" /><WearTag wear={wear} float={float} /></div>
       </div>
       {children}
     </>

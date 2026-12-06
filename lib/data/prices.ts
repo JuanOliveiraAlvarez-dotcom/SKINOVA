@@ -5,6 +5,8 @@ export const PRICE_SNAPSHOT = { source: "Skinport public API (suggested price)",
 
 import { premiumPrices } from "@/lib/data/premium-items";
 import { weaponPrices } from "@/lib/data/weapon-items";
+import { wearData } from "@/lib/data/wear-prices";
+import { expectedWearUsd } from "@/lib/wear";
 
 const basePrices: Record<string, { price: number; wear: string }> = {
   "awp-dragon-lore": {
@@ -1453,5 +1455,15 @@ const basePrices: Record<string, { price: number; wear: string }> = {
   }
 };
 
-/** Every reference price: the original snapshot plus the knives and gloves in premium-items.ts. */
-export const referencePrices: Record<string, { price: number; wear: string }> = { ...basePrices, ...premiumPrices, ...weaponPrices };
+const snapshot: Record<string, { price: number; wear: string }> = { ...basePrices, ...premiumPrices, ...weaponPrices };
+/**
+ * Every reference price. `price` is what one random drop is worth on average: the mean over the wears the item
+ * drops in, weighted by their odds (each wear has its own price in wear-prices.ts). `wear` is the single wear of
+ * the original snapshot, used for items saved before wears existed.
+ */
+export const referencePrices: Record<string, { price: number; wear: string }> = Object.fromEntries(
+  [...new Set([...Object.keys(snapshot), ...Object.keys(wearData)])].map((id) => {
+    const ev = expectedWearUsd(id);
+    return [id, { price: ev != null ? Math.round(ev * 100) / 100 : snapshot[id].price, wear: snapshot[id]?.wear ?? "Field-Tested" }];
+  })
+);

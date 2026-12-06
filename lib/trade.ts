@@ -4,6 +4,7 @@ import { cases, skins } from "@/lib/data/catalog";
 import { itemValue } from "@/lib/economy";
 import { cachedPools, rollDrop, tierOf, type Tier } from "@/lib/odds";
 import type { Skin } from "@/types/catalog";
+import { rollWear, wearOdds, type Wear } from "@/lib/wear";
 
 const caseMap = new Map(cases.map((c) => [c.id, c]));
 
@@ -52,7 +53,8 @@ export function rollContract(inputs: ContractInput[], rng: () => number = Math.r
 /** The upgrader keeps 10 % of the value, like case prices, and never offers more than a 75 % chance. */
 export const UPGRADE_EDGE = 0.9;
 export const MAX_UPGRADE_CHANCE = 75;
-export const MIN_UPGRADE_CHANCE = 1;
+/** Down to 0.1 %: targets up to ×900 your stake (the chance always shows before you confirm). */
+export const MIN_UPGRADE_CHANCE = 0.1;
 export const MAX_UPGRADE_INPUTS = 5;
 
 /** Chance in % of turning items worth `input` coins into an item worth `target` coins. */
@@ -126,12 +128,23 @@ export function boostedChance(chance: number) {
   return Math.min(MAX_UPGRADE_CHANCE, chance * UPGRADE_BOOST_MULT);
 }
 
-export function upgradeTargets(input: number) {
-  return skins
-    .filter((s) => tierOf(s) !== null || s.goldTier)
-    .map((s) => ({ skin: s, value: itemValue(s.id), chance: upgradeChance(input, itemValue(s.id)) }))
-    .filter((t) => t.value > input && t.chance >= MIN_UPGRADE_CHANCE)
-    .sort((a, b) => a.value - b.value);
+export type UpgradeTarget = { key: string; skin: Skin; wear: Wear | null; value: number; chance: number };
+/** Every item in every wear it exists in, each with its own price. */
+const targetVariants: Omit<UpgradeTarget, "chance">[] = skins
+  .filter((s) => tierOf(s) !== null || s.goldTier)
+  .flatMap((s): Omit<UpgradeTarget, "chance">[] => {
+    const odds = wearOdds(s.id);
+    return odds.length
+      ? odds.map((o) => ({ key: `${s.id}|${o.wear}`, skin: s, wear: o.wear, value: itemValue(s.id, o.wear) }))
+      : [{ key: s.id, skin: s, wear: null, value: itemValue(s.id) }];
+  })
+  .sort((a, b) => a.value - b.value);
+
+export function upgradeTargets(input: number): UpgradeTarget[] {
+  return targetVariants
+    .filter((t) => t.value > input)
+    .map((t) => ({ ...t, chance: upgradeChance(input, t.value) }))
+    .filter((t) => t.chance >= MIN_UPGRADE_CHANCE);
 }
 
 // ---------- Case battles ----------
@@ -154,6 +167,8 @@ export type BattleResult = {
   drops: string[][]; // drops[round][player] = skin id
   totals: number[];
   winner: number;
+  /** Wear and float of each drop (same shape as drops). */
+  wears?: ({ wear: Wear; float: number } | null)[][];
   /** Pending prize id: paid when the arena reveals the winner (or on reload). */
   revealId?: string;
   /** Share of your entry that was borrowed (0 = full entry, items go to the winner). */
@@ -167,8 +182,9 @@ export type BattleResult = {
 export function simulateBattle(caseIds: string[], bots: number, you: string, rng: () => number = Math.random, mode: BattleMode = "classic", names: string[] = BATTLE_BOT_NAMES): BattleResult {
   const players = you ? [you, ...names.slice(0, bots)] : names.slice(0, bots + 1);
   const drops = caseIds.map((id) => players.map(() => rollDrop(cachedPools(caseMap.get(id)!), rng).id));
-  const totals = players.map((_, p) => drops.reduce((sum, round) => sum + itemValue(round[p]), 0));
+  const wears = drops.map((round) => round.map((id) => rollWear(id, rng)));
+  const totals = players.map((_, p) => drops.reduce((sum, round, r) => sum + itemValue(round[p], wears[r][p]?.wear), 0));
   const best = mode === "crazy" ? Math.min(...totals) : Math.max(...totals);
   const tied = totals.map((t, i) => (t === best ? i : -1)).filter((i) => i >= 0);
-  return { mode, caseIds, players, drops, totals, winner: tied[Math.floor(rng() * tied.length)] };
+  return { mode, caseIds, players, drops, wears, totals, winner: tied[Math.floor(rng() * tied.length)] };
 }
