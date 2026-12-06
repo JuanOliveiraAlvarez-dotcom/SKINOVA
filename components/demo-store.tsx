@@ -384,7 +384,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       if (won && borrow === 0) next = addItems(next, result.drops.flatMap((round, r) => round.map((skinId) => ({ skinId, caseId: caseIds[r], source: "battle" as const }))));
       if (won && borrow > 0) next = addCoins(next, battleStake(result.totals.reduce((a, t) => a + t, 0), borrow), `Battle win (${Math.round((1 - borrow) * 100)}% of the pot)`);
       return addXp(next, result.drops.reduce((a, round) => a + xpForDrop[tierOf(skinById.get(round[0])!) ?? "Mil-Spec"], 0), notes);
-    }, revealDelayMs > 0 ? revealDelayMs + result.drops.filter((round) => round.some((id) => skinById.get(id)?.goldTier)).length * 10800 : 0);
+    }, revealDelayMs > 0 ? revealDelayMs + result.drops.filter((round) => round.some((id) => skinById.get(id)?.goldTier)).length * 7600 : 0);
     return result;
   }, [commit]);
 

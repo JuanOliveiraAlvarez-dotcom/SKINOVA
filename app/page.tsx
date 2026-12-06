@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, ArrowUpCircle, Boxes, CalendarClock, CircleDollarSign, Coins, FileSignature, Gem, Gift, Package, Search, Swords, Users, Zap, type LucideIcon } from "lucide-react";
+import { ArrowRight, ArrowUpCircle, CalendarClock, CircleDollarSign, Coins, FileSignature, Gem, Gift, Package, Search, Swords, Users, Zap, type LucideIcon } from "lucide-react";
 import { CaseCard, priceTier, priceTiers } from "@/components/case-card";
 import { HeroShowcase } from "@/components/hero-showcase";
 import { BonusCases } from "@/components/bonus-cases";
@@ -57,34 +56,59 @@ function CoverArt({ cover, className, style }: { cover: Cover; className: string
   return <img src={cover.src} alt="" draggable={false} className={`${className} ${cover.contain ? "object-contain drop-shadow-[0_18px_18px_rgba(0,0,0,.75)]" : "rounded-2xl object-cover shadow-[0_18px_30px_-8px_rgba(0,0,0,.9)] ring-1 ring-white/10"}`} style={style} />;
 }
 
-/** Section header: title, figures and the section's top three cases floating in 3D over a perspective floor. */
-function SectionBanner({ tab }: { tab: Tab }) {
+/** Ornament drawn beside a section title: feathered wing lines ending in a diamond, in the section colour. */
+function Ornament({ color, flip = false }: { color: string; flip?: boolean }) {
+  const id = `orn-${color.slice(1)}-${flip ? "r" : "l"}`;
+  return (
+    <svg viewBox="0 0 170 56" className="orn-draw h-10 w-24 shrink-0 sm:h-12 sm:w-36 md:w-44" style={{ transform: flip ? "scaleX(-1)" : undefined }} aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" x2="1"><stop offset="0" stopColor={color} stopOpacity="0" /><stop offset=".6" stopColor={color} stopOpacity=".7" /><stop offset="1" stopColor={color} /></linearGradient>
+      </defs>
+      <path d="M2 28 H128" stroke={`url(#${id})`} strokeWidth="1.5" fill="none" />
+      <g fill="none" stroke={`url(#${id})`} strokeWidth="1.6" strokeLinecap="round">
+        <path d="M156 28 C 136 8, 106 4, 72 10" />
+        <path d="M156 28 C 134 14, 110 13, 88 17" />
+        <path d="M156 28 C 136 20, 122 20, 106 22" />
+        <path d="M156 28 C 136 48, 106 52, 72 46" />
+        <path d="M156 28 C 134 42, 110 43, 88 39" />
+        <path d="M156 28 C 136 36, 122 36, 106 34" />
+      </g>
+      <polygon points="156,18 166,28 156,38 146,28" fill={color} />
+      <polygon points="156,23 161,28 156,33 151,28" fill="#0d0e14" />
+      <circle cx="56" cy="28" r="2.4" fill={color} />
+      <circle cx="40" cy="28" r="1.6" fill={color} opacity=".7" />
+      <circle cx="28" cy="28" r="1.1" fill={color} opacity=".5" />
+    </svg>
+  );
+}
+
+/** Section title with ornaments on both sides, the section icon and its top cases floating in 3D. */
+function SectionHeader({ tab }: { tab: Tab }) {
   const covers = coversOf(tab);
   const prices = tab.list.map((c) => c.coinCost);
   const avg = tab.list.length ? tab.list.reduce((n, c) => n + caseReturnPercent(c), 0) / tab.list.length : 0;
   const Icon = tab.icon;
   return (
-    <div className="relative mb-6 overflow-hidden rounded-2xl border p-5 md:min-h-[200px] md:p-7" style={{ borderColor: `${tab.color}33`, background: `radial-gradient(70% 140% at 82% 50%, ${tab.color}30, transparent 62%), linear-gradient(120deg, #171925, #0e0f16)` }}>
-      <div className="banner-floor pointer-events-none absolute inset-x-0 bottom-0 h-[70%]" style={{ ["--floor" as string]: `${tab.color}40` }} aria-hidden="true" />
-      <div className="relative z-10 max-w-xl">
-        <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-black uppercase tracking-[.2em]" style={{ color: tab.color, background: `${tab.color}1a` }}><Icon size={12} /> {tab.label}</span>
-        <h2 id="cases-title" className="display mt-2 text-4xl font-black tracking-[.02em] md:text-5xl">{tab.title}</h2>
-        <p className="mt-1 text-sm text-white/50">{tab.note}</p>
-        <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold">
-          <span className="rounded-lg border border-white/[.07] bg-black/30 px-3 py-1.5"><span className="text-white/40">Cases </span>{tab.count ?? tab.list.length}</span>
-          {prices.length > 0 && <span className="rounded-lg border border-white/[.07] bg-black/30 px-3 py-1.5 tabular-nums"><span className="text-white/40">Price </span>{formatMoney(Math.min(...prices))} – {formatMoney(Math.max(...prices))}</span>}
-          {avg > 0 && <span className="rounded-lg border border-white/[.07] bg-black/30 px-3 py-1.5 tabular-nums"><span className="text-white/40">Avg. return </span><span style={{ color: tab.color }}>{avg.toFixed(1)}%</span></span>}
+    <div className="relative mb-6 overflow-hidden rounded-2xl px-2 py-5 md:py-7" style={{ background: `radial-gradient(45% 60% at 50% 50%, ${tab.color}1f, transparent 100%)` }}>
+      <div className="banner-floor pointer-events-none absolute inset-x-0 bottom-0 h-[60%] opacity-50" style={{ ["--floor" as string]: `${tab.color}30` }} aria-hidden="true" />
+      {/* floating cases on the far sides */}
+      {covers[1] && <div className="pointer-events-none absolute left-2 top-1/2 hidden -translate-y-1/2 lg:block" style={{ perspective: 700 }} aria-hidden="true"><CoverArt cover={covers[1]} className="float-3d h-24 w-24 opacity-80" /></div>}
+      {(covers[2] ?? covers[0]) && <div className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 lg:block" style={{ perspective: 700 }} aria-hidden="true"><CoverArt cover={covers[2] ?? covers[0]} className="float-3d h-24 w-24 opacity-80" style={{ animationDelay: "-2.5s" }} /></div>}
+      <div className="relative flex items-center justify-center gap-2 md:gap-4">
+        <Ornament color={tab.color} />
+        <div className="min-w-0 text-center">
+          <span className="sec-badge mx-auto mb-2 grid h-11 w-11 rotate-45 place-items-center rounded-lg border" style={{ borderColor: `${tab.color}88`, background: `${tab.color}1a`, boxShadow: `0 0 26px ${tab.color}55` }}>
+            <Icon size={20} className="-rotate-45" style={{ color: tab.color }} />
+          </span>
+          <h2 id={`${tab.id}-title`} className="display text-3xl font-black uppercase leading-none tracking-[.03em] md:text-5xl" style={{ textShadow: `0 0 30px ${tab.color}55` }}>{tab.title}</h2>
+          <p className="mx-auto mt-1.5 max-w-md text-xs text-white/45 md:text-sm">{tab.note}</p>
+          <div className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] font-bold uppercase tracking-[.1em] text-white/40">
+            <span>{tab.count ?? tab.list.length} cases</span>
+            {prices.length > 0 && <span className="tabular-nums">{formatMoney(Math.min(...prices))} – {formatMoney(Math.max(...prices))}</span>}
+            {avg > 0 && <span className="tabular-nums" style={{ color: tab.color }}>{avg.toFixed(1)}% avg. return</span>}
+          </div>
         </div>
-      </div>
-      <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[46%] items-center justify-center sm:flex" style={{ perspective: 900 }} aria-hidden="true">
-        {covers.map((c, i) => {
-          const pos = [1, 0, 2][i] - 1; // middle = priciest
-          return (
-            <div key={c.src + i} className="absolute" style={{ transform: `translateX(${pos * 130}px) translateZ(${pos === 0 ? 40 : -60}px) rotateY(${pos * -28}deg)`, zIndex: pos === 0 ? 2 : 1, transformStyle: "preserve-3d" }}>
-              <CoverArt cover={c} className={`float-3d ${pos === 0 ? "h-40 w-40 md:h-44 md:w-44" : "h-28 w-28 opacity-80 md:h-32 md:w-32"}`} style={{ animationDelay: `${i * -1.3}s` }} />
-            </div>
-          );
-        })}
+        <Ornament color={tab.color} flip />
       </div>
     </div>
   );
@@ -104,25 +128,23 @@ export default function Home() {
   const now = useNow(60_000);
   const [query, setQuery] = useState("");
   const [type, setType] = useState<SkinCategory | "all">("all");
-  const [tab, setTab] = useState<TabId>("community");
   const stageRef = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
   // #bonus-cases, #premium… open that tab (links from the game modes and other pages)
   useEffect(() => {
     const sync = () => {
       const t = hashTab[window.location.hash.slice(1)];
       if (!t) return;
-      setTab(t); setQuery(""); setType("all");
-      window.setTimeout(() => stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+      setQuery(""); setType("all");
+      window.setTimeout(() => document.getElementById(t)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
     };
     sync();
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
-  const pick = (id: TabId, scroll = false) => {
-    setTab(id); setQuery(""); setType("all");
+  const jump = (id: TabId) => {
+    setQuery(""); setType("all");
     window.history.replaceState(null, "", `#${id}`);
-    if (scroll) stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
   };
   const filtering = query.trim() !== "" || type !== "all";
 
@@ -151,7 +173,6 @@ export default function Home() {
     ...priceTiers.map((t, i): Tab => ({ id: t.id.toLowerCase() as TabId, label: t.id, title: t.title, note: t.note, icon: [Coins, Package, Gem][i], color: ["#7bd94b", "#4e9dff", "#a670ff"][i], list: standard.filter((c) => priceTier(c.coinCost) === t.id) })),
     { id: "events", label: "Events", title: "Event cases", note: "Limited themes · 2 events are live each week with double XP", icon: CalendarClock, color: "#ff8540", list: eventCases }
   ];
-  const current = tabs.find((t) => t.id === tab) ?? tabs[0];
 
   return (
     <div className="space-y-10">
@@ -160,7 +181,7 @@ export default function Home() {
       {/* Game modes */}
       <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" aria-label="Game modes">
         {modes.map(({ href, title, note, icon: Icon, color }) => (
-          <Link key={title} href={href} onClick={href.startsWith("#") ? (e) => { e.preventDefault(); pick(hashTab[href.slice(1)], true); } : undefined} className="group relative overflow-hidden rounded-xl border border-white/[.06] bg-[#151720] p-4 transition hover:-translate-y-0.5 hover:border-white/15">
+          <Link key={title} href={href} onClick={href.startsWith("#") ? (e) => { e.preventDefault(); jump(hashTab[href.slice(1)]); } : undefined} className="group relative overflow-hidden rounded-xl border border-white/[.06] bg-[#151720] p-4 transition hover:-translate-y-0.5 hover:border-white/15">
             <span className="absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-25 blur-2xl transition group-hover:opacity-50" style={{ background: color }} />
             <Icon size={26} style={{ color }} className="relative" />
             <div className="relative mt-3 text-sm font-black uppercase tracking-[.06em]">{title}</div>
@@ -169,60 +190,43 @@ export default function Home() {
         ))}
       </section>
 
-      {/* Case sections: one 3D tab per section */}
-      <section ref={stageRef} id="cases" className="scroll-mt-20" aria-labelledby="cases-title">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[.24em] text-[#ffa31a]"><Boxes size={14} /> {cases.length + bonusCases.length} cases</div>
-          <label className="relative ml-auto w-full sm:w-64">
-            <span className="sr-only">Search cases</span>
-            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search all cases…" className="field w-full pl-9" />
-          </label>
-          <select aria-label="Weapon type" value={type} onChange={(e) => setType(e.target.value as SkinCategory | "all")} className="field w-full sm:w-auto">
-            <option value="all">All weapon types</option>
-            {skinCategories.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
+      {/* Case sections, one after another, each under a decorated title */}
+      <section ref={stageRef} id="cases" className="scroll-mt-20 space-y-14" aria-label="Cases">
+        <div className="relative z-30 -mx-1 rounded-xl lg:sticky lg:top-16 border border-white/[.06] bg-[#0d0e14]/90 p-2 backdrop-blur-xl">
+          <div className="flex flex-wrap items-center gap-2">
+            <nav className="no-scrollbar flex w-full gap-1 overflow-x-auto sm:w-auto" aria-label="Jump to a section">
+              {tabs.map((t) => {
+                const Icon = t.icon;
+                return (
+                  <a key={t.id} href={`#${t.id}`} onClick={(e) => { e.preventDefault(); jump(t.id); }} className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-bold uppercase tracking-[.06em] text-white/55 transition hover:bg-white/[.05] hover:text-white">
+                    <Icon size={13} style={{ color: t.color }} />{t.label}
+                  </a>
+                );
+              })}
+            </nav>
+            <label className="relative ml-auto w-full sm:w-56">
+              <span className="sr-only">Search cases</span>
+              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search all cases…" className="field w-full py-1.5 pl-9" />
+            </label>
+            <select aria-label="Weapon type" value={type} onChange={(e) => setType(e.target.value as SkinCategory | "all")} className="field w-full py-1.5 sm:w-auto">
+              <option value="all">All weapon types</option>
+              {skinCategories.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
         </div>
 
-        <div role="tablist" aria-label="Case sections" className="no-scrollbar -mx-1 mb-5 flex gap-2 overflow-x-auto px-1 pb-2 pt-3 lg:grid lg:grid-cols-6 lg:overflow-visible">
-          {tabs.map((t) => {
-            const active = !filtering && t.id === tab;
-            const Icon = t.icon;
-            const cover = coversOf(t)[0];
-            return (
-              <button key={t.id} type="button" role="tab" aria-selected={active} aria-controls="cases-panel" onClick={() => pick(t.id)} className="tab3d-wrap group w-36 shrink-0 text-left focus-visible:outline-none lg:w-auto">
-                <div data-active={active} className="tab3d relative h-[96px] overflow-hidden rounded-xl border px-3 pt-2.5 group-focus-visible:ring-2 group-focus-visible:ring-[#ffa31a]" style={{ borderColor: active ? `${t.color}aa` : "rgba(255,255,255,.06)", background: active ? `linear-gradient(160deg, ${t.color}38, #151720 72%)` : "linear-gradient(160deg, #191b26, #12131b)", boxShadow: active ? `0 18px 34px -14px ${t.color}, inset 0 1px 0 ${t.color}66` : undefined }}>
-                  {cover && <CoverArt cover={cover} className={`float-3d absolute -right-3 bottom-0 h-[72px] w-[72px] transition-opacity ${active ? "opacity-100" : "opacity-55 group-hover:opacity-90"}`} />}
-                  <Icon size={18} style={{ color: t.color }} className="relative" />
-                  <div className="relative mt-1.5 text-sm font-black uppercase tracking-[.06em]">{t.label}</div>
-                  <div className="relative text-[11px] font-semibold text-white/45">{t.count ?? t.list.length} cases</div>
-                  {active && <motion.span layoutId="tab-bar" className="absolute inset-x-3 bottom-0 h-[3px] rounded-t-full" style={{ background: t.color }} />}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        <div id="cases-panel" role="tabpanel" className="relative" style={{ perspective: 1600 }}>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={filtering ? "results" : tab}
-              initial={reduce ? { opacity: 0 } : { opacity: 0, rotateX: -12, y: 50, scale: 0.97 }}
-              animate={{ opacity: 1, rotateX: 0, y: 0, scale: 1 }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, rotateX: 8, y: -24, scale: 0.98, transition: { duration: 0.2 } }}
-              transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
-              style={{ transformOrigin: "50% 0%" }}
-            >
-              {filtering ? (
-                <Section id="results" title="Results" note={type === "all" ? "" : `Cases with ${type.toLowerCase()}`} count={matches.length}>
-                  {matches.length ? <div className={grid}>{matches.map(card)}</div> : <p className="rounded-xl border border-dashed border-white/10 py-10 text-center text-sm text-white/45">No cases match. <button type="button" className="font-semibold text-[#ffa31a]" onClick={() => { setQuery(""); setType("all"); }}>Clear filters</button></p>}
-                </Section>
-              ) : current.id === "bonus" ? (
-                <BonusCases />
-              ) : (
+        {filtering ? (
+          <Section id="results" title="Results" note={type === "all" ? "" : `Cases with ${type.toLowerCase()}`} count={matches.length}>
+            {matches.length ? <div className={grid}>{matches.map(card)}</div> : <p className="rounded-xl border border-dashed border-white/10 py-10 text-center text-sm text-white/45">No cases match. <button type="button" className="font-semibold text-[#ffa31a]" onClick={() => { setQuery(""); setType("all"); }}>Clear filters</button></p>}
+          </Section>
+        ) : tabs.map((t) => (
+          <section key={t.id} id={t.id} className="scroll-mt-32 overflow-x-clip" aria-labelledby={`${t.id}-title`}>
+            <div className="sec-3d">
+              <SectionHeader tab={t} />
+              {t.id === "bonus" ? <BonusCases bare /> : (
                 <>
-                  <SectionBanner tab={current} />
-                  {current.id === "events" && (
+                  {t.id === "events" && (
                     <div className="mb-4 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
                       {liveEvents.map((id) => {
                         const ev = events.find((e) => e.id === id)!;
@@ -239,12 +243,12 @@ export default function Home() {
                       })}
                     </div>
                   )}
-                  <div className={grid}>{current.list.map(card)}</div>
+                  <div className={grid}>{t.list.map(card)}</div>
                 </>
               )}
-            </motion.div>
-          </AnimatePresence>
-        </div>
+            </div>
+          </section>
+        ))}
       </section>
 
       {/* Top demo drops */}

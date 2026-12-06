@@ -5,7 +5,6 @@ import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, use
 import { Bot, Crown, Eye, RotateCcw, Skull, Swords, User, Zap, FastForward } from "lucide-react";
 import { caseById, skinById } from "@/components/demo-store";
 import { GOLD } from "@/components/drop-card";
-import { GoldReveal } from "@/components/gold-reveal";
 import { confetti, sfx } from "@/components/fx";
 import { BotBadge, rarityColor } from "@/components/price";
 import { STRIP_LENGTH, VerticalReel, WINNER_INDEX, randomStop } from "@/components/roulette";
@@ -31,7 +30,8 @@ function buildStrip(caseId: string, drop: Skin): CaseRoll[] {
 
 /**
  * Plays a battle round by round: every player's roulette spins at once (like opening a case), then
- * the drops are added to the totals. A knife or gloves triggers the yellow exclusive reveal.
+ * the drops are added to the totals. A knife or gloves lands as the "rare special" card, then that
+ * player's column spins a second, gold-only reel in place — several golds in a round spin side by side.
  * The result is fixed before the first spin; the animation only reveals it.
  */
 export function BattleArena({ result, spectator = false, fast = false, startAtRound = 0, onRecreate, onNew, recreateLabel, recreateDisabled }: {
@@ -44,11 +44,24 @@ export function BattleArena({ result, spectator = false, fast = false, startAtRo
   const spinMs = reduce ? 300 : fast ? 1800 : 4200;
   const [round, setRound] = useState(Math.min(startAtRound, rounds)); // round on the reels (=== rounds when finished)
   const [revealed, setRevealed] = useState(Math.min(startAtRound, rounds));
-  const [gold, setGold] = useState<{ skin: Skin; player: number } | null>(null);
+  const [goldRound, setGoldRound] = useState(-1); // round whose gold reels are spinning
+  const goldLeft = useRef(0);
   const finished = revealed >= rounds;
   const runId = useRef(Math.random().toString(36).slice(2));
   const stops = useMemo(() => result.drops.map(() => result.players.map(() => randomStop())), [result]);
   const strips = useMemo(() => (round < rounds ? result.players.map((_, p) => buildStrip(result.caseIds[round], skinById.get(result.drops[round][p])!)) : []), [round, rounds, result]);
+  /** Gold-only strips for the players who hit a knife/gloves this round (null for the others). */
+  const goldStrips = useMemo(() => {
+    if (round >= rounds) return [];
+    const pool = cachedPools(caseById.get(result.caseIds[round])!).find((t) => t.tier === "Gold")?.items ?? [];
+    return result.drops[round].map((id) => {
+      const drop = skinById.get(id)!;
+      if (!drop.goldTier) return null;
+      const list = pool.length ? pool : [drop];
+      return Array.from({ length: STRIP_LENGTH }, (_, i): CaseRoll => ({ kind: "item", skin: i === WINNER_INDEX ? drop : list[Math.floor(Math.random() * list.length)] }));
+    });
+  }, [round, rounds, result]);
+  const goldStops = useMemo(() => result.players.map(() => randomStop()), [round]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Round flow: spin → reveal (optional exclusive reveal) → next round.
   const [spunRound, setSpunRound] = useState(-1);
@@ -56,7 +69,10 @@ export function BattleArena({ result, spectator = false, fast = false, startAtRo
     if (round >= rounds || spunRound !== round) return;
     const drops = result.drops[round].map((id) => skinById.get(id)!);
     const goldIndex = drops.findIndex((s) => s.goldTier);
-    if (goldIndex >= 0 && !reduce) { const t = window.setTimeout(() => setGold({ skin: drops[goldIndex], player: goldIndex }), 900); return () => window.clearTimeout(t); }
+    if (goldIndex >= 0 && !reduce) {
+      const t = window.setTimeout(() => { goldLeft.current = drops.filter((s) => s.goldTier).length; sfx.reveal(3); setGoldRound(round); }, 1100);
+      return () => window.clearTimeout(t);
+    }
     setRevealed(round + 1);
     sfx.reveal(Math.max(...drops.map((s) => tierRank[tierOf(s) ?? "Mil-Spec"])));
     const next = window.setTimeout(() => setRound(round + 1), reduce ? 400 : 1100);
@@ -64,17 +80,22 @@ export function BattleArena({ result, spectator = false, fast = false, startAtRo
   }, [spunRound, round, rounds, result, reduce]);
 
   // Skip: reveal every remaining round at once (the result was decided before the first spin).
-  const skip = () => { setGold(null); setRound(rounds); setRevealed(rounds); setSpunRound(rounds); };
+  const skip = () => { setGoldRound(-1); setRound(rounds); setRevealed(rounds); setSpunRound(rounds); };
   const trackRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = trackRef.current?.querySelector<HTMLElement>(`[data-round="${round}"]`);
     if (el && trackRef.current) trackRef.current.scrollTo({ left: el.offsetLeft - trackRef.current.clientWidth / 2 + el.clientWidth / 2, behavior: "smooth" });
   }, [round]);
 
-  const afterGold = () => {
-    setGold(null);
-    setRevealed(round + 1);
-    window.setTimeout(() => setRound(round + 1), 700);
+  /** One gold reel stopped; when the last one does, the round is revealed and the battle moves on. */
+  const goldStopped = () => {
+    goldLeft.current -= 1;
+    if (goldLeft.current > 0) return;
+    const r = round;
+    sfx.reveal(4);
+    confetti([GOLD, "#fff1a8", "#ffffff"], 90);
+    setRevealed(r + 1);
+    window.setTimeout(() => { setGoldRound(-1); setRound(r + 1); }, 1800);
   };
 
   useEffect(() => {
@@ -154,7 +175,7 @@ export function BattleArena({ result, spectator = false, fast = false, startAtRo
           const won = finished && result.winner === p;
           const lost = finished && result.winner !== p;
           const color = playerColors[p];
-          const goldHere = gold?.player === p;
+          const goldHere = goldRound === round && !!goldStrips[p];
           const leading = !finished && leader === p;
           const mine = result.drops.slice(0, revealed).map((r, i) => ({ skin: skinById.get(r[p])!, round: i })).reverse();
           return (
@@ -173,7 +194,26 @@ export function BattleArena({ result, spectator = false, fast = false, startAtRo
               </div>
               {/* reel or final summary */}
               <div className="px-1.5 sm:px-2">
-                {!finished && strips[p] ? (
+                {goldHere && goldStrips[p] ? (
+                  <div className="gold-frame">
+                    <div className="relative overflow-hidden rounded-xl">
+                      <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="gold-text absolute inset-x-0 top-1.5 z-40 text-center text-[11px] font-black uppercase tracking-[.2em]">★ Rare special ★</motion.div>
+                      <VerticalReel
+                        key={`gold-${runId.current}-${round}`}
+                        strip={goldStrips[p]!}
+                        stop={goldStops[p]}
+                        durationMs={reduce ? 300 : 4600 + p * 150}
+                        muted={goldStrips.findIndex(Boolean) !== p}
+                        revealWinner
+                        showGold
+                        accent={GOLD}
+                        cardH={n === 4 ? 96 : 108}
+                        windowH={(n === 4 ? 250 : 280) - 4}
+                        onDone={goldStopped}
+                      />
+                    </div>
+                  </div>
+                ) : !finished && strips[p] ? (
                   <VerticalReel
                     key={`${runId.current}-${round}`}
                     strip={strips[p]}
@@ -214,7 +254,7 @@ export function BattleArena({ result, spectator = false, fast = false, startAtRo
         })}
       </div>
 
-      <AnimatePresence>{gold && <GoldReveal key="gold" skin={gold.skin} pool={cachedPools(caseById.get(result.caseIds[Math.min(round, rounds - 1)])!).find((p) => p.tier === "Gold")?.items ?? []} label={spectator || gold.player !== 0 ? `${result.players[gold.player]} hit an exclusive` : "Exclusive drop"} onDone={afterGold} />}</AnimatePresence>
+
 
       {/* Result banner */}
       <AnimatePresence>

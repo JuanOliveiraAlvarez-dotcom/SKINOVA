@@ -43,7 +43,7 @@ function CaseVisual({ item }: { item: BonusCase }) {
   </div>;
 }
 
-export function BonusCases() {
+export function BonusCases({ bare = false }: { bare?: boolean } = {}) {
   const { state, hydrated, openBonusCase } = useDemo();
   const [active, setActive] = useState<ActiveReveal | null>(null);
   const [stage, setStage] = useState<"spinning" | "result" | null>(null);
@@ -99,8 +99,8 @@ export function BonusCases() {
     missChance: bonusCaseMissChance(item)
   });
 
-  return <section id="bonus-cases" className="scroll-mt-28" aria-labelledby="bonus-cases-title">
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+  return <section id="bonus-cases" className="scroll-mt-28" aria-labelledby={bare ? undefined : "bonus-cases-title"} aria-label={bare ? "Bonus cases" : undefined}>
+    {!bare && <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
         <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[.24em] text-[#ffa31a]"><span className="h-px w-6 bg-[#ffa31a]" />New mode · Demo dollars</div>
         <h2 id="bonus-cases-title" className="display mt-1 text-3xl font-black tracking-[.02em] md:text-4xl">Bonus cases</h2>
@@ -110,7 +110,7 @@ export function BonusCases() {
         <div className="text-[9px] font-bold uppercase tracking-[.16em] text-white/35">Demo balance</div>
         <div className="text-sm font-black tabular-nums text-[#ffa31a]">{hydrated ? formatMoney(state.coins) : "—"}</div>
       </div>
-    </div>
+    </div>}
 
     <div className="grid gap-3 md:grid-cols-3">
       {bonusCases.map((item) => {

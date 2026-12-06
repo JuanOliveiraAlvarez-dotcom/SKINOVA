@@ -78,8 +78,20 @@ body{background:
 .float-case{animation:float-case 5s ease-in-out infinite}@keyframes float-case{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 
 /* ---------- Exclusive (knife / gloves) drops ---------- */
-.gold-mystery{background:linear-gradient(145deg,#fff3a6 0%,#ffd23f 38%,#e8a400 72%,#b87800 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 -14px 30px rgba(120,70,0,.35)}
-.gold-mystery-shine{position:absolute;inset:-50%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%);animation:gold-shine 2.4s ease-in-out infinite}
+.gold-mystery{background:radial-gradient(circle at 50% 42%,#4d3400 0%,#1f1603 58%,#0d0902 100%);box-shadow:inset 0 0 0 1px rgba(255,210,63,.6),inset 0 0 26px rgba(255,180,30,.22)}
+.gold-mystery-rays{position:absolute;inset:-70%;background:repeating-conic-gradient(from 0deg,rgba(255,210,63,.13) 0deg 7deg,transparent 7deg 22deg);animation:gold-spin 16s linear infinite;-webkit-mask-image:radial-gradient(circle,#000 25%,transparent 62%);mask-image:radial-gradient(circle,#000 25%,transparent 62%)}
+@keyframes gold-spin{to{transform:rotate(360deg)}}
+.gold-corner{position:absolute;width:10px;height:10px;border-color:#ffd23f;opacity:.8}
+.gold-emblem{filter:drop-shadow(0 0 10px rgba(255,200,40,.55));animation:gold-emblem 2.6s ease-in-out infinite}
+@keyframes gold-emblem{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.05)}}
+.gold-text{background:linear-gradient(180deg,#fff7c9,#ffd23f 55%,#d49400);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gold-revealed{box-shadow:inset 0 0 0 1px rgba(255,210,63,.5),inset 0 0 30px rgba(255,190,40,.18)}
+.gold-revealed::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,240,180,.22) 50%,transparent 65%);background-size:250% 100%;animation:gold-sweep 2.8s ease-in-out infinite;pointer-events:none}
+@keyframes gold-sweep{0%{background-position:120% 0}100%{background-position:-120% 0}}
+.gold-frame{position:relative;border-radius:14px;padding:2px;background:conic-gradient(from var(--ga,0deg),#ffd23f,#7a5200,#fff1a8,#7a5200,#ffd23f);animation:gold-frame 3s linear infinite}
+@property --ga{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes gold-frame{to{--ga:360deg}}
+.gold-mystery-shine{position:absolute;inset:-50%;background:linear-gradient(115deg,transparent 42%,rgba(255,236,170,.32) 50%,transparent 58%);animation:gold-shine 2.4s ease-in-out infinite}
 @keyframes gold-shine{0%{transform:translateX(-60%)}60%,100%{transform:translateX(60%)}}
 .gold-rays{background:repeating-conic-gradient(from 0deg,rgba(255,210,63,.20) 0deg 7deg,transparent 7deg 18deg);mask-image:radial-gradient(circle,#000 0%,transparent 55%);-webkit-mask-image:radial-gradient(circle,#000 0%,transparent 55%);animation:gold-spin 14s linear infinite}
 @keyframes gold-spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
@@ -112,12 +124,21 @@ body{background:
 .case-glare{background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.16),transparent 48%);mix-blend-mode:screen}
 .float-3d{animation:float-3d 5s ease-in-out infinite;transform-style:preserve-3d}
 @keyframes float-3d{0%,100%{transform:translateY(0) rotateY(-16deg) rotateZ(-3deg)}50%{transform:translateY(-8px) rotateY(16deg) rotateZ(3deg)}}
+.orn-draw path{stroke-dasharray:220;stroke-dashoffset:220;animation:orn-draw 1.4s cubic-bezier(.3,.7,.2,1) .2s forwards}
+@keyframes orn-draw{to{stroke-dashoffset:0}}
+.orn-draw polygon,.orn-draw circle{animation:orn-glow 2.8s ease-in-out infinite}
+@keyframes orn-glow{0%,100%{opacity:.75}50%{opacity:1}}
+.sec-badge{animation:sec-badge 6s ease-in-out infinite}
+@keyframes sec-badge{0%,100%{transform:rotate(45deg) translateY(0)}50%{transform:rotate(45deg) translate(-3px,-3px)}}
+.sec-3d{transform-origin:50% 0}
+@supports (animation-timeline:view()){.sec-3d{animation:sec-in linear both;animation-timeline:view();animation-range:entry 0px entry 420px}}
+@keyframes sec-in{from{opacity:0;transform:perspective(1600px) rotateX(18deg) translateY(80px) scale(.96)}to{opacity:1;transform:none}}
 .tab3d-wrap{perspective:700px}
 .tab3d{transform:rotateX(24deg) translateY(4px) scale(.95);transform-origin:50% 100%;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .3s,border-color .3s}
 .tab3d-wrap:hover .tab3d{transform:rotateX(10deg) translateY(1px) scale(.98)}
 .tab3d[data-active=true],.tab3d-wrap:hover .tab3d[data-active=true]{transform:translateY(-4px) scale(1.02)}
 .banner-floor{background-image:linear-gradient(var(--floor) 1px,transparent 1px),linear-gradient(90deg,var(--floor) 1px,transparent 1px);background-size:44px 44px;transform:perspective(500px) rotateX(62deg);transform-origin:50% 100%;-webkit-mask-image:linear-gradient(to top,#000,transparent 85%);mask-image:linear-gradient(to top,#000,transparent 85%);animation:floor-move 3s linear infinite}
 @keyframes floor-move{to{background-position:0 44px}}
-@media (prefers-reduced-motion:reduce){.gold-spark,.gold-holo,.gold-shake,.gold-charge,.tile-in,.gold-rays,.float-3d,.banner-floor{animation:none}}
+@media (prefers-reduced-motion:reduce){.gold-spark,.gold-holo,.gold-shake,.gold-charge,.tile-in,.gold-rays,.float-3d,.banner-floor,.gold-mystery-rays,.gold-emblem,.gold-frame,.gold-revealed::after,.orn-draw path,.orn-draw polygon,.orn-draw circle,.sec-badge,.sec-3d{animation:none}.orn-draw path{stroke-dashoffset:0}}
 .tile-in:nth-child(1){animation-delay:0ms}.tile-in:nth-child(2){animation-delay:35ms}.tile-in:nth-child(3){animation-delay:70ms}.tile-in:nth-child(4){animation-delay:105ms}.tile-in:nth-child(5){animation-delay:140ms}.tile-in:nth-child(6){animation-delay:175ms}.tile-in:nth-child(7){animation-delay:210ms}.tile-in:nth-child(8){animation-delay:245ms}.tile-in:nth-child(9){animation-delay:280ms}.tile-in:nth-child(10){animation-delay:315ms}.tile-in:nth-child(11){animation-delay:350ms}.tile-in:nth-child(12){animation-delay:385ms}.tile-in:nth-child(13){animation-delay:420ms}.tile-in:nth-child(14){animation-delay:455ms}.tile-in:nth-child(15){animation-delay:490ms}.tile-in:nth-child(16){animation-delay:525ms}.tile-in:nth-child(17){animation-delay:560ms}.tile-in:nth-child(18){animation-delay:595ms}.tile-in:nth-child(19){animation-delay:630ms}.tile-in:nth-child(20){animation-delay:665ms}.tile-in:nth-child(21){animation-delay:700ms}.tile-in:nth-child(22){animation-delay:735ms}.tile-in:nth-child(23){animation-delay:770ms}.tile-in:nth-child(24){animation-delay:805ms}.tile-in:nth-child(25){animation-delay:840ms}.tile-in:nth-child(26){animation-delay:875ms}.tile-in:nth-child(27){animation-delay:910ms}.tile-in:nth-child(28){animation-delay:945ms}.tile-in:nth-child(29){animation-delay:980ms}.tile-in:nth-child(30){animation-delay:1015ms}
 .dk-led{animation:dk-led .5s steps(2,start) infinite}@keyframes dk-led{to{opacity:.15}}

@@ -82,8 +82,8 @@ export function Roulette({ strip, stop, durationMs, onDone, size = "lg", muted =
  * Vertical reel for battle columns. Same rule as the horizontal one: the strip moves by
  * WINNER_INDEX cards plus a jitter that stays inside the winning card, so the card on the marker is the drop.
  */
-export function VerticalReel({ strip, stop, durationMs, onDone, muted = false, revealWinner = false, accent = "#ffa31a", cardH = 112, gap = 6, windowH = 300 }: {
-  strip: CaseRoll[]; stop: number; durationMs: number; onDone: () => void; muted?: boolean; revealWinner?: boolean; accent?: string; cardH?: number; gap?: number; windowH?: number;
+export function VerticalReel({ strip, stop, durationMs, onDone, muted = false, revealWinner = false, accent = "#ffa31a", cardH = 112, gap = 6, windowH = 300, showGold = false }: {
+  strip: CaseRoll[]; stop: number; durationMs: number; onDone: () => void; muted?: boolean; revealWinner?: boolean; accent?: string; cardH?: number; gap?: number; windowH?: number; showGold?: boolean;
 }) {
   const distance = WINNER_INDEX * (cardH + gap) + stop * (cardH / 2 - 12);
   const lastCard = useRef(0);
@@ -111,7 +111,7 @@ export function VerticalReel({ strip, stop, durationMs, onDone, muted = false, r
         onAnimationComplete={() => { setStopped(true); onDone(); }}
       >
         {strip.map((entry, index) => (
-          <DropCard key={index} entry={entry} width="100%" height={cardH} compact state={stopped ? (index === WINNER_INDEX ? "win" : "dim") : "idle"} hideGold={!(revealWinner && stopped && index === WINNER_INDEX)} />
+          <DropCard key={index} entry={entry} width="100%" height={cardH} compact state={stopped ? (index === WINNER_INDEX ? "win" : "dim") : "idle"} hideGold={!showGold && !(revealWinner && stopped && index === WINNER_INDEX)} />
         ))}
       </motion.div>
     </div>
