@@ -4,10 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
 import { Bot, Crown, Eye, RotateCcw, Skull, Swords, User, Zap, FastForward } from "lucide-react";
 import { caseById, skinById } from "@/components/demo-store";
-import { GOLD, GoldReveal } from "@/components/drop-card";
+import { GOLD } from "@/components/drop-card";
+import { GoldReveal } from "@/components/gold-reveal";
 import { confetti, sfx } from "@/components/fx";
 import { BotBadge, rarityColor } from "@/components/price";
-import { Roulette, STRIP_LENGTH, WINNER_INDEX, randomStop } from "@/components/roulette";
+import { STRIP_LENGTH, VerticalReel, WINNER_INDEX, randomStop } from "@/components/roulette";
 import { formatMoney, itemValue } from "@/lib/economy";
 import { cachedPools, rollDrop, tierOf, tierRank, type CaseRoll } from "@/lib/odds";
 import type { BattleResult } from "@/lib/trade";
@@ -146,84 +147,74 @@ export function BattleArena({ result, spectator = false, fast = false, startAtRo
         </div>
       )}
 
-      {/* One row per player: identity + live roulette + items won */}
-      <div className="space-y-2">
+      {/* One column per player, each with its own vertical reel (battle-site layout) */}
+      <div className={`grid gap-2 ${n === 2 ? "grid-cols-2" : n === 3 ? "grid-cols-3" : "grid-cols-2 md:grid-cols-4"}`}>
         {result.players.map((name, p) => {
           const isYou = !spectator && p === 0;
           const won = finished && result.winner === p;
           const lost = finished && result.winner !== p;
           const color = playerColors[p];
           const goldHere = gold?.player === p;
+          const leading = !finished && leader === p;
+          const mine = result.drops.slice(0, revealed).map((r, i) => ({ skin: skinById.get(r[p])!, round: i })).reverse();
           return (
-            <motion.div layout key={p} className={`relative overflow-hidden rounded-2xl border bg-[#12131b] transition duration-500 ${won ? "border-[#ffd23f]/70 shadow-[0_0_50px_rgba(255,210,63,.18)]" : "border-white/[.07]"} ${lost ? "opacity-55" : ""} ${goldHere ? "gold-pulse" : ""}`}>
-              <span className="absolute inset-y-0 left-0 w-1" style={{ background: color }} />
-              <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[190px_minmax(0,1fr)]">
-                <div className="flex items-center gap-2.5 border-b border-white/[.05] px-4 py-2.5 md:flex-col md:items-start md:justify-center md:border-b-0 md:border-r">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-lg" style={{ background: `${color}22`, color, boxShadow: `inset 0 0 0 1px ${color}55` }}>
-                      {isYou ? <User size={17} /> : <Bot size={17} />}
-                      {(won || (!finished && leader === p)) && <Crown size={14} className="absolute -right-2 -top-2.5 text-[#ffd23f] drop-shadow" />}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-bold">{isYou ? `${name} (you)` : name}</div>
-                      {!isYou && <BotBadge />}
+            <motion.div layout key={p} className={`relative flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-[#12131b] transition duration-500 ${won ? "border-[#ffd23f]/70 shadow-[0_0_50px_rgba(255,210,63,.2)]" : leading ? "border-white/20" : "border-white/[.07]"} ${lost ? "opacity-55" : ""} ${goldHere ? "gold-pulse" : ""}`}>
+              <span className="absolute inset-x-0 top-0 h-1" style={{ background: color }} />
+              {won && <div className="absolute right-0 top-3 z-10 rounded-l-md bg-[#ffd23f] px-2 py-0.5 text-[10px] font-black uppercase text-[#2a1d00]">Winner</div>}
+              {/* player header */}
+              <div className="flex flex-col items-center gap-1 px-2 pb-2 pt-4 text-center">
+                <span className="relative grid h-11 w-11 place-items-center rounded-xl" style={{ background: `${color}22`, color, boxShadow: `inset 0 0 0 1px ${color}66, 0 0 22px ${color}33` }}>
+                  {isYou ? <User size={20} /> : <Bot size={20} />}
+                  {(won || leading) && <Crown size={16} className="absolute -top-3 left-1/2 -translate-x-1/2 text-[#ffd23f] drop-shadow" />}
+                </span>
+                <div className="flex max-w-full items-center gap-1"><span className="truncate text-sm font-bold">{isYou ? `${name} (you)` : name}</span></div>
+                {!isYou && <BotBadge />}
+                <CountUp value={totals[p]} className={`text-xl font-black tabular-nums md:text-2xl ${won ? "text-[#ffd23f]" : ""}`} />
+              </div>
+              {/* reel or final summary */}
+              <div className="px-1.5 sm:px-2">
+                {!finished && strips[p] ? (
+                  <VerticalReel
+                    key={`${runId.current}-${round}`}
+                    strip={strips[p]}
+                    stop={stops[round][p]}
+                    durationMs={spinMs + p * 120}
+                    muted={p !== 0}
+                    revealWinner={revealed > round}
+                    accent={color}
+                    cardH={n === 4 ? 96 : 108}
+                    windowH={n === 4 ? 250 : 280}
+                    onDone={() => { if (p === n - 1) setSpunRound(round); }}
+                  />
+                ) : finished ? (
+                  <div className="grid h-[120px] place-items-center rounded-xl text-center" style={{ background: won ? "radial-gradient(circle at 50% 40%, rgba(255,210,63,.22), #0b0c12 70%)" : "#0b0c12" }}>
+                    <div>
+                      <div className="text-[10px] font-black uppercase tracking-[.16em] text-white/40">{won ? (isYou && borrow ? "Payout" : "Takes the pot") : "Total"}</div>
+                      <div className={`text-2xl font-black tabular-nums ${won ? "text-[#ffd23f]" : "text-white/70"}`}>{formatMoney(won ? (isYou ? payout : pot) : result.totals[p])}</div>
                     </div>
                   </div>
-                  <CountUp value={totals[p]} className={`ml-auto text-lg font-black tabular-nums md:ml-0 md:text-2xl ${won ? "text-[#ffd23f]" : ""}`} />
-                  {won && <span className="hidden rounded bg-[#ffd23f] px-1.5 py-0.5 text-[10px] font-black uppercase text-[#2a1d00] md:inline">Winner · {formatMoney(p === 0 ? payout : pot)}</span>}
-                </div>
-                <div className="min-w-0 p-2">
-                  {!finished && strips[p] ? (
-                    <Roulette
-                      key={`${runId.current}-${round}`}
-                      strip={strips[p]}
-                      stop={stops[round][p]}
-                      durationMs={spinMs + p * 120}
-                      size="sm"
-                      muted={p !== 0}
-                      revealWinner={revealed > round}
-                      accent={color}
-                      onDone={() => { if (p === n - 1) setSpunRound(round); }}
-                    />
-                  ) : (
-                    <div className="flex h-full min-h-[96px] items-center gap-1.5 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
-                      {result.drops.map((r, i) => {
-                        const s = skinById.get(r[p])!;
-                        return (
-                          <motion.div key={i} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.05 }} className="w-[104px] shrink-0 rounded-xl border bg-[#171923] p-1.5" style={{ borderColor: `${rarityColor(s)}55`, background: `linear-gradient(180deg,#191b26,${rarityColor(s)}22)` }} title={`${s.weapon} | ${s.name}`}>
-                            {/* eslint-disable-next-line @next/next/no-img-element -- local item render */}
-                            <img src={s.image} alt={`${s.weapon} | ${s.name}`} className="h-12 w-full object-contain" />
-                            <div className="truncate text-center text-[10px] text-white/55">{s.name}</div>
-                            <div className="text-center text-[11px] font-black tabular-nums">{formatMoney(itemValue(s.id))}</div>
-                          </motion.div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
+                ) : <div className="h-[250px] rounded-xl bg-[#0b0c12]" />}
               </div>
-              {!finished && revealed > 0 && (
-                <div className="flex gap-1 overflow-x-auto border-t border-white/[.05] px-3 py-1.5 md:pl-[202px]" style={{ scrollbarWidth: "none" }}>
-                  <AnimatePresence initial={false}>
-                    {result.drops.slice(0, revealed).map((r, i) => {
-                      const s = skinById.get(r[p])!;
-                      return (
-                        <motion.div key={i} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex shrink-0 items-center gap-1.5 rounded-lg bg-black/30 py-0.5 pl-1 pr-2" style={{ boxShadow: `inset 0 -2px 0 ${rarityColor(s)}` }}>
-                          {/* eslint-disable-next-line @next/next/no-img-element -- local item render */}
-                          <img src={s.image} alt={`${s.weapon} | ${s.name}`} className="h-6 w-9 object-contain" />
-                          <span className="text-[10px] font-bold tabular-nums">{formatMoney(itemValue(s.id))}</span>
-                        </motion.div>
-                      );
-                    })}
-                  </AnimatePresence>
-                </div>
-              )}
+              {/* drops won so far */}
+              <div className="grid max-h-[340px] grid-cols-1 gap-1.5 overflow-y-auto p-1.5 sm:grid-cols-2 sm:p-2" style={{ scrollbarWidth: "thin" }}>
+                <AnimatePresence initial={false}>
+                  {mine.map(({ skin: s, round: r }) => (
+                    <motion.div key={r} layout initial={{ opacity: 0, scale: 0.85, y: -10 }} animate={{ opacity: 1, scale: 1, y: 0 }} className="relative rounded-lg border p-1.5" style={{ borderColor: `${rarityColor(s)}55`, background: `linear-gradient(180deg,#191b26,${rarityColor(s)}26)` }} title={`${s.weapon} | ${s.name}`}>
+                      <span className="absolute left-1.5 top-1 text-[9px] font-black text-white/30">{r + 1}</span>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- local item render */}
+                      <img src={s.image} alt={`${s.weapon} | ${s.name}`} className="mx-auto h-10 w-full object-contain" />
+                      <div className="truncate text-center text-[10px] text-white/55">{s.name}</div>
+                      <div className="text-center text-[11px] font-black tabular-nums" style={{ color: s.goldTier ? GOLD : undefined }}>{formatMoney(itemValue(s.id))}</div>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              </div>
             </motion.div>
           );
         })}
       </div>
 
-      <AnimatePresence>{gold && <GoldReveal key="gold" skin={gold.skin} label={spectator || gold.player !== 0 ? `${result.players[gold.player]} hit an exclusive` : "Exclusive drop"} onDone={afterGold} />}</AnimatePresence>
+      <AnimatePresence>{gold && <GoldReveal key="gold" skin={gold.skin} pool={cachedPools(caseById.get(result.caseIds[Math.min(round, rounds - 1)])!).find((p) => p.tier === "Gold")?.items ?? []} label={spectator || gold.player !== 0 ? `${result.players[gold.player]} hit an exclusive` : "Exclusive drop"} onDone={afterGold} />}</AnimatePresence>
 
       {/* Result banner */}
       <AnimatePresence>

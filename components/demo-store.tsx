@@ -8,7 +8,7 @@ import { bonusCaseJackpotChance, bonusCaseSkin, bonusCases } from "@/lib/data/bo
 import { formatMoney, itemValue } from "@/lib/economy";
 import { rollCase, tierOf, tierRank, type CaseRoll, type Tier } from "@/lib/odds";
 import {
-  EVENT_XP_MULTIPLIER, REFILL_AMOUNT, REFILL_THRESHOLD, STARTING_COINS, checkInReward, collectionSets, dayKey, eventRotation,
+  EVENT_XP_MULTIPLIER, REFILL_AMOUNT, REFILL_THRESHOLD, STARTING_COINS, OLD_STARTING_COINS, checkInReward, collectionSets, dayKey, eventRotation,
   isYesterday, levelCoinReward, levelFromXp, levelItemRewards, missions, xpForDrop, type MissionId
 } from "@/lib/progression";
 import {
@@ -45,6 +45,8 @@ export type DemoState = {
   stats: Stats;
   /** Won on the upgrader's Boost zone: the next upgrade gets ×1.2 chance. */
   upgradeBoost?: boolean;
+  /** Set once the profile has the $2,500 starting balance (or got the top-up). */
+  start2500?: boolean;
 };
 
 export type Toast = { id: number; text: string; tone: "info" | "gold" | "reward" };
@@ -56,6 +58,7 @@ const initialState = (): DemoState => ({
   version: 2,
   name: "Player",
   coins: STARTING_COINS,
+  start2500: true,
   xp: 0,
   inventory: [],
   history: [{ at: Date.now(), amount: STARTING_COINS, reason: "Starting demo balance", balance: STARTING_COINS }],
@@ -183,7 +186,9 @@ function load(): DemoState {
     if (!raw) return initialState();
     const parsed = JSON.parse(raw);
     if (parsed.version !== 1 && parsed.version !== 2) return initialState();
-    const state = migrate(parsed);
+    let state = migrate(parsed);
+    // The starting balance went from $100 to $2,500: older profiles get the difference once.
+    if (!parsed.start2500) state = { ...addCoins(state, STARTING_COINS - OLD_STARTING_COINS, "Starting balance raised to $2,500", false), start2500: true };
     // Items that no longer exist in the catalogue are dropped.
     state.inventory = state.inventory.filter((i) => skinById.has(i.skinId));
     // A drop left unresolved (tab closed mid-spin) is kept, so nothing is lost.
@@ -379,7 +384,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       if (won && borrow === 0) next = addItems(next, result.drops.flatMap((round, r) => round.map((skinId) => ({ skinId, caseId: caseIds[r], source: "battle" as const }))));
       if (won && borrow > 0) next = addCoins(next, battleStake(result.totals.reduce((a, t) => a + t, 0), borrow), `Battle win (${Math.round((1 - borrow) * 100)}% of the pot)`);
       return addXp(next, result.drops.reduce((a, round) => a + xpForDrop[tierOf(skinById.get(round[0])!) ?? "Mil-Spec"], 0), notes);
-    }, revealDelayMs > 0 ? revealDelayMs + result.drops.filter((round) => round.some((id) => skinById.get(id)?.goldTier)).length * 5600 : 0);
+    }, revealDelayMs > 0 ? revealDelayMs + result.drops.filter((round) => round.some((id) => skinById.get(id)?.goldTier)).length * 10800 : 0);
     return result;
   }, [commit]);
 

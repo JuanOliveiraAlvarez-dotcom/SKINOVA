@@ -37,8 +37,8 @@ export const reelLabel = (r: CaseRoll) => (r.kind === "cash" ? `${r.cash.label} 
  * so the card under the marker is always the awarded result. Knives and gloves show as the yellow
  * "exclusive item" card; with `revealWinner` the winning card turns into the real item once stopped.
  */
-export function Roulette({ strip, stop, durationMs, onDone, size = "lg", muted = false, revealWinner = false, accent = "#ffa31a" }: {
-  strip: CaseRoll[]; stop: number; durationMs: number; onDone: () => void; size?: "lg" | "sm"; muted?: boolean; revealWinner?: boolean; accent?: string;
+export function Roulette({ strip, stop, durationMs, onDone, size = "lg", muted = false, revealWinner = false, accent = "#ffa31a", showGold = false }: {
+  strip: CaseRoll[]; stop: number; durationMs: number; onDone: () => void; size?: "lg" | "sm"; muted?: boolean; revealWinner?: boolean; accent?: string; showGold?: boolean;
 }) {
   const { w, h, gap } = SIZES[size];
   const distance = WINNER_INDEX * (w + gap) + stop * (w / 2 - 14);
@@ -70,8 +70,48 @@ export function Roulette({ strip, stop, durationMs, onDone, size = "lg", muted =
       >
         {strip.map((entry, index) => (
           <div key={index} data-roulette-card data-name={reelLabel(entry)}>
-            <DropCard entry={entry} width={w} height={h} compact={size === "sm"} state={stopped ? (index === WINNER_INDEX ? "win" : "dim") : "idle"} hideGold={!(revealWinner && stopped && index === WINNER_INDEX)} />
+            <DropCard entry={entry} width={w} height={h} compact={size === "sm"} state={stopped ? (index === WINNER_INDEX ? "win" : "dim") : "idle"} hideGold={!showGold && !(revealWinner && stopped && index === WINNER_INDEX)} />
           </div>
+        ))}
+      </motion.div>
+    </div>
+  );
+}
+
+/**
+ * Vertical reel for battle columns. Same rule as the horizontal one: the strip moves by
+ * WINNER_INDEX cards plus a jitter that stays inside the winning card, so the card on the marker is the drop.
+ */
+export function VerticalReel({ strip, stop, durationMs, onDone, muted = false, revealWinner = false, accent = "#ffa31a", cardH = 112, gap = 6, windowH = 300 }: {
+  strip: CaseRoll[]; stop: number; durationMs: number; onDone: () => void; muted?: boolean; revealWinner?: boolean; accent?: string; cardH?: number; gap?: number; windowH?: number;
+}) {
+  const distance = WINNER_INDEX * (cardH + gap) + stop * (cardH / 2 - 12);
+  const lastCard = useRef(0);
+  const [stopped, setStopped] = useState(false);
+  const winColor = rollColor(strip[WINNER_INDEX]);
+  const onUpdate = (latest: { y?: number | string }) => {
+    if (muted) return;
+    const card = Math.floor((-Number(latest.y ?? 0) + cardH / 2) / (cardH + gap));
+    if (card !== lastCard.current) { lastCard.current = card; sfx.tick(); }
+  };
+  return (
+    <div className="relative overflow-hidden rounded-xl bg-[#0b0c12]" style={{ height: windowH }} aria-hidden="true">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-16 bg-gradient-to-b from-[#0b0c12] to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-16 bg-gradient-to-t from-[#0b0c12] to-transparent" />
+      <div className="absolute inset-x-0 top-1/2 z-30 h-[2px] -translate-y-1/2" style={{ background: stopped ? winColor : accent, boxShadow: `0 0 14px 2px ${stopped ? winColor : accent}88` }} />
+      <div className="absolute left-0 top-1/2 z-30 h-0 w-0 -translate-y-1/2 border-y-[8px] border-l-[10px] border-y-transparent" style={{ borderLeftColor: stopped ? winColor : accent }} />
+      <div className="absolute right-0 top-1/2 z-30 h-0 w-0 -translate-y-1/2 border-y-[8px] border-r-[10px] border-y-transparent" style={{ borderRightColor: stopped ? winColor : accent }} />
+      <motion.div
+        className="relative flex flex-col px-2"
+        style={{ gap, paddingTop: windowH / 2 - cardH / 2 }}
+        initial={{ y: 0 }}
+        animate={{ y: -distance }}
+        transition={{ duration: durationMs / 1000, ease: [0.12, 0.8, 0.14, 1] }}
+        onUpdate={onUpdate}
+        onAnimationComplete={() => { setStopped(true); onDone(); }}
+      >
+        {strip.map((entry, index) => (
+          <DropCard key={index} entry={entry} width="100%" height={cardH} compact state={stopped ? (index === WINNER_INDEX ? "win" : "dim") : "idle"} hideGold={!(revealWinner && stopped && index === WINNER_INDEX)} />
         ))}
       </motion.div>
     </div>

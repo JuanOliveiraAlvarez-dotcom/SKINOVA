@@ -5,7 +5,9 @@ import { weaponCategory } from "@/lib/data/categories";
 import { events } from "@/lib/data/events";
 import type { Tier } from "@/lib/odds";
 
-export const STARTING_COINS = 10000;
+export const STARTING_COINS = 250000;
+/** Starting balance before it was raised to $2,500; older profiles get the difference once. */
+export const OLD_STARTING_COINS = 10000;
 
 
 // ---------- Levels ----------

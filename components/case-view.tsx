@@ -8,7 +8,7 @@ import { useDemo } from "@/components/demo-store";
 import { confetti, sfx } from "@/components/fx";
 import { PriceNote, Usd, priceTitle } from "@/components/price";
 import { CashCard, Roulette, STRIP_LENGTH, WINNER_INDEX, randomStop, reelColor } from "@/components/roulette";
-import { GoldReveal } from "@/components/drop-card";
+import { GoldReveal } from "@/components/gold-reveal";
 import { ItemThumb, SkinArt, rarityHex } from "@/components/skin-art";
 import { useRotation } from "@/components/use-now";
 import { cases } from "@/lib/data/catalog";
@@ -182,7 +182,7 @@ export function CaseView({ id }: { id: string }) {
       </section>
 
       <AnimatePresence>
-        {phase.kind === "gold" && <GoldReveal key="gold" skin={phase.result.skin} onDone={() => setPhase({ kind: "result", result: phase.result, resolved: null, balanceBefore: balanceRef.current })} />}
+        {phase.kind === "gold" && <GoldReveal key="gold" skin={phase.result.skin} pool={pools.find((p) => p.tier === "Gold")?.items ?? []} onDone={() => setPhase({ kind: "result", result: phase.result, resolved: null, balanceBefore: balanceRef.current })} />}
       </AnimatePresence>
       <AnimatePresence>
         {phase.kind === "result" && (
