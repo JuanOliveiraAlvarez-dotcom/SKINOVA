@@ -21,13 +21,14 @@ export function tierOf(skin: Skin): Tier | null {
 }
 
 /** fallback: null when the case has its own items in the tier, otherwise a description of where drops come from. */
-export type TierPool = { tier: Tier; chance: number; color: string; label: string; items: Skin[]; fromCatalogue: boolean; fallback: string | null };
+export type TierPool = { tier: Tier; chance: number; color: string; label: string; items: Skin[]; fromCatalogue: boolean; fallback: string | null; /** Per-item odds in % (community cases); otherwise items share the tier evenly. */ weights?: number[] };
 
 /**
  * Items that can drop from a case, grouped by tier. A tier with no case-specific items falls back to
  * catalogue items of the same weapon types as the case (e.g. rifles for RIFLE LAB), then to the whole catalogue.
  */
 function basePools(item: CaseItem): TierPool[] {
+  if (item.community) return communityPools(item);
   const own = skins.filter((skin) => item.featuredSkinIds.includes(skin.id));
   const types = new Set(own.filter((skin) => !skin.goldTier).map((skin) => weaponCategory(skin.weapon)));
   return tiers.map((t) => {
@@ -42,12 +43,22 @@ function basePools(item: CaseItem): TierPool[] {
   });
 }
 
+/** Community case pools: one pool per rarity present, each item with its own fixed odds. */
+function communityPools(item: CaseItem): TierPool[] {
+  const entries = (item.community ?? []).map((e) => ({ skin: skins.find((s) => s.id === e.skinId)!, chance: e.chance })).filter((e) => e.skin);
+  return tiers.flatMap((t) => {
+    const inTier = entries.filter((e) => (e.skin.goldTier ? "Gold" : (tierOf(e.skin) ?? "Mil-Spec")) === t.tier);
+    if (!inTier.length) return [];
+    return [{ ...t, chance: Math.round(inTier.reduce((a, e) => a + e.chance, 0) * 1000) / 1000, items: inTier.map((e) => e.skin), weights: inTier.map((e) => e.chance), fromCatalogue: false, fallback: null }];
+  });
+}
+
 // ---------- Per-case balancing ----------
 // Every case gets its own rarity odds plus three demo-balance outcomes (partial refund, refund, bonus).
 // Odds are tuned so each case returns a fixed share of its price on average (its category's target),
 // always below 100 %, so no case can be used to grow the demo balance without limit.
 
-export type CaseCategory = "Budget" | "Standard" | "Premium" | "Event";
+export type CaseCategory = "Budget" | "Standard" | "Premium" | "Event" | "Community";
 export type CashKind = "partial" | "refund" | "bonus";
 export type CashOutcome = { kind: CashKind; label: string; multiplier: number; chance: number; amount: number; color: string };
 
@@ -60,17 +71,21 @@ export const categoryProfiles: Record<CaseCategory, { target: number; note: stri
   Budget: { target: 0.97, note: "low variance, frequent drops near the price", gold: 0.6, covert: 0.8, cash: [] },
   Standard: { target: 0.96, note: "balanced, more Classified drops", gold: 0.7, covert: 0.85, cash: [] },
   Premium: { target: 0.95, note: "bigger rare items, still low loss", gold: 0.85, covert: 0.9, cash: [] },
-  Event: { target: 0.96, note: "limited themes, balanced odds", gold: 0.7, covert: 0.85, cash: [] }
+  Event: { target: 0.96, note: "limited themes, balanced odds", gold: 0.7, covert: 0.85, cash: [] },
+  Community: { target: 0.95, note: "fixed round odds, price set from them", gold: 1, covert: 1, cash: [] }
 };
 const cashColor: Record<CashKind, string> = { partial: "#7d8aa8", refund: "#3fd18c", bonus: "#ffa31a" };
 
 export function caseCategory(item: CaseItem): CaseCategory {
+  if (item.community) return "Community";
   if (item.eventId) return "Event";
   return item.coinCost <= 1000 ? "Budget" : item.coinCost <= 5000 ? "Standard" : "Premium";
 }
 
 const value = (id: string) => Math.max(1, Math.round((referencePrices[id]?.price ?? 0) * 100));
-const avgValue = (p: TierPool) => p.items.reduce((a, s) => a + value(s.id), 0) / p.items.length;
+const avgValue = (p: TierPool) => p.weights
+  ? p.items.reduce((a, s, i) => a + p.weights![i] * value(s.id), 0) / p.weights.reduce((a, w) => a + w, 0)
+  : p.items.reduce((a, s) => a + value(s.id), 0) / p.items.length;
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
 export type CaseOdds = { category: CaseCategory; pools: TierPool[]; cash: CashOutcome[]; expectedValue: number; returnRate: number; itemOnlyRate: number; tilt: number };
@@ -89,6 +104,11 @@ function balance(item: CaseItem): CaseOdds {
   const cashEv = cash.reduce((a, c) => a + (c.chance / 100) * c.amount, 0);
   const itemMass = 100 - cashChance;
   const avgs = base.map(avgValue);
+  if (item.community) {
+    const pools = base;
+    const expectedValue = pools.reduce((a, p) => a + (p.chance / 100) * avgValue(p), 0);
+    return { category, pools, cash, expectedValue, returnRate: expectedValue / item.coinCost, itemOnlyRate: expectedValue / item.coinCost, tilt: 1 };
+  }
   const goal = profile.target * item.coinCost - cashEv;
   const ev = (w: number[]) => (itemMass / 100) * w.reduce((a, x, i) => a + x * avgs[i], 0);
   const solve = (weights: (t: number) => number[], lo: number, hi: number) => {
@@ -146,27 +166,36 @@ export function rollCase(item: CaseItem, rng: () => number = Math.random): CaseR
     roll -= c.chance;
   }
   for (const pool of pools) {
-    if (roll < pool.chance) return { kind: "item", skin: pool.items[Math.floor(rng() * pool.items.length)] };
+    if (roll < pool.chance) return { kind: "item", skin: pickInPool(pool, roll, rng) };
     roll -= pool.chance;
   }
   const last = pools[pools.length - 1];
-  return { kind: "item", skin: last.items[Math.floor(rng() * last.items.length)] };
+  return { kind: "item", skin: pickInPool(last, last.chance - 1e-9, rng) };
 }
 
 /** Chance (in %) of one specific item dropping from the case. */
-export function itemChance(pool: TierPool) {
+export function itemChance(pool: TierPool, skin?: Skin) {
+  if (pool.weights && skin) return pool.weights[pool.items.indexOf(skin)] ?? 0;
   return pool.chance / pool.items.length;
+}
+
+/** Picks the item inside a pool; `roll` is the leftover roll in [0, pool.chance) for weighted pools. */
+function pickInPool(pool: TierPool, roll: number, rng: () => number): Skin {
+  if (!pool.weights) return pool.items[Math.floor(rng() * pool.items.length)];
+  let r = roll * (pool.weights.reduce((a, w) => a + w, 0) / pool.chance);
+  for (let i = 0; i < pool.items.length; i++) { if (r < pool.weights[i]) return pool.items[i]; r -= pool.weights[i]; }
+  return pool.items[pool.items.length - 1];
 }
 
 /** An item only (cash outcomes excluded, item odds renormalised). Used by battles, filler cards and bots. */
 export function rollDrop(pools: TierPool[], rng: () => number = Math.random): Skin {
   let roll = rng() * pools.reduce((a, p) => a + p.chance, 0);
   for (const pool of pools) {
-    if (roll < pool.chance) return pool.items[Math.floor(rng() * pool.items.length)];
+    if (roll < pool.chance) return pickInPool(pool, roll, rng);
     roll -= pool.chance;
   }
   const last = pools[pools.length - 1];
-  return last.items[Math.floor(rng() * last.items.length)];
+  return pickInPool(last, last.chance - 1e-9, rng);
 }
 
 const poolCache = new Map<string, TierPool[]>();
@@ -193,7 +222,7 @@ const profitCache = new Map<string, number>();
 export function profitChance(item: CaseItem): number {
   if (!profitCache.has(item.id)) {
     const pools = caseOdds(item).pools;
-    profitCache.set(item.id, pools.reduce((a, p) => a + p.chance * (p.items.filter((s) => value(s.id) >= item.coinCost).length / p.items.length), 0));
+    profitCache.set(item.id, pools.reduce((a, p) => a + p.items.reduce((b, s) => b + (value(s.id) >= item.coinCost ? itemChance(p, s) : 0), 0), 0));
   }
   return profitCache.get(item.id)!;
 }

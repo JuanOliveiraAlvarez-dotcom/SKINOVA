@@ -87,7 +87,7 @@ export default function HowItWorks() {
                     <td className="py-1.5 pr-2 font-semibold"><Link href={`/case/${c.id}`} className="hover:text-[#ffa31a]">{c.name}</Link></td>
                     <td className="pr-2 text-white/55">{o.category}</td>
                     <td className="pr-2 text-right">{formatMoney(c.coinCost)}</td>
-                    {o.pools.map((p) => <td key={p.tier} className="pr-2 text-right">{formatChance(p.chance)}</td>)}
+                    {tiers.map((t) => { const p = o.pools.find((x) => x.tier === t.tier); return <td key={t.tier} className="pr-2 text-right">{p ? formatChance(p.chance) : "—"}</td>; })}
                     <td className="pr-2 text-right text-[#3fd18c]">{formatChance(profitChance(c))}</td>
                     <td className="text-right font-bold">{(o.returnRate * 100).toFixed(1)}%</td>
                   </tr>

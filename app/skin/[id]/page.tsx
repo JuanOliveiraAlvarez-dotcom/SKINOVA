@@ -26,7 +26,7 @@ export default async function SkinPage({ params }: { params: Promise<{ id: strin
   const color = skin.goldTier ? "#f6d477" : rarityHex(skin.rarity);
   const foundIn = cases.flatMap((c) => {
     const pool = cachedPools(c).find((p) => !p.fromCatalogue && p.items.some((s) => s.id === skin.id));
-    return pool ? [{ c, chance: itemChance(pool) }] : [];
+    return pool ? [{ c, chance: itemChance(pool, skin) }] : [];
   }).sort((a, b) => b.chance - a.chance);
   const similar = skins.filter((s) => s.id !== skin.id && (s.weapon === skin.weapon || (s.goldTier && skin.goldTier && weaponCategory(s.weapon) === weaponCategory(skin.weapon)))).sort((a, b) => Math.abs(itemValue(a.id) - itemValue(skin.id)) - Math.abs(itemValue(b.id) - itemValue(skin.id))).slice(0, 6);
 

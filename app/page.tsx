@@ -74,10 +74,11 @@ export default function Home() {
   }, [now]);
 
   const card = (c: CaseItem) => <CaseCard key={c.id} item={c} live={!!c.eventId && rotation.live.includes(c.eventId)} affordable={!hydrated || state.coins >= c.coinCost} />;
-  const standard = cases.filter((c) => !c.eventId);
+  const standard = cases.filter((c) => !c.eventId && !c.community);
+  const community = cases.filter((c) => c.community);
   const eventCases = cases.filter((c) => c.eventId);
   const liveEvents = rotation.live.length ? rotation.live : events.slice(0, 2).map((e) => e.id);
-  const jump = [{ id: "bonus-cases", label: "Bonus cases" }, ...priceTiers.map((t) => ({ id: t.id.toLowerCase(), label: t.title })), { id: "events", label: "Events" }];
+  const jump = [{ id: "community", label: "Community" }, { id: "bonus-cases", label: "Bonus cases" }, ...priceTiers.map((t) => ({ id: t.id.toLowerCase(), label: t.title })), { id: "events", label: "Events" }];
 
   return (
     <div className="space-y-10">
@@ -119,6 +120,8 @@ export default function Home() {
         </Section>
       ) : (
         <>
+          <Section id="community" title="Community cases" note="Few items, round odds — 50/50, 75/25, 1 %… price set from the odds" count={community.length}><div className={grid}>{community.map(card)}</div></Section>
+
           <BonusCases />
 
           {priceTiers.map((t) => {

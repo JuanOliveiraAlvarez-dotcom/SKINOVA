@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
-import { Bot, Crown, Eye, RotateCcw, Skull, Swords, User, Zap } from "lucide-react";
+import { Bot, Crown, Eye, RotateCcw, Skull, Swords, User, Zap, FastForward } from "lucide-react";
 import { caseById, skinById } from "@/components/demo-store";
 import { GOLD, GoldReveal } from "@/components/drop-card";
 import { confetti, sfx } from "@/components/fx";
@@ -62,6 +62,14 @@ export function BattleArena({ result, spectator = false, fast = false, startAtRo
     return () => window.clearTimeout(next);
   }, [spunRound, round, rounds, result, reduce]);
 
+  // Skip: reveal every remaining round at once (the result was decided before the first spin).
+  const skip = () => { setGold(null); setRound(rounds); setRevealed(rounds); setSpunRound(rounds); };
+  const trackRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = trackRef.current?.querySelector<HTMLElement>(`[data-round="${round}"]`);
+    if (el && trackRef.current) trackRef.current.scrollTo({ left: el.offsetLeft - trackRef.current.clientWidth / 2 + el.clientWidth / 2, behavior: "smooth" });
+  }, [round]);
+
   const afterGold = () => {
     setGold(null);
     setRevealed(round + 1);
@@ -84,6 +92,9 @@ export function BattleArena({ result, spectator = false, fast = false, startAtRo
   const cost = result.caseIds.reduce((a, id) => a + caseById.get(id)!.coinCost, 0);
   const currentCase = caseById.get(result.caseIds[Math.min(round, rounds - 1)])!;
   const spinning = round < rounds && spunRound !== round;
+  const borrow = spectator ? 0 : result.borrow ?? 0;
+  const payout = borrow ? Math.round(pot * (1 - borrow)) : pot;
+  const stake = Math.round(cost * (1 - borrow));
 
   return (
     <section className="space-y-3">
@@ -95,21 +106,22 @@ export function BattleArena({ result, spectator = false, fast = false, startAtRo
             <span className="grid h-11 w-11 place-items-center rounded-xl" style={{ background: result.mode === "crazy" ? "#ff4d6d22" : "#ffa31a22" }}>{result.mode === "crazy" ? <Skull className="text-[#ff4d6d]" /> : <Swords className="text-[#ffa31a]" />}</span>
             <div>
               <div className="display text-2xl font-black leading-none">{result.mode === "crazy" ? "Crazy battle" : "Case battle"} · {result.players.map(() => "1").join("v")}</div>
-              <div className="text-xs text-white/45">{result.mode === "crazy" ? "Lowest total takes every item" : "Highest total takes every item"}{spectator ? " · simulated bots, watching only" : ""}</div>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-white/45">{result.mode === "crazy" ? "Lowest total takes every item" : "Highest total takes every item"}{spectator ? " · simulated bots, watching only" : ""}{borrow > 0 && <span className="rounded bg-[#3fd18c]/15 px-1.5 py-0.5 text-[10px] font-black uppercase text-[#3fd18c]">Borrow {Math.round(borrow * 100)}% · you paid {formatMoney(stake)}</span>}</div>
             </div>
           </div>
+          {!finished && <button type="button" onClick={skip} className="order-last ml-auto flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 text-xs font-bold uppercase tracking-wide text-white/60 hover:border-white/30 hover:text-white sm:order-none"><FastForward size={13} /> Skip</button>}
           <div className="ml-auto grid grid-cols-3 gap-2 text-center">
             <div className="rounded-lg bg-black/30 px-3 py-1.5"><div className="text-[10px] font-bold uppercase tracking-wider text-white/40">Round</div><div className="text-lg font-black tabular-nums">{Math.min(round + 1, rounds)}<span className="text-white/35">/{rounds}</span></div></div>
             <div className="rounded-lg bg-black/30 px-3 py-1.5"><div className="text-[10px] font-bold uppercase tracking-wider text-white/40">Pot</div><div className="text-lg font-black tabular-nums text-[#ffa31a]"><CountUp value={potSoFar} /></div></div>
             <div className="rounded-lg bg-black/30 px-3 py-1.5"><div className="text-[10px] font-bold uppercase tracking-wider text-white/40">Per player</div><div className="text-lg font-black tabular-nums">{formatMoney(cost)}</div></div>
           </div>
         </div>
-        <div className="relative flex gap-1.5 overflow-x-auto px-3 pb-3 md:px-4" style={{ scrollbarWidth: "none" }}>
+        <div ref={trackRef} className="relative flex gap-1.5 overflow-x-auto px-3 pb-3 md:px-4" style={{ scrollbarWidth: "none" }}>
           {result.caseIds.map((id, r) => {
             const c = caseById.get(id)!;
             const st = r < revealed ? "done" : r === round ? "live" : "next";
             return (
-              <div key={r} className={`relative flex w-[78px] shrink-0 flex-col items-center rounded-xl border px-1 pb-1 pt-1.5 transition ${st === "live" ? "border-[#ffa31a] bg-[#ffa31a]/10 shadow-[0_0_18px_rgba(255,163,26,.25)]" : st === "done" ? "border-white/10 opacity-45" : "border-white/[.06] bg-black/20"}`}>
+              <div key={r} data-round={r} className={`relative flex w-[78px] shrink-0 flex-col items-center rounded-xl border px-1 pb-1 pt-1.5 transition ${st === "live" ? "border-[#ffa31a] bg-[#ffa31a]/10 shadow-[0_0_18px_rgba(255,163,26,.25)]" : st === "done" ? "border-white/10 opacity-45" : "border-white/[.06] bg-black/20"}`}>
                 <span className="absolute left-1.5 top-1 text-[9px] font-black text-white/35">{r + 1}</span>
                 {/* eslint-disable-next-line @next/next/no-img-element -- local case art */}
                 <img src={c.image} alt={c.name} className={`h-10 w-auto object-contain ${st === "live" && !finished ? "float-case" : ""}`} />
@@ -158,7 +170,7 @@ export function BattleArena({ result, spectator = false, fast = false, startAtRo
                     </div>
                   </div>
                   <CountUp value={totals[p]} className={`ml-auto text-lg font-black tabular-nums md:ml-0 md:text-2xl ${won ? "text-[#ffd23f]" : ""}`} />
-                  {won && <span className="hidden rounded bg-[#ffd23f] px-1.5 py-0.5 text-[10px] font-black uppercase text-[#2a1d00] md:inline">Winner · {formatMoney(pot)}</span>}
+                  {won && <span className="hidden rounded bg-[#ffd23f] px-1.5 py-0.5 text-[10px] font-black uppercase text-[#2a1d00] md:inline">Winner · {formatMoney(p === 0 ? payout : pot)}</span>}
                 </div>
                 <div className="min-w-0 p-2">
                   {!finished && strips[p] ? (
@@ -225,7 +237,9 @@ export function BattleArena({ result, spectator = false, fast = false, startAtRo
               {spectator
                 ? <>Simulated battle between bots <BotBadge /> — {formatMoney(pot)} in items. Nothing was added to your collection.</>
                 : result.winner === 0
-                  ? <>All {result.drops.flat().length} items — {formatMoney(pot)} in demo value — were added to your collection.</>
+                  ? borrow > 0
+                    ? <>With {Math.round(borrow * 100)}% borrowed you get {Math.round((1 - borrow) * 100)}% of the {formatMoney(pot)} pot: <strong className="text-[#3fd18c]">+{formatMoney(payout)}</strong> demo balance.</>
+                    : <>All {result.drops.flat().length} items — {formatMoney(pot)} in demo value — were added to your collection.</>
                   : <>The simulated bot takes the {result.drops.flat().length} items this time.</>}
             </p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">

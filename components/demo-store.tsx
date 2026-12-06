@@ -12,8 +12,7 @@ import {
   isYesterday, levelCoinReward, levelFromXp, levelItemRewards, missions, xpForDrop, type MissionId
 } from "@/lib/progression";
 import {
-  BATTLE_MAX_ROUNDS, CONTRACT_SIZE, MAX_UPGRADE_INPUTS, contractTier, rollContract, simulateBattle, upgradeChance, type BattleMode, type BattleResult
-} from "@/lib/trade";
+  BATTLE_MAX_ROUNDS, CONTRACT_SIZE, MAX_UPGRADE_INPUTS, contractTier, rollContract, simulateBattle, upgradeChance, type BattleMode, type BattleResult, BATTLE_BORROW_STEPS, battleStake } from "@/lib/trade";
 import type { CaseItem, Skin } from "@/types/catalog";
 
 const STORAGE_KEY = "skinova-demo-profile-v1";
@@ -212,7 +211,7 @@ type DemoApi = {
   sellOwned: (itemUids: string[]) => void;
   upgrade: (itemUids: string[], targetId: string) => UpgradeResult;
   contract: (itemUids: string[]) => ContractResult;
-  battle: (caseIds: string[], bots: number, mode?: BattleMode, revealDelayMs?: number) => BattleOutcome;
+  battle: (caseIds: string[], bots: number, mode?: BattleMode, revealDelayMs?: number, borrow?: number) => BattleOutcome;
   claimMission: (id: MissionId) => void;
   claimAchievement: (id: string) => void;
   checkIn: () => void;
@@ -351,23 +350,25 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     return { skin: out.skin };
   }, [commit]);
 
-  const battle = useCallback((caseIds: string[], bots: number, mode: BattleMode = "classic", revealDelayMs = 0): BattleOutcome => {
+  const battle = useCallback((caseIds: string[], bots: number, mode: BattleMode = "classic", revealDelayMs = 0, borrow = 0): BattleOutcome => {
     const s = rollDay(ref.current);
     const list = caseIds.map((id) => caseById.get(id)).filter((c): c is CaseItem => !!c);
     if (list.length === 0 || list.length !== caseIds.length || list.length > BATTLE_MAX_ROUNDS) return { error: `Pick 1–${BATTLE_MAX_ROUNDS} cases.` };
     if (bots < 1 || bots > 3) return { error: "Choose 1–3 bot opponents." };
-    const cost = list.reduce((a, c) => a + c.coinCost, 0);
+    if (!(BATTLE_BORROW_STEPS as readonly number[]).includes(borrow)) return { error: "Invalid borrow amount." };
+    const cost = battleStake(list.reduce((a, c) => a + c.coinCost, 0), borrow);
     if (s.coins < cost) return { error: "Not enough demo balance." };
     if (s.pending) return { error: "Resolve your current drop first." };
-    const result = simulateBattle(caseIds, bots, s.name, Math.random, mode);
+    const result = { ...simulateBattle(caseIds, bots, s.name, Math.random, mode), borrow };
     const won = result.winner === 0;
     commit((cur, notes) => {
-      let next = addCoins(cur, -cost, `Case battle (${list.length} case${list.length > 1 ? "s" : ""} vs ${bots} bot${bots > 1 ? "s" : ""})`, false);
+      let next = addCoins(cur, -cost, `Case battle (${list.length} case${list.length > 1 ? "s" : ""} vs ${bots} bot${bots > 1 ? "s" : ""}${borrow ? `, ${Math.round(borrow * 100)}% borrowed` : ""})`, false);
       next = bump(stat(next, { battles: next.stats.battles + 1, battlesWon: next.stats.battlesWon + (won ? 1 : 0), spent: next.stats.spent + cost, opened: next.stats.opened + list.length }), "battle-1");
       next = bump(next, "open-3", list.length);
       if (list.some((c) => c.eventId)) next = bump(next, "open-event");
       for (const round of result.drops) next = obtained(next, skinById.get(round[0])!);
-      if (won) next = addItems(next, result.drops.flatMap((round, r) => round.map((skinId) => ({ skinId, caseId: caseIds[r], source: "battle" as const }))));
+      if (won && borrow === 0) next = addItems(next, result.drops.flatMap((round, r) => round.map((skinId) => ({ skinId, caseId: caseIds[r], source: "battle" as const }))));
+      if (won && borrow > 0) next = addCoins(next, battleStake(result.totals.reduce((a, t) => a + t, 0), borrow), `Battle win (${Math.round((1 - borrow) * 100)}% of the pot)`);
       return addXp(next, result.drops.reduce((a, round) => a + xpForDrop[tierOf(skinById.get(round[0])!) ?? "Mil-Spec"], 0), notes);
     }, revealDelayMs > 0 ? revealDelayMs + result.drops.filter((round) => round.some((id) => skinById.get(id)?.goldTier)).length * 5600 : 0);
     return result;

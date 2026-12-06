@@ -33,7 +33,9 @@ export function caseExpectedValue(item: CaseItem): number {
 export function caseBaseValue(item: CaseItem): number {
   return referencePools(item).reduce((sum, pool) => {
     if (!pool.items.length) return sum;
-    const avg = pool.items.reduce((a, s) => a + itemValue(s.id), 0) / pool.items.length;
+    const avg = pool.weights
+      ? pool.items.reduce((a, s, i) => a + pool.weights![i] * itemValue(s.id), 0) / pool.weights.reduce((a, w) => a + w, 0)
+      : pool.items.reduce((a, s) => a + itemValue(s.id), 0) / pool.items.length;
     return sum + (pool.chance / 100) * avg;
   }, 0);
 }

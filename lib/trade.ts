@@ -70,7 +70,14 @@ export function upgradeTargets(input: number) {
 }
 
 // ---------- Case battles ----------
-export const BATTLE_MAX_ROUNDS = 10;
+export const BATTLE_MAX_ROUNDS = 30;
+/**
+ * Borrow: join for a fraction of the price. With borrow b you pay (1 - b) of the cases and, if you win,
+ * receive (1 - b) of the pot as demo balance instead of the items. Same odds, smaller stake and payout.
+ * Nothing is owed afterwards; it is all fictional demo money.
+ */
+export const BATTLE_BORROW_STEPS = [0, 0.2, 0.4, 0.6, 0.8] as const;
+export const battleStake = (cost: number, borrow: number) => Math.round(cost * (1 - borrow));
 /** classic: highest total takes everything · crazy: lowest total takes everything. */
 export type BattleMode = "classic" | "crazy";
 export const BATTLE_BOT_NAMES = ["Bot Alpha", "Bot Bravo", "Bot Charlie", "Bot Delta", "Bot Echo", "Bot Foxtrot"];
@@ -82,6 +89,8 @@ export type BattleResult = {
   drops: string[][]; // drops[round][player] = skin id
   totals: number[];
   winner: number;
+  /** Share of your entry that was borrowed (0 = full entry, items go to the winner). */
+  borrow?: number;
 };
 
 /**

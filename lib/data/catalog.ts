@@ -3,6 +3,8 @@ import { extraCatalogueEntries, extraPools } from "@/lib/data/event-items";
 import { eventCases } from "@/lib/data/events";
 import { casePrices } from "@/lib/data/case-prices";
 import { classicCases, classicItems } from "@/lib/data/classic-cases";
+import { COMMUNITY_RETURN, communitySpecs } from "@/lib/data/community-cases";
+import { referencePrices } from "@/lib/data/prices";
 
 // Illustrative CS2-inspired catalogue. Demo items are not redeemable or transferable.
 const catalogueEntries: Omit<Skin, "image">[] = [
@@ -100,9 +102,23 @@ for (const item of standardCases) {
 }
 
 // Fictional demo-dollar prices come from lib/data/case-prices.ts (expected item value and target return); hand-written costs are only fallbacks.
-export const cases: CaseItem[] = [...standardCases, ...classicCases, ...eventCases]
-  .map((c) => ({ ...c, coinCost: casePrices[c.id] ?? c.coinCost }))
-  .sort((a, b) => a.coinCost - b.coinCost);
+const standardList: CaseItem[] = [...standardCases, ...classicCases, ...eventCases].map((c) => ({ ...c, coinCost: casePrices[c.id] ?? c.coinCost }));
+
+// Community cases: fixed odds, price = expected item value / COMMUNITY_RETURN (rounded up to the cent).
+const centsOf = (id: string) => Math.max(1, Math.round((referencePrices[id]?.price ?? 0) * 100));
+export const communityCases: CaseItem[] = communitySpecs.map((spec) => {
+  const ev = spec.odds.reduce((sum, [id, chance]) => sum + (chance / 100) * centsOf(id), 0);
+  const cover = spec.cover ?? [...spec.odds].sort((a, b) => centsOf(b[0]) - centsOf(a[0]))[0][0];
+  return {
+    id: spec.id, name: spec.name, tag: spec.tag, tone: spec.tone, icon: spec.icon, description: spec.description,
+    image: `/items/${cover}.webp`, imageFit: "contain" as const,
+    coinCost: Math.ceil(ev / COMMUNITY_RETURN),
+    featuredSkinIds: spec.odds.map(([id]) => id),
+    community: spec.odds.map(([skinId, chance]) => ({ skinId, chance }))
+  };
+});
+
+export const cases: CaseItem[] = [...standardList, ...communityCases].sort((a, b) => a.coinCost - b.coinCost);
 
 export const demoDrops = [
   { user: "pixelghost", item: "AK-47 | Vulcan", tone: "blue", time: "just now" },

@@ -166,15 +166,15 @@ export function CaseView({ id }: { id: string }) {
             <div key={p.tier}>
               <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-sm font-bold" style={{ color: p.color }}>{p.label} · {p.chance.toFixed(2)}%</h3>
-                <span className="text-xs text-white/45">{p.fallback ? `${p.fallback} · ` : ""}{formatChance(itemChance(p))} each</span>
+                <span className="text-xs text-white/45">{p.fallback ? `${p.fallback} · ` : ""}{p.weights ? "fixed odds per item" : `${formatChance(itemChance(p))} each`}</span>
               </div>
               {p.fromCatalogue ? (
                 <details className="rounded-lg border border-white/[.07] bg-[#171923] p-3 text-sm text-white/55">
                   <summary className="cursor-pointer">This case has no own {p.label} items — show the {p.items.length} possible catalogue items</summary>
-                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{[...p.items].sort(byValue).map((s) => <ContentItem key={s.id} skin={s} chance={itemChance(p)} price={item.coinCost} />)}</div>
+                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{[...p.items].sort(byValue).map((s) => <ContentItem key={s.id} skin={s} chance={itemChance(p, s)} price={item.coinCost} />)}</div>
                 </details>
               ) : (
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{[...p.items].sort(byValue).map((s) => <ContentItem key={s.id} skin={s} chance={itemChance(p)} price={item.coinCost} />)}</div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{[...p.items].sort(byValue).map((s) => <ContentItem key={s.id} skin={s} chance={itemChance(p, s)} price={item.coinCost} />)}</div>
               )}
             </div>
           ))}

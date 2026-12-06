@@ -6,7 +6,10 @@ import { caseReturnPercent, formatMoney, formatUsd, itemValue } from "@/lib/econ
 import { events } from "@/lib/data/events";
 import { cachedPools, formatChance, profitChance } from "@/lib/odds";
 import { rarityHex } from "@/components/skin-art";
+import { skins } from "@/lib/data/catalog";
 import type { CaseItem, Skin } from "@/types/catalog";
+
+const skinById = new Map(skins.map((s) => [s.id, s]));
 
 export type PriceTier = "Budget" | "Standard" | "Premium";
 export const priceTiers: { id: PriceTier; title: string; note: string; max: number }[] = [
@@ -49,6 +52,7 @@ export function CaseCard({ item, live = false, affordable = true }: { item: Case
     >
       <span className="case-shine pointer-events-none absolute inset-0" aria-hidden="true" />
       {live && <span className="absolute right-2 top-2 z-20 flex items-center gap-1 rounded-md bg-[#ffa31a] px-1.5 py-0.5 text-[10px] font-black uppercase text-[#1a1206]"><Zap size={10} /> XP ×2</span>}
+      {item.community && <span className="absolute left-2 top-2 z-20 rounded-md bg-[#3fd18c]/15 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#3fd18c]">{item.tag}</span>}
       {event && <span className="absolute left-2 top-2 z-20 rounded-md bg-black/50 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider" style={{ color: event.accent }}>Event</span>}
       {gold > 0 && (
         <span className={`absolute ${live ? "top-8" : "top-2"} right-2 z-20 flex items-center gap-0.5 rounded-md bg-[#ffd23f]/15 px-1.5 py-0.5 text-[9px] font-black tabular-nums text-[#ffd23f] ring-1 ring-[#ffd23f]/30`} title="Chance of a knife or gloves">
@@ -85,10 +89,21 @@ export function CaseCard({ item, live = false, affordable = true }: { item: Case
         />
       </div>
       <h3 className="mt-2 w-full truncate text-[13px] font-black uppercase tracking-[.06em] text-white/90">{item.name}</h3>
+      {item.community ? (
+        <div className="mt-1.5 flex flex-wrap justify-center gap-1" aria-label="Item odds">
+          {[...item.community].sort((a, b) => b.chance - a.chance).slice(0, 4).map((e) => {
+            const skin = skinById.get(e.skinId);
+            const color = skin?.goldTier ? "#ffd23f" : skin ? rarityHex(skin.rarity) : "#888";
+            return <span key={e.skinId} className="rounded px-1.5 py-0.5 text-[10px] font-black tabular-nums" style={{ color, background: `${color}1f`, boxShadow: `inset 0 0 0 1px ${color}44` }}>{e.chance}%</span>;
+          })}
+          {item.community.length > 4 && <span className="px-1 text-[10px] font-bold text-white/40">+{item.community.length - 4}</span>}
+        </div>
+      ) : (
       <div className="mt-1 flex h-1 w-20 overflow-hidden rounded-full bg-white/5" title="Best items in this case" aria-hidden="true">
         {top.map((skin) => <span key={skin.id} className="flex-1" style={{ background: rarityHex(skin.rarity) }} />)}
         {gold > 0 && <span className="flex-1 bg-[#ffd23f]" />}
       </div>
+      )}
       <div className={`mt-2.5 inline-flex items-center rounded-lg px-4 py-1.5 text-sm font-black tabular-nums transition ${affordable ? "bg-[#ffa31a] text-[#1a1206] shadow-[0_6px_18px_-6px_rgba(255,163,26,.7)] group-hover:bg-[#ffb84d]" : "bg-white/[.06] text-white/45"}`}>
         {formatMoney(item.coinCost)}
       </div>

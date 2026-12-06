@@ -43,4 +43,6 @@ export type CaseItem = {
   description: string;
   featuredSkinIds: string[];
   eventId?: string;
+  /** Community case: fixed odds per item in % (they add up to 100). The price is derived from them. */
+  community?: { skinId: string; chance: number }[];
 };

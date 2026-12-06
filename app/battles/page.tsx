@@ -10,7 +10,7 @@ import { useNow } from "@/components/use-now";
 import { cases } from "@/lib/data/catalog";
 import { BOT_BATTLE_ROUND_MS, botBattles, type BotBattle } from "@/lib/demo-activity";
 import { formatMoney } from "@/lib/economy";
-import { BATTLE_MAX_ROUNDS, type BattleMode, type BattleResult } from "@/lib/trade";
+import { BATTLE_BORROW_STEPS, BATTLE_MAX_ROUNDS, battleStake, type BattleMode, type BattleResult } from "@/lib/trade";
 
 type View =
   | { kind: "setup" }
@@ -40,12 +40,15 @@ export default function BattlesPage() {
   const [players, setPlayers] = useState(2);
   const [mode, setMode] = useState<BattleMode>("classic");
   const [fast, setFast] = useState(false);
+  const [borrow, setBorrow] = useState(0);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const caseIds = useMemo(() => Object.entries(picked).flatMap(([id, n]) => Array(n).fill(id) as string[]), [picked]);
   const rounds = caseIds.length;
-  const cost = caseIds.reduce((a, id) => a + caseById.get(id)!.coinCost, 0);
+  const fullCost = caseIds.reduce((a, id) => a + caseById.get(id)!.coinCost, 0);
+  const cost = battleStake(fullCost, borrow);
+  const groups = useMemo(() => Object.entries(picked).filter(([, n]) => n > 0), [picked]);
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
     return [...cases].filter((c) => !q || c.name.toLowerCase().includes(q)).sort((a, b) => a.coinCost - b.coinCost);
@@ -64,9 +67,9 @@ export default function BattlesPage() {
     setPicked(copy);
   };
 
-  const start = (ids = caseIds, bots = players - 1, m = mode) => {
+  const start = (ids = caseIds, bots = players - 1, m = mode, b = borrow) => {
     setError(null);
-    const res = battle(ids, bots, m, ids.length * ((fast ? 1800 : 4200) + bots * 120 + 1300) + 800);
+    const res = battle(ids, bots, m, ids.length * ((fast ? 1800 : 4200) + bots * 120 + 1300) + 800, b);
     if ("error" in res) { setError(res.error); return; }
     setView({ kind: "mine", result: res, key: Date.now() });
   };
@@ -80,7 +83,7 @@ export default function BattlesPage() {
 
   if (view.kind === "mine") {
     const r = view.result;
-    const again = r.caseIds.reduce((a, id) => a + caseById.get(id)!.coinCost, 0);
+    const again = battleStake(r.caseIds.reduce((a, id) => a + caseById.get(id)!.coinCost, 0), r.borrow ?? 0);
     return (
       <div className="space-y-4">
         <BattleArena
@@ -88,7 +91,7 @@ export default function BattlesPage() {
           result={r}
           fast={fast}
           onNew={() => setView({ kind: "setup" })}
-          onRecreate={() => start(r.caseIds, r.players.length - 1, r.mode)}
+          onRecreate={() => start(r.caseIds, r.players.length - 1, r.mode, r.borrow ?? 0)}
           recreateLabel={`Recreate · ${formatMoney(again)}`}
           recreateDisabled={state.coins < again}
         />
@@ -218,19 +221,34 @@ export default function BattlesPage() {
             <h2 className="mb-2 text-sm font-black uppercase tracking-[.1em]">Rounds</h2>
             {rounds === 0 ? <p className="rounded-lg border border-dashed border-white/10 py-4 text-center text-sm text-white/45">Add cases from the list</p> : (
               <ol className="flex flex-wrap gap-1.5">
-                {caseIds.map((id, i) => (
-                  <li key={`${id}-${i}`} className="group relative rounded-lg border border-white/[.07] bg-black/25 p-1">
-                    <span className="absolute left-1 top-0.5 text-[9px] font-bold text-white/40">{i + 1}</span>
+                {groups.map(([id, count]) => (
+                  <li key={id} className="group relative rounded-lg border border-white/[.07] bg-black/25 p-1">
+                    {count > 1 && <span className="absolute -right-1.5 -top-1.5 z-10 rounded-full bg-[#ffa31a] px-1.5 text-[10px] font-black text-[#1a1206]">×{count}</span>}
                     {/* eslint-disable-next-line @next/next/no-img-element -- local case art */}
                     <img src={caseById.get(id)!.image} alt={caseById.get(id)!.name} className="h-10 w-10 object-contain" />
+                    <button type="button" onClick={() => add(id, -1)} aria-label={`Remove one ${caseById.get(id)!.name}`} className="absolute inset-0 grid place-items-center rounded-lg bg-black/70 text-white opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"><Minus size={14} /></button>
                   </li>
                 ))}
                 <li><button type="button" onClick={() => setPicked({})} aria-label="Clear rounds" className="grid h-12 w-12 place-items-center rounded-lg border border-white/[.07] text-white/40 hover:text-white"><Trash2 size={15} /></button></li>
               </ol>
             )}
           </div>
+          <div>
+            <div className="mb-2 flex items-baseline justify-between">
+              <h2 className="text-sm font-black uppercase tracking-[.1em]">Borrow</h2>
+              <span className="text-[11px] text-white/45">{borrow ? `pay ${Math.round((1 - borrow) * 100)}% · win ${Math.round((1 - borrow) * 100)}% of the pot` : "full entry · win the items"}</span>
+            </div>
+            <div className="grid grid-cols-5 gap-1.5" role="radiogroup" aria-label="Borrow">
+              {BATTLE_BORROW_STEPS.map((b) => (
+                <button key={b} type="button" role="radio" aria-checked={borrow === b} onClick={() => setBorrow(b)} className={`rounded-lg border py-2 text-xs font-black tabular-nums transition ${borrow === b ? "border-[#3fd18c] bg-[#3fd18c]/10 text-[#3fd18c]" : "border-white/[.07] text-white/55 hover:border-white/20"}`}>{b === 0 ? "Off" : `${Math.round(b * 100)}%`}</button>
+              ))}
+            </div>
+            <p className="mt-1.5 text-[11px] leading-snug text-white/45">Join for less: with borrow you pay part of the price, and if you win you get the same part of the pot as demo balance (not the items). Nothing is owed afterwards.</p>
+          </div>
           <div className="rounded-xl bg-black/25 p-3">
+            {borrow > 0 && <div className="flex justify-between text-sm"><span className="text-white/55">Cases price</span><span className="font-bold tabular-nums text-white/45 line-through">{formatMoney(fullCost)}</span></div>}
             <div className="flex justify-between text-sm"><span className="text-white/55">Your cost</span><span className="font-black tabular-nums">{formatMoney(cost)}</span></div>
+            <div className="flex justify-between text-sm"><span className="text-white/55">Rounds</span><span className="font-bold tabular-nums">{rounds}/{BATTLE_MAX_ROUNDS}</span></div>
             <div className="flex justify-between text-sm"><span className="text-white/55">Total pot (avg.)</span><span className="font-bold tabular-nums text-white/75">{players} × your cases</span></div>
             <div className="flex justify-between text-sm"><span className="text-white/55">Balance</span><span className="font-bold tabular-nums">{hydrated ? formatMoney(state.coins) : "—"}</span></div>
           </div>
