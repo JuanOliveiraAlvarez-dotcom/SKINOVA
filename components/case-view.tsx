@@ -14,7 +14,7 @@ import { useRotation } from "@/components/use-now";
 import { cases } from "@/lib/data/catalog";
 import { weaponCategory } from "@/lib/data/categories";
 import { events, eventKindLabel } from "@/lib/data/events";
-import { caseOdds, categoryProfiles, formatChance, itemChance, rollCase, tierOf, tierRank, type CaseRoll } from "@/lib/odds";
+import { caseOdds, categoryProfiles, formatChance, itemChance, profitChance, rollCase, tierOf, tierRank, type CaseRoll } from "@/lib/odds";
 
 const byValue = (a: Skin, b: Skin) => itemValue(b.id) - itemValue(a.id);
 import { caseValueRange, coinsToUsd, formatMoney, formatUsd, itemValue } from "@/lib/economy";
@@ -95,7 +95,7 @@ export function CaseView({ id }: { id: string }) {
                 <Roulette strip={phase.strip} stop={phase.stop} durationMs={duration} accent={event?.accent} onDone={() => {
                   const result = phase.result;
                   // Knives and gloves get the yellow exclusive reveal before the result window.
-                  if (result.kind === "item" && result.skin.goldTier && !reduceMotion) { window.setTimeout(() => setPhase({ kind: "gold", result }), 450); return; }
+                  if (result.kind === "item" && result.skin.goldTier && !reduceMotion) { window.setTimeout(() => setPhase({ kind: "gold", result }), 1000); return; }
                   const rank = rollRank(result);
                   sfx.reveal(rank);
                   if (result.kind === "cash") { if (result.cash.kind !== "partial") sfx.coin(); if (result.cash.kind === "bonus") confetti(["#ffa31a", "#ffd27a", "#ffffff"]); }
@@ -138,21 +138,23 @@ export function CaseView({ id }: { id: string }) {
             ))}
           </div>
           <div className="mx-auto mt-2 grid max-w-4xl grid-cols-3 gap-2">
-            {odds.cash.map((c) => (
-              <div key={c.kind} className="flex items-center gap-2 rounded-lg border border-white/[.07] bg-black/25 px-3 py-2" style={{ boxShadow: `inset 0 -2px 0 ${c.color}` }}>
-                <span className="hidden h-8 w-8 shrink-0 place-items-center rounded-full border-2 text-sm font-black sm:grid" style={{ borderColor: c.color, color: c.color }}>$</span>
-                <div className="min-w-0 text-left">
-                  <div className="truncate text-[11px] font-bold uppercase tracking-wide" style={{ color: c.color }}>{c.label}</div>
-                  <div className="text-sm font-black tabular-nums">{formatChance(c.chance)} <span className="font-semibold text-white/50">→ {formatMoney(c.amount)}</span></div>
-                </div>
+            {[
+              { label: "Drop worth ≥ price", value: formatChance(profitChance(item)), color: "#3fd18c", note: "items at or above the case price" },
+              { label: "★ Knife / gloves", value: formatChance(pools.find((p) => p.tier === "Gold")?.chance ?? 0), color: "#ffd23f", note: "exclusive yellow drop" },
+              { label: "Average return", value: `${(odds.returnRate * 100).toFixed(1)}%`, color: "#ffa31a", note: `${formatMoney(ev)} per opening` }
+            ].map((x) => (
+              <div key={x.label} className="rounded-lg border border-white/[.07] bg-black/25 px-3 py-2 text-center" style={{ boxShadow: `inset 0 -2px 0 ${x.color}` }}>
+                <div className="truncate text-[11px] font-bold uppercase tracking-wide" style={{ color: x.color }}>{x.label}</div>
+                <div className="text-lg font-black tabular-nums">{x.value}</div>
+                <div className="truncate text-[11px] text-white/40">{x.note}</div>
               </div>
             ))}
           </div>
           <div className="mx-auto mt-2 flex max-w-4xl flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-white/45">
             <span title={priceTitle}>Items worth <strong className="text-white/75">{formatUsd(coinsToUsd(range.min))} – {formatUsd(coinsToUsd(range.max))}</strong></span>
-            <span>Average return <strong className="text-white/75">{formatMoney(ev)} ({(odds.returnRate * 100).toFixed(1)}% of the price)</strong></span>
+            <span>No refunds: every opening is an item</span>
           </div>
-          <p className="mx-auto mt-2 flex max-w-3xl items-start justify-center gap-1.5 text-center text-[11px] text-white/40"><Info size={12} className="mt-0.5 shrink-0" />The demo balance and every item are free and fictional: they cannot be transferred and have no economic value. No deposits, purchases, withdrawals or payments exist. Each case returns less than its price on average, so the balance cannot grow without limit. The animation is decided before it starts and never changes the odds.</p>
+          <p className="mx-auto mt-2 flex max-w-3xl items-start justify-center gap-1.5 text-center text-[11px] text-white/40"><Info size={12} className="mt-0.5 shrink-0" />The demo balance and every item are free and fictional: they cannot be transferred and have no economic value. No deposits, purchases, withdrawals or payments exist. Each case returns a little less than its price on average (95–97 %), so the balance cannot grow without limit. The animation is decided before it starts and never changes the odds.</p>
         </div>
       </section>
 
@@ -169,10 +171,10 @@ export function CaseView({ id }: { id: string }) {
               {p.fromCatalogue ? (
                 <details className="rounded-lg border border-white/[.07] bg-[#171923] p-3 text-sm text-white/55">
                   <summary className="cursor-pointer">This case has no own {p.label} items — show the {p.items.length} possible catalogue items</summary>
-                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{[...p.items].sort(byValue).map((s) => <ContentItem key={s.id} skin={s} chance={itemChance(p)} />)}</div>
+                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{[...p.items].sort(byValue).map((s) => <ContentItem key={s.id} skin={s} chance={itemChance(p)} price={item.coinCost} />)}</div>
                 </details>
               ) : (
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{[...p.items].sort(byValue).map((s) => <ContentItem key={s.id} skin={s} chance={itemChance(p)} />)}</div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{[...p.items].sort(byValue).map((s) => <ContentItem key={s.id} skin={s} chance={itemChance(p)} price={item.coinCost} />)}</div>
               )}
             </div>
           ))}
@@ -203,9 +205,11 @@ export function CaseView({ id }: { id: string }) {
   );
 }
 
-function ContentItem({ skin, chance }: { skin: Skin; chance: number }) {
+function ContentItem({ skin, chance, price }: { skin: Skin; chance: number; price: number }) {
+  const above = itemValue(skin.id) >= price;
   return (
-    <Link href={`/skin/${skin.id}`} className="block rounded-lg border border-white/[.06] bg-[#171923] p-1.5 transition hover:border-white/20">
+    <Link href={`/skin/${skin.id}`} className="relative block rounded-lg border border-white/[.06] bg-[#171923] p-1.5 transition hover:-translate-y-0.5 hover:border-white/20">
+      {above && <span className="absolute right-2 top-2 z-10 rounded bg-[#3fd18c]/15 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-[#3fd18c] ring-1 ring-[#3fd18c]/30">≥ price</span>}
       <SkinArt skin={skin} />
       <div className="px-1 pt-2 text-xs text-white/50">{skin.weapon} · {weaponCategory(skin.weapon)}</div>
       <div className="truncate px-1 text-sm font-semibold">{skin.name}</div>

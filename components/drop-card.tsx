@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Star } from "lucide-react";
 import { confetti, sfx } from "@/components/fx";
@@ -38,7 +38,7 @@ export function DropCard({ entry, width, height, state = "idle", hideGold = true
   const mystery = hideGold && isGold(entry);
   return (
     <div
-      className={`drop-tile relative shrink-0 overflow-hidden rounded-xl border transition-all duration-500 ${state === "win" ? "z-10 scale-[1.06] winner-flash" : ""} ${state === "dim" ? "opacity-30 saturate-50" : ""}`}
+      className={`drop-tile relative shrink-0 overflow-hidden rounded-xl border transition-all duration-500 ${state === "win" ? `z-10 scale-[1.06] ${mystery ? "gold-charge" : "winner-flash"}` : ""} ${state === "dim" ? "opacity-30 saturate-50" : ""}`}
       style={{ width, height, borderColor: `${color}${state === "win" ? "cc" : "33"}`, background: `linear-gradient(180deg, #191b26 0%, #13141c 55%, ${color}2e 100%)`, ["--win" as string]: color }}
     >
       {mystery ? (
@@ -71,58 +71,101 @@ export function DropCard({ entry, width, height, state = "idle", hideGold = true
   );
 }
 
+/** Counts up to a cents value once `run` turns true. */
+function useCountUp(target: number, run: boolean, ms = 900) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (!run) return;
+    const t0 = performance.now(); let raf = 0;
+    const step = (t: number) => { const k = Math.min(1, (t - t0) / ms); setV(Math.round(target * (1 - Math.pow(1 - k, 3)))); if (k < 1) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, run, ms]);
+  return v;
+}
+
+const SPARKS = Array.from({ length: 26 }, (_, i) => ({ left: (i * 37) % 100, delay: (i * 0.23) % 2.4, size: 3 + (i % 4), dur: 2.2 + (i % 5) * 0.35 }));
+
 /**
- * Full-screen yellow reveal for knives and gloves: rays, the mystery card, then a flip to the item.
- * Click anywhere to skip. Calls onDone once.
+ * Full-screen yellow reveal for knives and gloves, in three beats:
+ * charge (the mystery card shakes harder while light gathers), burst (white-gold flash, shockwave
+ * rings, screen shake, confetti) and showcase (item floats on rotating beams, holo sweep, value counts up).
+ * Click anywhere or "Continue" to skip. Calls onDone once.
  */
 export function GoldReveal({ skin, onDone, label = "Exclusive drop" }: { skin: Skin; onDone: () => void; label?: string }) {
-  const [flipped, setFlipped] = useState(false);
+  const [stage, setStage] = useState<"charge" | "burst" | "show">("charge");
+  const doneRef = useRef(false);
+  const finish = () => { if (doneRef.current) return; doneRef.current = true; onDone(); };
+  const shown = stage !== "charge";
+  const price = useCountUp(itemValue(skin.id), shown, 1100);
   useEffect(() => {
-    sfx.reveal(2);
-    const flip = window.setTimeout(() => {
-      setFlipped(true);
-      sfx.reveal(4);
-      confetti([GOLD, "#fff1a8", "#ffffff", "#ffb300"], 160);
-    }, 1300);
-    const done = window.setTimeout(onDone, 3300);
-    return () => { window.clearTimeout(flip); window.clearTimeout(done); };
+    sfx.charge();
+    const burst = window.setTimeout(() => {
+      setStage("burst");
+      sfx.boom(); sfx.reveal(4);
+      confetti([GOLD, "#fff1a8", "#ffffff", "#ffb300"], 200);
+    }, 1500);
+    const show = window.setTimeout(() => setStage("show"), 1900);
+    const more = window.setTimeout(() => confetti([GOLD, "#fff1a8", "#ffb300"], 90), 2500);
+    const done = window.setTimeout(finish, 5200);
+    return () => { [burst, show, more, done].forEach((t) => window.clearTimeout(t)); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
     <motion.div
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      onClick={onDone}
-      className="fixed inset-0 z-[75] grid cursor-pointer place-items-center overflow-hidden bg-black/85 backdrop-blur-sm"
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.3 } }}
+      onClick={finish}
+      className={`fixed inset-0 z-[75] grid cursor-pointer place-items-center overflow-hidden bg-[#070604]/90 backdrop-blur-md ${stage === "burst" ? "gold-shake" : ""}`}
       role="dialog" aria-modal="true" aria-label={`${label}: ${skin.weapon} | ${skin.name}`}
     >
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: [0, 0.9, 0.35] }} transition={{ duration: 1.2 }} className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(circle at 50% 50%, ${GOLD}55, transparent 60%)` }} />
-      <div className="gold-rays pointer-events-none absolute left-1/2 top-1/2 h-[160vmax] w-[160vmax] -translate-x-1/2 -translate-y-1/2" />
-      <AnimatePresence>{flipped && <motion.div initial={{ opacity: 0.9, scale: 0.2 }} animate={{ opacity: 0, scale: 3 }} transition={{ duration: 0.9 }} className="pointer-events-none absolute h-64 w-64 rounded-full" style={{ background: GOLD }} />}</AnimatePresence>
-      <div className="relative text-center">
-        <motion.div initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }} className="display text-2xl font-black uppercase tracking-[.2em] md:text-4xl" style={{ color: GOLD, textShadow: `0 0 30px ${GOLD}` }}>★ {label} ★</motion.div>
+      {/* gathering light, then full glow */}
+      <motion.div className="pointer-events-none absolute inset-0" animate={{ opacity: shown ? 0.55 : [0, 0.35] }} transition={{ duration: shown ? 0.4 : 1.5 }} style={{ background: `radial-gradient(circle at 50% 48%, ${GOLD}66, transparent 58%)` }} />
+      <div className={`gold-rays pointer-events-none absolute left-1/2 top-1/2 h-[170vmax] w-[170vmax] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-700 ${shown ? "opacity-100" : "opacity-30"}`} />
+      <div className={`gold-rays gold-rays-rev pointer-events-none absolute left-1/2 top-1/2 h-[120vmax] w-[120vmax] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-700 ${shown ? "opacity-70" : "opacity-0"}`} />
+      {/* rising sparks */}
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        {SPARKS.map((p, i) => <span key={i} className="gold-spark" style={{ left: `${p.left}%`, width: p.size, height: p.size, animationDelay: `${p.delay}s`, animationDuration: `${p.dur}s` }} />)}
+      </div>
+      {/* burst: flash + shockwaves */}
+      <AnimatePresence>
+        {stage === "burst" && <motion.div key="flash" initial={{ opacity: 1 }} animate={{ opacity: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }} className="pointer-events-none absolute inset-0 bg-[#fff6cf]" />}
+      </AnimatePresence>
+      {shown && [0, 0.15, 0.3].map((d) => (
+        <motion.span key={d} initial={{ scale: 0.2, opacity: 0.9 }} animate={{ scale: 4.5, opacity: 0 }} transition={{ duration: 1.1, delay: d, ease: "easeOut" }} className="pointer-events-none absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full border-4" style={{ borderColor: GOLD }} />
+      ))}
+
+      <div className="relative px-4 text-center">
+        <div className="display flex justify-center gap-[0.04em] text-2xl font-black uppercase tracking-[.18em] md:text-5xl" style={{ color: GOLD, textShadow: `0 0 26px ${GOLD}, 0 0 60px ${GOLD}88` }}>
+          {`★ ${label} ★`.split("").map((ch, i) => (
+            <motion.span key={i} initial={{ opacity: 0, y: -24, scale: 1.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 0.15 + i * 0.03, type: "spring", stiffness: 400, damping: 18 }}>{ch === " " ? "\u00a0" : ch}</motion.span>
+          ))}
+        </div>
         <div className="relative mx-auto mt-6 h-64 w-64 md:h-80 md:w-80" style={{ perspective: 1200 }}>
           <motion.div
             className="relative h-full w-full"
             style={{ transformStyle: "preserve-3d" }}
             initial={{ scale: 0.3, rotateY: 0 }}
-            animate={flipped ? { scale: 1, rotateY: 180 } : { scale: [0.3, 1.05, 1], rotateY: 0, rotateZ: [0, -3, 3, -2, 2, 0] }}
-            transition={flipped ? { duration: 0.7, ease: [0.2, 0.8, 0.2, 1] } : { duration: 1.2 }}
+            animate={shown ? { scale: 1, rotateY: 180, rotateZ: 0, y: [0, -10, 0] } : { scale: [0.3, 1.04, 0.96, 1.05], rotateZ: [0, -2, 2, -4, 4, -6, 6, -3, 0] }}
+            transition={shown ? { rotateY: { duration: 0.75, ease: [0.2, 0.8, 0.2, 1] }, scale: { duration: 0.5 }, y: { duration: 3, repeat: Infinity, ease: "easeInOut", delay: 0.8 } } : { duration: 1.5, ease: "easeIn" }}
           >
-            <div className="absolute inset-0 rounded-2xl shadow-[0_0_80px_rgba(255,210,63,.6)]" style={{ backfaceVisibility: "hidden" }}><GoldMystery /></div>
-            <div className="absolute inset-0 grid place-items-center rounded-2xl border-2 bg-gradient-to-b from-[#2a2410] to-[#120f06]" style={{ borderColor: GOLD, transform: "rotateY(180deg)", backfaceVisibility: "hidden", boxShadow: `0 0 90px ${GOLD}88, inset 0 0 60px ${GOLD}33` }}>
-              <span className="absolute inset-8 rounded-full opacity-50 blur-3xl" style={{ background: GOLD }} />
+            <div className="absolute inset-0 rounded-2xl" style={{ backfaceVisibility: "hidden", boxShadow: `0 0 ${shown ? 120 : 70}px ${GOLD}aa` }}><GoldMystery /></div>
+            <div className="absolute inset-0 grid place-items-center overflow-hidden rounded-2xl border-2 bg-[radial-gradient(circle_at_50%_40%,#3a2f0c,#120f06_70%)]" style={{ borderColor: GOLD, transform: "rotateY(180deg)", backfaceVisibility: "hidden", boxShadow: `0 0 110px ${GOLD}99, inset 0 0 60px ${GOLD}33` }}>
+              <span className="absolute inset-8 rounded-full opacity-60 blur-3xl" style={{ background: GOLD }} />
               {/* eslint-disable-next-line @next/next/no-img-element -- local item render */}
               <img src={skin.image} alt="" className="relative w-[86%] object-contain drop-shadow-[0_18px_24px_rgba(0,0,0,.7)]" />
+              {shown && <span className="gold-holo pointer-events-none absolute inset-0" />}
+              <span className="absolute left-3 top-3 rounded bg-black/40 px-2 py-0.5 text-[10px] font-black uppercase tracking-[.16em]" style={{ color: GOLD }}>★ Exclusive</span>
             </div>
           </motion.div>
         </div>
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={flipped ? { opacity: 1, y: 0 } : {}} transition={{ delay: 0.35 }} className="mt-6">
-          <div className="text-sm font-bold uppercase tracking-[.16em] text-white/60">★ {skin.weapon}</div>
-          <div className="display text-4xl font-black" style={{ color: "#fff1a8" }}>{skin.name}</div>
-          <div className="mt-1 text-lg font-black tabular-nums" style={{ color: GOLD }}>{formatMoney(itemValue(skin.id))}</div>
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={shown ? { opacity: 1, y: 0 } : {}} transition={{ delay: 0.45 }} className="mt-6">
+          <div className="text-sm font-bold uppercase tracking-[.18em] text-white/60">★ {skin.weapon}</div>
+          <div className="display text-4xl font-black md:text-5xl" style={{ color: "#fff1a8", textShadow: `0 0 24px ${GOLD}88` }}>{skin.name}</div>
+          <div className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xl font-black tabular-nums" style={{ borderColor: `${GOLD}66`, color: GOLD, background: `${GOLD}14` }}>{formatMoney(price)}</div>
+          <div><button type="button" onClick={(e) => { e.stopPropagation(); finish(); }} className="mt-5 rounded-xl px-8 py-3 text-sm font-black uppercase tracking-[.1em] text-[#2a1c00] shadow-[0_10px_30px_-8px_rgba(255,210,63,.8)] transition hover:brightness-110" style={{ background: `linear-gradient(180deg, #ffe680, ${GOLD} 50%, #e0a800)` }}>Continue</button></div>
         </motion.div>
-        <div className="mt-6 text-[11px] uppercase tracking-[.2em] text-white/30">Click to continue</div>
+        {!shown && <div className="mt-8 text-[11px] uppercase tracking-[.2em] text-white/30">Click to skip</div>}
       </div>
     </motion.div>
   );

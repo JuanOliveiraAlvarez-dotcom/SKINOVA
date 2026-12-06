@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Star, Zap } from "lucide-react";
 import { caseReturnPercent, formatMoney, formatUsd, itemValue } from "@/lib/economy";
 import { events } from "@/lib/data/events";
-import { cachedPools, formatChance } from "@/lib/odds";
+import { cachedPools, formatChance, profitChance } from "@/lib/odds";
 import { rarityHex } from "@/components/skin-art";
 import type { CaseItem, Skin } from "@/types/catalog";
 
@@ -43,7 +43,7 @@ export function CaseCard({ item, live = false, affordable = true }: { item: Case
   return (
     <Link
       href={`/case/${item.id}`}
-      className="case-tile group relative flex flex-col items-center overflow-hidden rounded-2xl border border-white/[.05] px-2 pb-4 pt-3 text-center transition duration-300 hover:-translate-y-1 hover:border-white/[.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ffa31a]"
+      className="case-tile tile-in group relative flex flex-col items-center overflow-hidden rounded-2xl border border-white/[.05] px-2 pb-4 pt-3 text-center transition duration-300 hover:-translate-y-1 hover:border-white/[.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ffa31a]"
       style={{ ["--tile-glow" as string]: `${glow}55`, background: `radial-gradient(120% 80% at 50% 0%, ${glow}1f, transparent 60%), linear-gradient(180deg, #171925, #11121a)` }}
       aria-label={`${item.name}, ${formatMoney(item.coinCost)} demo dollars. View contents and odds`}
     >
@@ -92,7 +92,7 @@ export function CaseCard({ item, live = false, affordable = true }: { item: Case
       <div className={`mt-2.5 inline-flex items-center rounded-lg px-4 py-1.5 text-sm font-black tabular-nums transition ${affordable ? "bg-[#ffa31a] text-[#1a1206] shadow-[0_6px_18px_-6px_rgba(255,163,26,.7)] group-hover:bg-[#ffb84d]" : "bg-white/[.06] text-white/45"}`}>
         {formatMoney(item.coinCost)}
       </div>
-      <div className="mt-1 text-[10px] font-semibold tabular-nums text-white/40">~{caseReturnPercent(item).toFixed(1)}% average return</div>
+      <div className="mt-1 text-[10px] font-semibold tabular-nums text-white/40">{caseReturnPercent(item).toFixed(0)}% return · <span className="text-[#3fd18c]/80">{profitChance(item).toFixed(1)}% ≥ price</span></div>
     </Link>
   );
 }

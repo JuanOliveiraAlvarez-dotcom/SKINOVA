@@ -55,7 +55,7 @@ export function BattleArena({ result, spectator = false, fast = false, startAtRo
     if (round >= rounds || spunRound !== round) return;
     const drops = result.drops[round].map((id) => skinById.get(id)!);
     const goldIndex = drops.findIndex((s) => s.goldTier);
-    if (goldIndex >= 0 && !reduce) { setGold({ skin: drops[goldIndex], player: goldIndex }); return; }
+    if (goldIndex >= 0 && !reduce) { const t = window.setTimeout(() => setGold({ skin: drops[goldIndex], player: goldIndex }), 900); return () => window.clearTimeout(t); }
     setRevealed(round + 1);
     sfx.reveal(Math.max(...drops.map((s) => tierRank[tierOf(s) ?? "Mil-Spec"])));
     const next = window.setTimeout(() => setRound(round + 1), reduce ? 400 : 1100);

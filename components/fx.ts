@@ -63,6 +63,10 @@ export const sfx = {
     if (rank >= 2) tone(base * 1.5, 0.3, { type: "triangle", gain: 0.06, delay: 0.16 });
     if (rank >= 4) [0, 1, 2, 3].forEach((n) => tone(base * 2 * (1 + n * 0.25), 0.4, { type: "sine", gain: 0.05, delay: 0.3 + n * 0.09 }));
   },
+  /** Rising hum while the exclusive card charges up. */
+  charge: () => tone(180, 1.2, { type: "sawtooth", gain: 0.025, slide: 520 }),
+  /** Deep hit + shimmer when the exclusive item is revealed. */
+  boom: () => { tone(90, 0.5, { type: "sine", gain: 0.12, slide: -50 }); [1320, 1760, 2093, 2637].forEach((fq, n) => tone(fq, 0.5, { type: "sine", gain: 0.035, delay: 0.05 + n * 0.06 })); },
   win: () => [523, 659, 784, 1046].forEach((f, n) => tone(f, 0.25, { type: "triangle", gain: 0.06, delay: n * 0.09 }))
 };
 

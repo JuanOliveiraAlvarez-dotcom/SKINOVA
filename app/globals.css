@@ -94,3 +94,20 @@ body{background:
 .case-tile:hover .case-peek{opacity:.9;transform:translate(calc(-50% + var(--peek-x)),calc(-50% - 46px)) rotate(var(--peek-r)) scale(1)}
 @media (prefers-reduced-motion:reduce){.case-shine,.case-peek{transition:none}}
 .no-scrollbar{scrollbar-width:none}.no-scrollbar::-webkit-scrollbar{display:none}
+
+/* ---------- Exclusive reveal v2 ---------- */
+.gold-rays-rev{animation-direction:reverse;animation-duration:22s}
+.gold-spark{position:absolute;bottom:-10px;border-radius:9999px;background:#ffe27a;box-shadow:0 0 8px 2px rgba(255,210,63,.8);animation:gold-rise linear infinite;opacity:0}
+@keyframes gold-rise{0%{transform:translateY(0) scale(1);opacity:0}10%{opacity:1}100%{transform:translateY(-105vh) scale(.4);opacity:0}}
+.gold-holo{background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 45%,rgba(255,230,140,.25) 52%,transparent 65%);background-size:250% 100%;animation:gold-holo 2.6s ease-in-out .6s infinite;mix-blend-mode:overlay}
+@keyframes gold-holo{0%{background-position:150% 0}60%,100%{background-position:-60% 0}}
+.gold-shake{animation:gold-shake .45s cubic-bezier(.36,.07,.19,.97)}
+@keyframes gold-shake{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(4px,-2px)}30%,50%,70%{transform:translate(-7px,3px)}40%,60%{transform:translate(7px,-3px)}}
+/* gold card on the reel charges up when the reel stops on it */
+.gold-charge{animation:gold-charge .9s ease-in-out infinite}
+@keyframes gold-charge{0%,100%{box-shadow:0 0 0 0 rgba(255,210,63,.0),0 0 30px rgba(255,210,63,.5)}50%{box-shadow:0 0 0 6px rgba(255,210,63,.25),0 0 60px rgba(255,210,63,.9)}}
+/* staggered entrance for case grids */
+.tile-in{animation:tile-in .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes tile-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.gold-spark,.gold-holo,.gold-shake,.gold-charge,.tile-in,.gold-rays{animation:none}}
+.tile-in:nth-child(1){animation-delay:0ms}.tile-in:nth-child(2){animation-delay:45ms}.tile-in:nth-child(3){animation-delay:90ms}.tile-in:nth-child(4){animation-delay:135ms}.tile-in:nth-child(5){animation-delay:180ms}.tile-in:nth-child(6){animation-delay:225ms}.tile-in:nth-child(7){animation-delay:270ms}.tile-in:nth-child(8){animation-delay:315ms}.tile-in:nth-child(9){animation-delay:360ms}.tile-in:nth-child(10){animation-delay:405ms}.tile-in:nth-child(11){animation-delay:450ms}.tile-in:nth-child(12){animation-delay:495ms}
