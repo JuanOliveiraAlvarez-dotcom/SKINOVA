@@ -8,11 +8,12 @@ export const wearName: Record<Wear, string> = { FN: "Factory New", MW: "Minimal 
 /** Float range of each wear tier. */
 export const WEAR_RANGES: Record<Wear, [number, number]> = { FN: [0, 0.07], MW: [0.07, 0.15], FT: [0.15, 0.38], WW: [0.38, 0.45], BS: [0.45, 1] };
 /**
- * Share of case drops per wear tier, as measured on real drops (CSFloat's float distribution analysis):
- * the float is uniform inside each tier. A skin with a limited float range only keeps the part of each
- * tier it covers, so e.g. gloves (0.06–0.80) are Factory New far less often than 3 %.
+ * Weight of each wear tier: the better the wear, the rarer it is (FN 3 · MW 9 · FT 20 · WW 28 · BS 40).
+ * A skin only drops in the wears its float range covers; the weights of those wears are renormalised to
+ * 100 %, so the order always holds: Factory New is the rarest wear of every skin, Battle-Scarred (or the
+ * worst wear it exists in) the most common. The float is uniform inside the tier.
  */
-export const WEAR_TIER_SHARE: Record<Wear, number> = { FN: 3, MW: 24, FT: 33, WW: 24, BS: 16 };
+export const WEAR_TIER_SHARE: Record<Wear, number> = { FN: 3, MW: 9, FT: 20, WW: 28, BS: 40 };
 
 const byName = new Map<string, Wear>(WEARS.map((w) => [wearName[w], w]));
 export const wearFromName = (name: string | null | undefined): Wear | null => (name ? byName.get(name) ?? null : null);
@@ -34,7 +35,7 @@ export function wearOdds(skinId: string): WearOdds[] {
       const lo = Math.max(a, min), hi = Math.min(b, max);
       const usd = d.p[w];
       if (hi <= lo || usd == null) continue;
-      rows.push({ wear: w, weight: (WEAR_TIER_SHARE[w] * (hi - lo)) / (b - a), lo, hi, usd, chance: 0 });
+      rows.push({ wear: w, weight: WEAR_TIER_SHARE[w], lo, hi, usd, chance: 0 });
     }
   }
   const total = rows.reduce((a, r) => a + r.weight, 0);

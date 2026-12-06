@@ -64,7 +64,7 @@ export default async function SkinPage({ params }: { params: Promise<{ id: strin
                   ))}
                 </tbody>
               </table>
-              <p className="border-t border-white/[.05] px-3 py-2 text-[11px] text-white/45">Each drop gets a float inside this skin&apos;s range. Wear odds follow measured CS2 drop data (FN 3 %, MW 24 %, FT 33 %, WW 24 %, BS 16 %), limited to the range this skin exists in. A probability is not a guarantee.</p>
+              <p className="border-t border-white/[.05] px-3 py-2 text-[11px] text-white/45">Each drop gets a float inside this skin&apos;s range. The better the wear, the rarer it is (base weights FN 3 · MW 9 · FT 20 · WW 28 · BS 40), counting only the wears this skin exists in. A probability is not a guarantee.</p>
             </div>
           )}
           <Link href="/upgrade" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold hover:border-white/35"><ArrowUpCircle size={16} className="text-[#ffa31a]" /> Aim for it in the upgrader</Link>
