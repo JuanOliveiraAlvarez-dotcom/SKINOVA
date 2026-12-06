@@ -61,6 +61,34 @@ export function upgradeChance(input: number, target: number) {
   return Math.min(MAX_UPGRADE_CHANCE, (input / target) * 100 * UPGRADE_EDGE);
 }
 
+/**
+ * Bonus zones sit on the wheel right after the win zone, inside the losing part, so they never take
+ * anything away from the win chance. One roll in [0, 100) decides everything:
+ *   [0, chance)                     win the target
+ *   [chance, +BOOST)                Boost: your next upgrade gets ×1.2 chance (still capped at 75 %)
+ *   [.., +DEFUSE)                   Defuse kit: 25 % of what you put in comes back as demo balance
+ *   rest                            lose
+ * Long-run return stays below 100 % (about 91–92 % of what you put in).
+ */
+/** Wheel spin length; the prize is credited when it ends. */
+export const UPGRADE_SPIN_MS = 4400;
+export const UPGRADE_BOOST_ZONE = 3;
+export const UPGRADE_DEFUSE_ZONE = 4;
+export const UPGRADE_BOOST_MULT = 1.2;
+export const UPGRADE_DEFUSE_BACK = 0.25;
+export type UpgradeOutcome = "win" | "boost" | "defuse" | "lose";
+
+export function upgradeOutcome(roll: number, chance: number): UpgradeOutcome {
+  if (roll < chance) return "win";
+  if (roll < chance + UPGRADE_BOOST_ZONE) return "boost";
+  if (roll < chance + UPGRADE_BOOST_ZONE + UPGRADE_DEFUSE_ZONE) return "defuse";
+  return "lose";
+}
+
+export function boostedChance(chance: number) {
+  return Math.min(MAX_UPGRADE_CHANCE, chance * UPGRADE_BOOST_MULT);
+}
+
 export function upgradeTargets(input: number) {
   return skins
     .filter((s) => tierOf(s) !== null || s.goldTier)

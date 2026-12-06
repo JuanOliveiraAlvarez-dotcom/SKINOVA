@@ -45,7 +45,7 @@ function SectionTitle({ id, title, note }: { id: string; title: string; note?: R
 
 const modes = [
   { href: "/battles", title: "Case battles", note: "Up to 4 players · highest value takes all", icon: Swords, color: "#ff4d6d" },
-  { href: "/upgrade", title: "Upgrader", note: "Turn your skins into a better one", icon: ArrowUpCircle, color: "#4e9dff" },
+  { href: "/upgrade", title: "Upgrader", note: "Aim higher · Boost and Defuse kit zones", icon: ArrowUpCircle, color: "#4e9dff" },
   { href: "/upgrade#contracts", title: "Contracts", note: "10 skins in, 1 higher rarity out", icon: FileSignature, color: "#a670ff" },
   { href: "/rewards", title: "Free rewards", note: "Daily bonus, missions and levels", icon: Gift, color: "#ffa31a" },
   { href: "#bonus-cases", title: "Bonus cases", note: "68% bonus hit · rare CS2 item jackpots", icon: CircleDollarSign, color: "#56d5c7" }

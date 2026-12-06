@@ -31,7 +31,7 @@ const blocks = [
   {
     icon: ArrowUpCircle,
     title: "Upgrader",
-    body: `Put in up to 5 items and pick a pricier target. Your chance is your value ÷ target value × ${UPGRADE_EDGE}, capped at ${MAX_UPGRADE_CHANCE}%, and it is shown before you start. If the pointer stops outside the green zone, the items you put in are gone.`
+    body: `Put in up to 5 items and pick a pricier target. Your chance is your value ÷ target value × ${UPGRADE_EDGE}, capped at ${MAX_UPGRADE_CHANCE}%, and it is shown before you start. Right after the green zone are two bonus zones inside the losing part: Boost (3 %, your next upgrade gets ×1.2 chance) and Defuse kit (4 %, 25 % of what you put in comes back as demo balance). Anywhere else, the items you put in are gone. On average the upgrader gives back about 91–92 % of what you put in.`
   },
   {
     icon: FileSignature,

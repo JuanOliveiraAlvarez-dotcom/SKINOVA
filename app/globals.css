@@ -111,3 +111,4 @@ body{background:
 @keyframes tile-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.gold-spark,.gold-holo,.gold-shake,.gold-charge,.tile-in,.gold-rays{animation:none}}
 .tile-in:nth-child(1){animation-delay:0ms}.tile-in:nth-child(2){animation-delay:45ms}.tile-in:nth-child(3){animation-delay:90ms}.tile-in:nth-child(4){animation-delay:135ms}.tile-in:nth-child(5){animation-delay:180ms}.tile-in:nth-child(6){animation-delay:225ms}.tile-in:nth-child(7){animation-delay:270ms}.tile-in:nth-child(8){animation-delay:315ms}.tile-in:nth-child(9){animation-delay:360ms}.tile-in:nth-child(10){animation-delay:405ms}.tile-in:nth-child(11){animation-delay:450ms}.tile-in:nth-child(12){animation-delay:495ms}
+.dk-led{animation:dk-led .5s steps(2,start) infinite}@keyframes dk-led{to{opacity:.15}}

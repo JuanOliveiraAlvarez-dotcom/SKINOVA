@@ -12,7 +12,7 @@ import {
   isYesterday, levelCoinReward, levelFromXp, levelItemRewards, missions, xpForDrop, type MissionId
 } from "@/lib/progression";
 import {
-  BATTLE_MAX_ROUNDS, CONTRACT_SIZE, MAX_UPGRADE_INPUTS, contractTier, rollContract, simulateBattle, upgradeChance, type BattleMode, type BattleResult, BATTLE_BORROW_STEPS, battleStake } from "@/lib/trade";
+  BATTLE_MAX_ROUNDS, CONTRACT_SIZE, MAX_UPGRADE_INPUTS, contractTier, rollContract, simulateBattle, upgradeChance, type BattleMode, type BattleResult, BATTLE_BORROW_STEPS, battleStake, UPGRADE_DEFUSE_BACK, UPGRADE_SPIN_MS, boostedChance, upgradeOutcome, type UpgradeOutcome } from "@/lib/trade";
 import type { CaseItem, Skin } from "@/types/catalog";
 
 const STORAGE_KEY = "skinova-demo-profile-v1";
@@ -43,6 +43,8 @@ export type DemoState = {
   claimedSets: string[];
   achievements: string[];
   stats: Stats;
+  /** Won on the upgrader's Boost zone: the next upgrade gets ×1.2 chance. */
+  upgradeBoost?: boolean;
 };
 
 export type Toast = { id: number; text: string; tone: "info" | "gold" | "reward" };
@@ -194,7 +196,7 @@ function load(): DemoState {
 // ---------- context ----------
 type OpenResult = { roll: CaseRoll; uid: string } | { error: string };
 export type BonusCaseResult = { kind: "profit"; profit: number } | { kind: "skin" | "jackpot"; skin: Skin } | { kind: "miss" } | { error: string };
-export type UpgradeResult = { won: boolean; chance: number; roll: number; target: Skin } | { error: string };
+export type UpgradeResult = { won: boolean; chance: number; roll: number; target: Skin; outcome: UpgradeOutcome; boosted: boolean; defuseAmount: number } | { error: string };
 export type ContractResult = { skin: Skin } | { error: string };
 export type BattleOutcome = BattleResult | { error: string };
 
@@ -322,18 +324,25 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const target = skinById.get(targetId);
     if (!target || inputs.length === 0 || inputs.length !== itemUids.length) return { error: "Choose items from your collection and a target." };
     if (inputs.length > MAX_UPGRADE_INPUTS) return { error: `Use at most ${MAX_UPGRADE_INPUTS} items.` };
-    const chance = upgradeChance(inventoryValue(inputs), itemValue(targetId));
-    if (chance <= 0) return { error: "The target must be worth more than your items." };
+    const inputValue = inventoryValue(inputs);
+    const base = upgradeChance(inputValue, itemValue(targetId));
+    if (base <= 0) return { error: "The target must be worth more than your items." };
+    const boosted = !!s.upgradeBoost;
+    const chance = boosted ? boostedChance(base) : base;
     const roll = Math.random() * 100;
-    const won = roll < chance;
-    commit((cur, notes) => {
-      let next: DemoState = { ...cur, inventory: cur.inventory.filter((i) => !itemUids.includes(i.uid)) };
+    const outcome = upgradeOutcome(roll, chance);
+    const won = outcome === "win";
+    const defuseAmount = outcome === "defuse" ? Math.max(1, Math.round(inputValue * UPGRADE_DEFUSE_BACK)) : 0;
+    // The items go now; the prize lands when the wheel stops, so the balance and collection never spoil the spin.
+    commit((cur) => ({ ...cur, inventory: cur.inventory.filter((i) => !itemUids.includes(i.uid)), upgradeBoost: false }));
+    window.setTimeout(() => commit((cur, notes) => {
+      let next: DemoState = { ...cur, upgradeBoost: outcome === "boost" };
       next = bump(stat(next, { upgrades: next.stats.upgrades + 1, upgradesWon: next.stats.upgradesWon + (won ? 1 : 0) }), "trade-1");
       if (won) next = addItems(next, [{ skinId: targetId, caseId: null, source: "upgrade" }]);
-      next = addXp(next, 15, notes);
-      return next;
-    });
-    return { won, chance, roll, target };
+      if (defuseAmount) next = addCoins(next, defuseAmount, "Defuse kit bonus (upgrader)");
+      return addXp(next, 15, notes);
+    }), UPGRADE_SPIN_MS);
+    return { won, chance, roll, target, outcome, boosted, defuseAmount };
   }, [commit]);
 
   const contract = useCallback((itemUids: string[]): ContractResult => {
