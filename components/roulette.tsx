@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { sfx } from "@/components/fx";
 import { ItemThumb, rarityHex } from "@/components/skin-art";
-import type { Skin } from "@/types/catalog";
+import { formatMoney } from "@/lib/economy";
+import type { CaseRoll, CashOutcome } from "@/lib/odds";
 
 // Geometry: every card is CARD_WIDTH wide with CARD_GAP between cards.
 export const CARD_WIDTH = 152;
@@ -17,7 +18,22 @@ export const STRIP_LENGTH = 50;
  * WINNER_INDEX * (width + gap) centres the winner, and `stopOffset` (always < half a card) only moves
  * the stop point inside that same card. The item under the marker is therefore always the awarded item.
  */
-export function Roulette({ strip, stopOffset, durationMs, onDone }: { strip: Skin[]; stopOffset: number; durationMs: number; onDone: () => void }) {
+/** Demo-balance card shown on the reel for refund and bonus outcomes. */
+export function CashCard({ cash, className = "h-24" }: { cash: CashOutcome; className?: string }) {
+  return (
+    <div className={`relative grid w-full place-items-center overflow-hidden rounded-md ${className}`} style={{ background: `radial-gradient(circle at 50% 55%, ${cash.color}55, #0f1017 72%)` }}>
+      <div className="text-center">
+        <div className="mx-auto grid h-11 w-11 place-items-center rounded-full border-2 text-xl font-black" style={{ borderColor: cash.color, color: cash.color, boxShadow: `0 0 18px ${cash.color}66` }}>$</div>
+        <div className="mt-1 text-[11px] font-black tabular-nums text-white">{formatMoney(cash.amount)}</div>
+      </div>
+    </div>
+  );
+}
+
+export const reelColor = (r: CaseRoll) => (r.kind === "cash" ? r.cash.color : r.skin.goldTier ? "#f6d477" : rarityHex(r.skin.rarity));
+export const reelLabel = (r: CaseRoll) => (r.kind === "cash" ? `${r.cash.label} · ${formatMoney(r.cash.amount)}` : `${r.skin.weapon} | ${r.skin.name}`);
+
+export function Roulette({ strip, stopOffset, durationMs, onDone }: { strip: CaseRoll[]; stopOffset: number; durationMs: number; onDone: () => void }) {
   const distance = WINNER_INDEX * (CARD_WIDTH + CARD_GAP) + stopOffset;
   const lastCard = useRef(0);
   const [stopped, setStopped] = useState(false);
@@ -42,13 +58,13 @@ export function Roulette({ strip, stopOffset, durationMs, onDone }: { strip: Ski
         onUpdate={onUpdate}
         onAnimationComplete={() => { setStopped(true); onDone(); }}
       >
-        {strip.map((item, index) => {
-          const color = item.goldTier ? "#f6d477" : rarityHex(item.rarity);
+        {strip.map((entry, index) => {
+          const color = reelColor(entry);
           return (
-            <div key={`${item.id}-${index}`} data-roulette-card data-name={`${item.weapon} | ${item.name}`} className={`shrink-0 rounded-lg border bg-[#191b26] p-1.5 transition-transform duration-300 ${stopped && index === WINNER_INDEX ? "winner-flash scale-105 border-white/40" : "border-white/[.07]"} ${stopped && index !== WINNER_INDEX ? "opacity-40" : ""}`} style={{ width: CARD_WIDTH, boxShadow: `inset 0 -3px 0 ${color}`, ["--win" as string]: color }}>
-              <ItemThumb skin={item} className="h-24 w-full" />
-              <div className="mt-1.5 truncate px-0.5 text-xs font-semibold text-white/80">{item.weapon}</div>
-              <div className="truncate px-0.5 pb-1 text-xs text-white/50">{item.name}</div>
+            <div key={index} data-roulette-card data-name={reelLabel(entry)} className={`shrink-0 rounded-lg border bg-[#191b26] p-1.5 transition-transform duration-300 ${stopped && index === WINNER_INDEX ? "winner-flash scale-105 border-white/40" : "border-white/[.07]"} ${stopped && index !== WINNER_INDEX ? "opacity-40" : ""}`} style={{ width: CARD_WIDTH, boxShadow: `inset 0 -3px 0 ${color}`, ["--win" as string]: color }}>
+              {entry.kind === "item" ? <ItemThumb skin={entry.skin} className="h-24 w-full" /> : <CashCard cash={entry.cash} />}
+              <div className="mt-1.5 truncate px-0.5 text-xs font-semibold text-white/80">{entry.kind === "item" ? entry.skin.weapon : "Demo balance"}</div>
+              <div className="truncate px-0.5 pb-1 text-xs text-white/50">{entry.kind === "item" ? entry.skin.name : entry.cash.label}</div>
             </div>
           );
         })}

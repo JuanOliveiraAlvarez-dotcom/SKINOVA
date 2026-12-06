@@ -4,6 +4,7 @@
 import { cases } from "@/lib/data/catalog";
 import { itemValue } from "@/lib/economy";
 import { cachedPools, rollDrop, tierOf, tierRank, type Tier } from "@/lib/odds";
+import { simulateBattle, type BattleMode, type BattleResult } from "@/lib/trade";
 import type { CaseItem, Skin } from "@/types/catalog";
 
 export const BOT_SLOT_MS = 90_000; // one simulated opening every 90 seconds
@@ -95,4 +96,29 @@ export function botInventories(now: number): BotInventory[] {
   });
   inventoryCache = { day, list };
   return list;
+}
+
+// ---------- Simulated bot battles (spectator lobby) ----------
+export const BOT_BATTLE_SLOT_MS = 45_000;
+export const BOT_BATTLE_ROUND_MS = 4_500;
+export type BotBattle = { id: string; startsAt: number; endsAt: number; result: BattleResult; cost: number };
+
+function botBattle(slot: number): BotBattle {
+  const rng = mulberry32(Math.imul(slot, 0x85ebca6b) ^ 0x27d4eb2f);
+  const rounds = 2 + Math.floor(rng() * 5);
+  const bots = 1 + Math.floor(rng() * 3);
+  const mode: BattleMode = rng() < 0.25 ? "crazy" : "classic";
+  const caseIds = Array.from({ length: rounds }, () => pickCase(rng).id);
+  const start = Math.floor(rng() * botNames.length);
+  const names = Array.from({ length: bots + 1 }, (_, i) => botNames[(start + i * 5) % botNames.length]);
+  const result = simulateBattle(caseIds, bots, "", rng, mode, names);
+  const cost = caseIds.reduce((a, id) => a + (cases.find((c) => c.id === id)?.coinCost ?? 0), 0);
+  const startsAt = slot * BOT_BATTLE_SLOT_MS;
+  return { id: `sim-${slot}`, startsAt, endsAt: startsAt + rounds * BOT_BATTLE_ROUND_MS, result, cost };
+}
+
+/** Recent and running simulated battles between bots, newest first. Always shown as simulated. */
+export function botBattles(now: number, count = 6): BotBattle[] {
+  const slot = Math.floor(now / BOT_BATTLE_SLOT_MS);
+  return Array.from({ length: count }, (_, i) => botBattle(slot - i));
 }

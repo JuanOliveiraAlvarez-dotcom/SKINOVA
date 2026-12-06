@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ArrowUpCircle, Bot, Coins, Dices, FileSignature, ShieldCheck, Swords } from "lucide-react";
-import { CASE_RETURN_TARGET, PRICE_SNAPSHOT } from "@/lib/economy";
-import { tiers } from "@/lib/odds";
+import { CASE_RETURN_TARGET, PRICE_SNAPSHOT, formatMoney } from "@/lib/economy";
+import { cases } from "@/lib/data/catalog";
+import { caseOdds, categoryProfiles, formatChance, tiers, type CaseCategory } from "@/lib/odds";
 import { MAX_UPGRADE_CHANCE, UPGRADE_EDGE } from "@/lib/trade";
 
 export const metadata = { title: "How it works — SKINOVA" };
@@ -20,7 +21,7 @@ const blocks = [
   {
     icon: Dices,
     title: "Odds and case prices",
-    body: `Every case uses the same published CS2 rarity odds. A case is priced from the expected item value to target a ${Math.round(CASE_RETURN_TARGET * 100)}% long-run return in demo dollars. The exact average is shown on each case; one opening can return more or less. A pricier case contains pricier items and never improves its rarity odds.`
+    body: `A case's price is set from the value of its items under the standard CS2 rarity split, so that items alone would return about ${Math.round(CASE_RETURN_TARGET * 100)}%. Each case then gets its own odds, including three demo-balance outcomes (half back, full refund and a bonus above the price), tuned so it returns a fixed share of its price for its category — always below 100 %. A pricier case is not a better deal, and no case can grow your balance without limit. The full table is below.`
   },
   {
     icon: Coins,
@@ -57,14 +58,44 @@ export default function HowItWorks() {
         <p className="mt-1 text-white/55">Everything about your demo balance, odds, reference values and simulated players in one place.</p>
       </div>
       <section className="rounded-2xl border border-white/10 bg-[#151720] p-5">
-        <h2 className="font-bold">Rarity odds — identical in every case</h2>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {tiers.map((t) => (
-            <div key={t.tier} className="rounded-xl border px-3 py-2" style={{ borderColor: `${t.color}55`, background: `${t.color}12` }}>
-              <div className="text-xs font-semibold" style={{ color: t.color }}>{t.label}</div>
-              <div className="text-xl font-black tabular-nums">{t.chance.toFixed(2)}%</div>
-            </div>
-          ))}
+        <h2 className="font-bold">Case profiles</h2>
+        <p className="mt-1 text-sm text-white/55">Average return = what one opening gives back on average (items at their demo value plus demo-balance outcomes), as a share of the case price.</p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {(Object.keys(categoryProfiles) as CaseCategory[]).map((k) => {
+            const p = categoryProfiles[k];
+            return (
+              <div key={k} className="rounded-xl border border-white/10 bg-black/20 p-3 text-sm">
+                <div className="font-black uppercase tracking-wide">{k}</div>
+                <div className="text-xs text-white/45">{p.note}</div>
+                <div className="mt-2 text-2xl font-black text-[#ffa31a]">{Math.round(p.target * 100)}%</div>
+                <div className="text-xs text-white/45">average return</div>
+                <ul className="mt-2 space-y-0.5 text-xs text-white/65">{p.cash.map((c) => <li key={c.kind}>{c.label} ({c.multiplier}× price): {c.chance}%</li>)}</ul>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+      <section className="rounded-2xl border border-white/10 bg-[#151720] p-5">
+        <h2 className="font-bold">Exact odds of every case</h2>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-xs tabular-nums">
+            <thead className="text-white/45"><tr><th className="py-1.5 pr-2">Case</th><th className="pr-2">Type</th><th className="pr-2 text-right">Price</th>{tiers.map((t) => <th key={t.tier} className="pr-2 text-right" style={{ color: t.color }}>{t.label}</th>)}<th className="pr-2 text-right">Half back</th><th className="pr-2 text-right">Refund</th><th className="pr-2 text-right">Bonus</th><th className="text-right">Avg. return</th></tr></thead>
+            <tbody>
+              {cases.map((c) => {
+                const o = caseOdds(c);
+                return (
+                  <tr key={c.id} className="border-t border-white/[.06]">
+                    <td className="py-1.5 pr-2 font-semibold"><Link href={`/case/${c.id}`} className="hover:text-[#ffa31a]">{c.name}</Link></td>
+                    <td className="pr-2 text-white/55">{o.category}</td>
+                    <td className="pr-2 text-right">{formatMoney(c.coinCost)}</td>
+                    {o.pools.map((p) => <td key={p.tier} className="pr-2 text-right">{formatChance(p.chance)}</td>)}
+                    {o.cash.map((x) => <td key={x.kind} className="pr-2 text-right">{formatChance(x.chance)}</td>)}
+                    <td className="text-right font-bold">{(o.returnRate * 100).toFixed(1)}%</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       </section>
       <div className="grid gap-3 md:grid-cols-2">

@@ -1,7 +1,7 @@
 // Demo economy. A fixed market-reference snapshot (lib/data/prices.ts) sets a fictional dollar balance stored in cents.
 // Demo dollars cannot be purchased, withdrawn, transferred or exchanged for anything real.
 import { referencePrices, PRICE_SNAPSHOT } from "@/lib/data/prices";
-import { cachedPools } from "@/lib/odds";
+import { cachedPools, caseOdds, referencePools } from "@/lib/odds";
 import type { CaseItem, Skin } from "@/types/catalog";
 
 export { PRICE_SNAPSHOT };
@@ -24,8 +24,14 @@ export function itemValue(skinId: string): number {
   return Math.max(1, Math.round(itemUsd(skinId) * COINS_PER_USD));
 }
 
+/** Average return of one opening (items + demo-balance outcomes), in cents. */
 export function caseExpectedValue(item: CaseItem): number {
-  return cachedPools(item).reduce((sum, pool) => {
+  return caseOdds(item).expectedValue;
+}
+
+/** Item value with the standard CS2 rarity split: the base used to price a case. */
+export function caseBaseValue(item: CaseItem): number {
+  return referencePools(item).reduce((sum, pool) => {
     if (!pool.items.length) return sum;
     const avg = pool.items.reduce((a, s) => a + itemValue(s.id), 0) / pool.items.length;
     return sum + (pool.chance / 100) * avg;

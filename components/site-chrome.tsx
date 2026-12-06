@@ -175,7 +175,7 @@ export function SiteFooter() {
         <Logo />
         <div className="space-y-2 md:pl-8">
           <p><strong className="text-white/70">SKINOVA is an independent CS2 collection simulator and is not affiliated with, endorsed by or connected to Valve.</strong> CS2 names, item renders and case art belong to their owners; images come from the community CSGO-API catalogue.</p>
-          <p>The dollar balance, cases and drops are a free demo with no real value. They cannot be bought, withdrawn, traded, transferred or sent to Steam. Drop odds are shown for every case and a higher price does not improve them. Dollar amounts are approximate market references from a fixed public snapshot, shown for information only; SKINOVA never buys or sells items for money. Rankings, live feeds and battle opponents include simulated bots, always tagged “sim bot”.</p>
+          <p>The dollar balance, cases and drops are a free demo with no real value. They cannot be bought, withdrawn, traded, transferred or sent to Steam. Every case shows its exact odds before opening and returns less than its price on average — a higher price is not a better deal. Dollar amounts are approximate market references from a fixed public snapshot, shown for information only; SKINOVA never buys or sells items for money. Rankings, live feeds and battle opponents include simulated bots, always tagged “sim bot”.</p>
           <p><Link href="/how-it-works" className="font-semibold text-[#ffa31a] hover:underline">How it works: balance, odds, prices and bots</Link></p>
         </div>
       </div>

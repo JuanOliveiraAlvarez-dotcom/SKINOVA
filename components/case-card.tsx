@@ -10,7 +10,7 @@ export type PriceTier = "Budget" | "Standard" | "Premium";
 export const priceTiers: { id: PriceTier; title: string; note: string; max: number }[] = [
   { id: "Budget", title: "Budget cases", note: "Up to $10", max: 1000 },
   { id: "Standard", title: "Standard cases", note: "$10 – $50", max: 5000 },
-  { id: "Premium", title: "Premium cases", note: "Over $50 · pricier items inside, same odds", max: Infinity }
+  { id: "Premium", title: "Premium cases", note: "Over $50 · pricier items inside", max: Infinity }
 ];
 
 export function priceTier(cost: number): PriceTier {

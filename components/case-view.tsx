@@ -7,25 +7,27 @@ import { ArrowLeft, Coins, Info, Layers, X, Zap } from "lucide-react";
 import { useDemo } from "@/components/demo-store";
 import { confetti, sfx } from "@/components/fx";
 import { PriceNote, Usd, priceTitle } from "@/components/price";
-import { CARD_WIDTH, Roulette, STRIP_LENGTH, WINNER_INDEX } from "@/components/roulette";
+import { CARD_WIDTH, CashCard, Roulette, STRIP_LENGTH, WINNER_INDEX, reelColor } from "@/components/roulette";
 import { ItemThumb, SkinArt, rarityHex } from "@/components/skin-art";
 import { useRotation } from "@/components/use-now";
 import { cases } from "@/lib/data/catalog";
 import { weaponCategory } from "@/lib/data/categories";
 import { events, eventKindLabel } from "@/lib/data/events";
-import { cachedPools, formatChance, itemChance, rollDrop, tierOf, tierRank } from "@/lib/odds";
+import { caseOdds, categoryProfiles, formatChance, itemChance, rollCase, tierOf, tierRank, type CaseRoll } from "@/lib/odds";
 
 const byValue = (a: Skin, b: Skin) => itemValue(b.id) - itemValue(a.id);
-import { caseExpectedValue, caseReturnPercent, caseValueRange, coinsToUsd, formatMoney, formatUsd, itemValue } from "@/lib/economy";
+import { caseValueRange, coinsToUsd, formatMoney, formatUsd, itemValue } from "@/lib/economy";
 import { EVENT_XP_MULTIPLIER } from "@/lib/progression";
 import type { Skin } from "@/types/catalog";
 
-type Phase = { kind: "idle" } | { kind: "spinning"; strip: Skin[]; offset: number; result: Skin } | { kind: "result"; result: Skin; resolved: null | "kept" | "sold" };
+type Phase = { kind: "idle" } | { kind: "spinning"; strip: CaseRoll[]; offset: number; result: CaseRoll } | { kind: "result"; result: CaseRoll; resolved: null | "kept" | "sold"; balanceBefore: number };
+const rollRank = (r: CaseRoll) => (r.kind === "cash" ? (r.cash.kind === "bonus" ? 3 : 1) : tierRank[tierOf(r.skin) ?? "Mil-Spec"]);
 
 export function CaseView({ id }: { id: string }) {
   const item = cases.find((c) => c.id === id)!;
   const event = events.find((e) => e.id === item.eventId);
-  const pools = cachedPools(item);
+  const odds = caseOdds(item);
+  const pools = odds.pools;
   const { state, hydrated, openCase, resolveDrop } = useDemo();
   const rotation = useRotation();
   const reduceMotion = useReducedMotion();
@@ -36,7 +38,8 @@ export function CaseView({ id }: { id: string }) {
   const live = !!item.eventId && rotation.live.includes(item.eventId);
   const affordable = state.coins >= item.coinCost;
   const range = caseValueRange(item);
-  const ev = caseExpectedValue(item);
+  const ev = odds.expectedValue;
+  const balanceRef = useRef(0);
 
   // Leaving the page mid-drop keeps the item, so nothing is lost.
   const resolveRef = useRef(resolveDrop);
@@ -45,13 +48,15 @@ export function CaseView({ id }: { id: string }) {
 
   const start = useCallback(() => {
     setError(null);
+    balanceRef.current = state.coins - item.coinCost;
     const res = openCase(item);
     if ("error" in res) { setError(res.error); return; }
     pendingRef.current = true;
-    const strip = Array.from({ length: STRIP_LENGTH }, (_, i) => (i === WINNER_INDEX ? res.skin : rollDrop(pools)));
-    setPhase({ kind: "spinning", strip, offset: Math.round((Math.random() * 2 - 1) * (CARD_WIDTH / 2 - 16)), result: res.skin });
+    // The outcome is already decided; filler cards are drawn with the same odds and never change it.
+    const strip = Array.from({ length: STRIP_LENGTH }, (_, i) => (i === WINNER_INDEX ? res.roll : rollCase(item)));
+    setPhase({ kind: "spinning", strip, offset: Math.round((Math.random() * 2 - 1) * (CARD_WIDTH / 2 - 16)), result: res.roll });
     window.setTimeout(() => document.getElementById("opening-stage")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
-  }, [item, openCase, pools]);
+  }, [item, openCase, state.coins]);
 
   const resolve = (outcome: "kept" | "sold") => {
     if (phase.kind !== "result" || phase.resolved) return;
@@ -87,10 +92,16 @@ export function CaseView({ id }: { id: string }) {
             {phase.kind === "spinning" ? (
               <div className="w-full">
                 <Roulette strip={phase.strip} stopOffset={phase.offset} durationMs={duration} onDone={() => {
-                  const rank = tierRank[tierOf(phase.result) ?? "Mil-Spec"];
+                  const result = phase.result;
+                  const rank = rollRank(result);
                   sfx.reveal(rank);
-                  if (rank >= 3) confetti(rank === 4 ? ["#f6d477", "#ffe7a3", "#ffffff"] : ["#eb4b4b", "#ff9b9b", "#ffffff"]);
-                  window.setTimeout(() => setPhase({ kind: "result", result: phase.result, resolved: null }), reduceMotion ? 0 : 650);
+                  if (result.kind === "cash") { if (result.cash.kind !== "partial") sfx.coin(); if (result.cash.kind === "bonus") confetti(["#ffa31a", "#ffd27a", "#ffffff"]); }
+                  else if (rank >= 3) confetti(rank === 4 ? ["#f6d477", "#ffe7a3", "#ffffff"] : ["#eb4b4b", "#ff9b9b", "#ffffff"]);
+                  window.setTimeout(() => {
+                    // Demo-balance outcomes are credited as soon as they are revealed.
+                    if (result.kind === "cash") { resolveDrop("kept"); pendingRef.current = false; }
+                    setPhase({ kind: "result", result, resolved: result.kind === "cash" ? "kept" : null, balanceBefore: balanceRef.current });
+                  }, reduceMotion ? 0 : 650);
                 }} />
               </div>
             ) : (
@@ -113,21 +124,32 @@ export function CaseView({ id }: { id: string }) {
             {error && <p className="text-sm text-red-300">{error}</p>}
           </div>
 
-          <div className="mx-auto mt-6 grid max-w-4xl grid-cols-2 gap-2 sm:grid-cols-5">
+          <div className="mx-auto mt-6 mb-1.5 max-w-4xl text-center text-[11px] font-bold uppercase tracking-[.14em] text-white/40">Exact odds of this case · {odds.category} profile: {categoryProfiles[odds.category].note}</div>
+          <div className="mx-auto grid max-w-4xl grid-cols-2 gap-2 sm:grid-cols-5">
             {pools.map((p) => (
               <div key={p.tier} className="rounded-lg border border-white/[.07] bg-black/25 px-3 py-2 text-center" style={{ boxShadow: `inset 0 -2px 0 ${p.color}` }}>
                 <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: p.color }}>{p.label}</div>
-                <div className="text-lg font-black tabular-nums">{p.chance.toFixed(2)}%</div>
+                <div className="text-lg font-black tabular-nums">{formatChance(p.chance)}</div>
                 <div className="text-[11px] text-white/40">{p.fallback ?? `${p.items.length} item${p.items.length === 1 ? "" : "s"}`}</div>
+              </div>
+            ))}
+          </div>
+          <div className="mx-auto mt-2 grid max-w-4xl grid-cols-3 gap-2">
+            {odds.cash.map((c) => (
+              <div key={c.kind} className="flex items-center gap-2 rounded-lg border border-white/[.07] bg-black/25 px-3 py-2" style={{ boxShadow: `inset 0 -2px 0 ${c.color}` }}>
+                <span className="hidden h-8 w-8 shrink-0 place-items-center rounded-full border-2 text-sm font-black sm:grid" style={{ borderColor: c.color, color: c.color }}>$</span>
+                <div className="min-w-0 text-left">
+                  <div className="truncate text-[11px] font-bold uppercase tracking-wide" style={{ color: c.color }}>{c.label}</div>
+                  <div className="text-sm font-black tabular-nums">{formatChance(c.chance)} <span className="font-semibold text-white/50">→ {formatMoney(c.amount)}</span></div>
+                </div>
               </div>
             ))}
           </div>
           <div className="mx-auto mt-2 flex max-w-4xl flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-white/45">
             <span title={priceTitle}>Items worth <strong className="text-white/75">{formatUsd(coinsToUsd(range.min))} – {formatUsd(coinsToUsd(range.max))}</strong></span>
-            <span>Average drop <strong className="text-white/75">{formatMoney(ev)}</strong></span>
-            <span>Average return <strong className="text-white/75">{caseReturnPercent(item).toFixed(1)}%</strong> of case cost</span>
+            <span>Average return <strong className="text-white/75">{formatMoney(ev)} ({(odds.returnRate * 100).toFixed(1)}% of the price)</strong></span>
           </div>
-          <p className="mx-auto mt-2 flex max-w-3xl items-start justify-center gap-1.5 text-center text-[11px] text-white/35"><Info size={12} className="mt-0.5 shrink-0" />The average is calculated across many simulated openings; one opening can return more or less. Rarity odds stay the same across cases, so a higher price never improves them. Demo dollars and item values are fictional and cannot be withdrawn or transferred. The average does not guarantee any single result.</p>
+          <p className="mx-auto mt-2 flex max-w-3xl items-start justify-center gap-1.5 text-center text-[11px] text-white/40"><Info size={12} className="mt-0.5 shrink-0" />The demo balance and every item are free and fictional: they cannot be transferred and have no economic value. No deposits, purchases, withdrawals or payments exist. Each case returns less than its price on average, so the balance cannot grow without limit. The animation is decided before it starts and never changes the odds.</p>
         </div>
       </section>
 
@@ -157,7 +179,9 @@ export function CaseView({ id }: { id: string }) {
       <AnimatePresence>
         {phase.kind === "result" && (
           <ResultDialog
-            skin={phase.result}
+            roll={phase.result}
+            balanceBefore={phase.balanceBefore}
+            balance={state.coins}
             caseName={item.name}
             resolved={phase.resolved}
             canOpenAgain={state.coins >= item.coinCost}
@@ -184,49 +208,63 @@ function ContentItem({ skin, chance }: { skin: Skin; chance: number }) {
   );
 }
 
-function ResultDialog({ skin, caseName, resolved, canOpenAgain, cost, onKeep, onSell, onClose, onAgain }: {
-  skin: Skin; caseName: string; resolved: null | "kept" | "sold"; canOpenAgain: boolean; cost: number;
+function ResultDialog({ roll, balanceBefore, balance, caseName, resolved, canOpenAgain, cost, onKeep, onSell, onClose, onAgain }: {
+  roll: CaseRoll; balanceBefore: number; balance: number; caseName: string; resolved: null | "kept" | "sold"; canOpenAgain: boolean; cost: number;
   onKeep: () => void; onSell: () => void; onClose: () => void; onAgain: () => void;
 }) {
-  const color = skin.goldTier ? "#f6d477" : rarityHex(skin.rarity);
-  const value = itemValue(skin.id);
+  const color = reelColor(roll);
+  const value = roll.kind === "cash" ? roll.cash.amount : itemValue(roll.skin.id);
   const diff = value - cost;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+  const skin = roll.kind === "item" ? roll.skin : null;
+  const received = roll.kind === "cash" ? `+${formatMoney(value)} demo balance` : resolved === "sold" ? `Sold for ${formatMoney(value)}` : resolved === "kept" ? `Item worth ${formatMoney(value)} kept` : `Item worth ${formatMoney(value)}`;
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm">
-      <motion.div role="dialog" aria-modal="true" aria-labelledby="result-title" initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 220, damping: 18 }} className="relative w-full max-w-md rounded-2xl border bg-[#101511] p-5 text-center shadow-2xl" style={{ borderColor: `${color}88`, boxShadow: `0 0 60px ${color}40` }}>
+      <motion.div role="dialog" aria-modal="true" aria-labelledby="result-title" initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 220, damping: 18 }} className="relative w-full max-w-md rounded-2xl border bg-[#12131b] p-5 text-center shadow-2xl" style={{ borderColor: `${color}88`, boxShadow: `0 0 60px ${color}40` }}>
         <button type="button" onClick={onClose} aria-label="Close result" className="absolute right-3 top-3 rounded-lg p-1.5 text-white/50 hover:bg-white/5 hover:text-white"><X size={18} /></button>
-        <div className="text-sm font-bold uppercase tracking-wider" style={{ color }}>{skin.goldTier ? "★ Rare gold drop" : `${skin.rarity} drop`}</div>
-        <div className={`mt-3 ${skin.goldTier ? "gold-drop-reveal" : ""}`}><SkinArt skin={skin} large /></div>
-        <h2 id="result-title" className="display mt-3 text-3xl font-black leading-tight" style={skin.goldTier ? { color: "#ffe7a3" } : undefined}>{skin.name}</h2>
-        <p className="text-sm text-white/60">{skin.weapon} · {weaponCategory(skin.weapon)} · <span style={{ color }}>{skin.goldTier ? "Gold (knife/gloves)" : skin.rarity}</span></p>
-        <div className="mt-3 flex items-center justify-center gap-3">
-          <span className="text-2xl font-black"><Usd skinId={skin.id} /></span>
-          <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${diff >= 0 ? "bg-[#ffa31a]/15 text-[#ffc670]" : "bg-white/[.06] text-white/55"}`}>{diff >= 0 ? "+" : "−"}{formatMoney(Math.abs(diff))} vs case price</span>
-        </div>
-        <p className="mt-1 text-xs text-white/40">From {caseName}. Approximate market reference for information only; this drop has no cash value.</p>
+        <div className="text-sm font-bold uppercase tracking-wider" style={{ color }}>{roll.kind === "cash" ? "Demo balance outcome" : skin!.goldTier ? "★ Rare gold drop" : `${skin!.rarity} drop`}</div>
+        {roll.kind === "cash" ? (
+          <>
+            <div className="mx-auto mt-3 max-w-[220px]"><CashCard cash={roll.cash} className="h-40" /></div>
+            <h2 id="result-title" className="display mt-3 text-3xl font-black leading-tight">{roll.cash.label}</h2>
+            <p className="text-sm text-white/60">{roll.cash.multiplier}× the case price, added to your demo balance.</p>
+          </>
+        ) : (
+          <>
+            <div className={`mt-3 ${skin!.goldTier ? "gold-drop-reveal" : ""}`}><SkinArt skin={skin!} large /></div>
+            <h2 id="result-title" className="display mt-3 text-3xl font-black leading-tight" style={skin!.goldTier ? { color: "#ffe7a3" } : undefined}>{skin!.name}</h2>
+            <p className="text-sm text-white/60">{skin!.weapon} · {weaponCategory(skin!.weapon)} · <span style={{ color }}>{skin!.goldTier ? "Gold (knife/gloves)" : skin!.rarity}</span></p>
+          </>
+        )}
 
-        {resolved === null ? (
-          <div className="mt-5 grid gap-2">
+        <div className="mt-4 grid grid-cols-3 gap-1.5 text-left text-xs">
+          <div className="rounded-lg bg-white/[.04] px-2.5 py-2"><div className="text-white/45">Case cost</div><div className="text-sm font-black tabular-nums">−{formatMoney(cost)}</div></div>
+          <div className="rounded-lg bg-white/[.04] px-2.5 py-2"><div className="text-white/45">You got</div><div className={`text-sm font-black tabular-nums ${diff >= 0 ? "text-[#3fd18c]" : ""}`}>{formatMoney(value)}</div></div>
+          <div className="rounded-lg bg-white/[.04] px-2.5 py-2"><div className="text-white/45">Balance</div><div className="text-sm font-black tabular-nums">{formatMoney(balance)}</div></div>
+        </div>
+        <p className="mt-1.5 text-xs text-white/45">{received} · {diff >= 0 ? "+" : "−"}{formatMoney(Math.abs(diff))} vs case price · balance before opening {formatMoney(balanceBefore + cost)}</p>
+
+        {resolved === null && skin ? (
+          <div className="mt-4 grid gap-2">
             <button type="button" onClick={onKeep} className="flex items-center justify-center gap-2 rounded-xl bg-[#ffa31a] px-4 py-3 text-base font-bold text-[#1a1206] hover:bg-[#ffb84d]"><Layers size={18} /> Add to collection</button>
             <button type="button" onClick={onSell} className="flex items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/85 hover:border-white/35"><Coins size={16} /> Sell for {formatMoney(value)}</button>
-            <p className="text-xs text-white/40">Selling adds the fictional dollar value to your balance. Closing this window keeps the item.</p>
+            <p className="text-xs text-white/40">From {caseName}. Selling adds the fictional dollar value to your balance. Closing this window keeps the item.</p>
           </div>
         ) : (
-          <div className="mt-5 grid gap-2">
-            <p className="rounded-lg bg-white/[.04] px-3 py-2 text-sm text-white/70">{resolved === "kept" ? "Added to your collection." : `Sold for ${formatMoney(value)}.`}</p>
+          <div className="mt-4 grid gap-2">
             <div className="grid grid-cols-2 gap-2">
               <Link href="/collection" className="rounded-xl border border-white/15 px-3 py-3 text-sm font-semibold hover:border-white/35">View collection</Link>
               <button type="button" onClick={onClose} className="rounded-xl border border-white/15 px-3 py-3 text-sm font-semibold hover:border-white/35">Back to case</button>
             </div>
-            <button type="button" onClick={onAgain} disabled={!canOpenAgain} className="rounded-xl bg-white/[.07] px-3 py-2.5 text-sm font-semibold text-white/80 hover:bg-white/10 disabled:opacity-40">Open again · {formatMoney(cost)}</button>
+            <button type="button" onClick={onAgain} disabled={!canOpenAgain} className="rounded-xl bg-[#ffa31a] px-3 py-2.5 text-sm font-bold text-[#1a1206] hover:bg-[#ffb84d] disabled:opacity-40">Open again · {formatMoney(cost)}</button>
           </div>
         )}
+        <p className="mt-3 text-[10px] text-white/30">Free, fictional demo balance and items · not transferable · no economic value.</p>
       </motion.div>
     </motion.div>
   );

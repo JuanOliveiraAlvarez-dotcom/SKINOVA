@@ -70,10 +70,13 @@ export function upgradeTargets(input: number) {
 }
 
 // ---------- Case battles ----------
-export const BATTLE_MAX_ROUNDS = 5;
+export const BATTLE_MAX_ROUNDS = 10;
+/** classic: highest total takes everything · crazy: lowest total takes everything. */
+export type BattleMode = "classic" | "crazy";
 export const BATTLE_BOT_NAMES = ["Bot Alpha", "Bot Bravo", "Bot Charlie", "Bot Delta", "Bot Echo", "Bot Foxtrot"];
 
 export type BattleResult = {
+  mode: BattleMode;
   caseIds: string[];
   players: string[]; // index 0 is you, the others are demo bots
   drops: string[][]; // drops[round][player] = skin id
@@ -81,12 +84,15 @@ export type BattleResult = {
   winner: number;
 };
 
-/** Everyone opens the same cases; the highest total value takes every item. Ties go to a random tied player. */
-export function simulateBattle(caseIds: string[], bots: number, you: string, rng: () => number = Math.random): BattleResult {
-  const players = [you, ...BATTLE_BOT_NAMES.slice(0, bots)];
+/**
+ * Everyone opens the same cases with each case's item odds (demo-balance outcomes only apply to single
+ * openings). Classic: highest total takes every item; crazy: lowest total does. Ties go to a random tied player.
+ */
+export function simulateBattle(caseIds: string[], bots: number, you: string, rng: () => number = Math.random, mode: BattleMode = "classic", names: string[] = BATTLE_BOT_NAMES): BattleResult {
+  const players = you ? [you, ...names.slice(0, bots)] : names.slice(0, bots + 1);
   const drops = caseIds.map((id) => players.map(() => rollDrop(cachedPools(caseMap.get(id)!), rng).id));
   const totals = players.map((_, p) => drops.reduce((sum, round) => sum + itemValue(round[p]), 0));
-  const best = Math.max(...totals);
+  const best = mode === "crazy" ? Math.min(...totals) : Math.max(...totals);
   const tied = totals.map((t, i) => (t === best ? i : -1)).filter((i) => i >= 0);
-  return { caseIds, players, drops, totals, winner: tied[Math.floor(rng() * tied.length)] };
+  return { mode, caseIds, players, drops, totals, winner: tied[Math.floor(rng() * tied.length)] };
 }

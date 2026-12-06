@@ -6,13 +6,13 @@ import { achievements, type AchievementProgress } from "@/lib/achievements";
 import { cases, skins } from "@/lib/data/catalog";
 import { bonusCaseJackpotChance, bonusCaseSkin, bonusCases } from "@/lib/data/bonus-cases";
 import { formatMoney, itemValue } from "@/lib/economy";
-import { cachedPools, rollDrop, tierOf, tierRank, type Tier } from "@/lib/odds";
+import { rollCase, tierOf, tierRank, type CaseRoll, type Tier } from "@/lib/odds";
 import {
   EVENT_XP_MULTIPLIER, REFILL_AMOUNT, REFILL_THRESHOLD, STARTING_COINS, checkInReward, collectionSets, dayKey, eventRotation,
   isYesterday, levelCoinReward, levelFromXp, levelItemRewards, missions, xpForDrop, type MissionId
 } from "@/lib/progression";
 import {
-  BATTLE_MAX_ROUNDS, CONTRACT_SIZE, MAX_UPGRADE_INPUTS, contractTier, rollContract, simulateBattle, upgradeChance, type BattleResult
+  BATTLE_MAX_ROUNDS, CONTRACT_SIZE, MAX_UPGRADE_INPUTS, contractTier, rollContract, simulateBattle, upgradeChance, type BattleMode, type BattleResult
 } from "@/lib/trade";
 import type { CaseItem, Skin } from "@/types/catalog";
 
@@ -22,7 +22,8 @@ export type ItemSource = "case" | "level" | "upgrade" | "contract" | "battle";
 export type InventoryItem = { uid: string; skinId: string; caseId: string | null; source: ItemSource; at: number };
 export type CoinEntry = { at: number; amount: number; reason: string; balance: number };
 export type DropRecord = { uid: string; skinId: string; caseId: string; at: number; outcome: "kept" | "sold" };
-type Pending = { uid: string; skinId: string; caseId: string; at: number };
+/** An opening waiting for its roulette to stop: an item to keep or sell, or a demo-balance outcome to credit. */
+type Pending = { uid: string; skinId: string; caseId: string; at: number; cash?: { amount: number; label: string } };
 type Daily = { day: string; progress: Partial<Record<MissionId, number>>; claimed: MissionId[]; checkedIn: boolean; refillUsed: boolean };
 type Stats = {
   opened: number; spent: number; sold: number; earned: number; upgrades: number; upgradesWon: number;
@@ -139,6 +140,11 @@ const label = (skin: Skin) => `${skin.weapon} | ${skin.name}`;
 function finalize(s: DemoState, outcome: "kept" | "sold", notes: string[]): DemoState {
   if (!s.pending) return s;
   const p = s.pending;
+  if (p.cash) {
+    const caseName = caseById.get(p.caseId)?.name ?? "case";
+    const next = addCoins({ ...rollDay(s), pending: null }, p.cash.amount, `${p.cash.label} from ${caseName}`);
+    return addXp(next, xpForDrop["Mil-Spec"], notes);
+  }
   const skin = skinById.get(p.skinId)!;
   const tier = tierOf(skin) ?? "Mil-Spec";
   const caseItem = caseById.get(p.caseId);
@@ -187,7 +193,7 @@ function load(): DemoState {
 }
 
 // ---------- context ----------
-type OpenResult = { skin: Skin; uid: string } | { error: string };
+type OpenResult = { roll: CaseRoll; uid: string } | { error: string };
 export type BonusCaseResult = { kind: "profit"; profit: number } | { kind: "skin" | "jackpot"; skin: Skin } | { kind: "miss" } | { error: string };
 export type UpgradeResult = { won: boolean; chance: number; roll: number; target: Skin } | { error: string };
 export type ContractResult = { skin: Skin } | { error: string };
@@ -206,7 +212,7 @@ type DemoApi = {
   sellOwned: (itemUids: string[]) => void;
   upgrade: (itemUids: string[], targetId: string) => UpgradeResult;
   contract: (itemUids: string[]) => ContractResult;
-  battle: (caseIds: string[], bots: number) => BattleOutcome;
+  battle: (caseIds: string[], bots: number, mode?: BattleMode, revealDelayMs?: number) => BattleOutcome;
   claimMission: (id: MissionId) => void;
   claimAchievement: (id: string) => void;
   checkIn: () => void;
@@ -242,7 +248,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 5000);
   }, []);
 
-  const commit = useCallback((fn: (s: DemoState, notes: string[]) => DemoState) => {
+  const commit = useCallback((fn: (s: DemoState, notes: string[]) => DemoState, toastDelayMs = 0) => {
     const notes: string[] = [];
     let next = fn(rollDay(ref.current), notes);
     const value = inventoryValue(next.inventory);
@@ -254,7 +260,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     }
     ref.current = next;
     setState(next);
-    notes.forEach((n) => toast(n, "reward"));
+    // Battles delay their notes until the animation has revealed the result.
+    if (toastDelayMs > 0) window.setTimeout(() => notes.forEach((n) => toast(n, "reward")), toastDelayMs);
+    else notes.forEach((n) => toast(n, "reward"));
   }, [toast]);
 
   const openBonusCase = useCallback((caseId: string): BonusCaseResult => {
@@ -294,15 +302,19 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const s = rollDay(ref.current);
     if (s.pending) return { error: "Resolve your current drop first." };
     if (s.coins < item.coinCost) return { error: "Not enough demo balance." };
-    const skin = rollDrop(cachedPools(item));
+    const roll = rollCase(item);
     const id = uid();
+    const at = Date.now();
+    const pending: Pending = roll.kind === "item"
+      ? { uid: id, skinId: roll.skin.id, caseId: item.id, at }
+      : { uid: id, skinId: "", caseId: item.id, at, cash: { amount: roll.cash.amount, label: roll.cash.label } };
     commit((cur) => {
       let next = addCoins(cur, -item.coinCost, `Opened ${item.name}`, false);
       next = bump(next, "open-3");
       if (item.eventId) next = bump(next, "open-event");
-      return { ...stat(next, { opened: next.stats.opened + 1, spent: next.stats.spent + item.coinCost }), pending: { uid: id, skinId: skin.id, caseId: item.id, at: Date.now() } };
+      return { ...stat(next, { opened: next.stats.opened + 1, spent: next.stats.spent + item.coinCost }), pending };
     });
-    return { skin, uid: id };
+    return { roll, uid: id };
   }, [commit]);
 
   const upgrade = useCallback((itemUids: string[], targetId: string): UpgradeResult => {
@@ -339,7 +351,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     return { skin: out.skin };
   }, [commit]);
 
-  const battle = useCallback((caseIds: string[], bots: number): BattleOutcome => {
+  const battle = useCallback((caseIds: string[], bots: number, mode: BattleMode = "classic", revealDelayMs = 0): BattleOutcome => {
     const s = rollDay(ref.current);
     const list = caseIds.map((id) => caseById.get(id)).filter((c): c is CaseItem => !!c);
     if (list.length === 0 || list.length !== caseIds.length || list.length > BATTLE_MAX_ROUNDS) return { error: `Pick 1–${BATTLE_MAX_ROUNDS} cases.` };
@@ -347,7 +359,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const cost = list.reduce((a, c) => a + c.coinCost, 0);
     if (s.coins < cost) return { error: "Not enough demo balance." };
     if (s.pending) return { error: "Resolve your current drop first." };
-    const result = simulateBattle(caseIds, bots, s.name);
+    const result = simulateBattle(caseIds, bots, s.name, Math.random, mode);
     const won = result.winner === 0;
     commit((cur, notes) => {
       let next = addCoins(cur, -cost, `Case battle (${list.length} case${list.length > 1 ? "s" : ""} vs ${bots} bot${bots > 1 ? "s" : ""})`, false);
@@ -357,7 +369,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       for (const round of result.drops) next = obtained(next, skinById.get(round[0])!);
       if (won) next = addItems(next, result.drops.flatMap((round, r) => round.map((skinId) => ({ skinId, caseId: caseIds[r], source: "battle" as const }))));
       return addXp(next, result.drops.reduce((a, round) => a + xpForDrop[tierOf(skinById.get(round[0])!) ?? "Mil-Spec"], 0), notes);
-    });
+    }, revealDelayMs);
     return result;
   }, [commit]);
 
