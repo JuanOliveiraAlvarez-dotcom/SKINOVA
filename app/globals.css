@@ -107,8 +107,17 @@ body{background:
 .gold-charge{animation:gold-charge .9s ease-in-out infinite}
 @keyframes gold-charge{0%,100%{box-shadow:0 0 0 0 rgba(255,210,63,.0),0 0 30px rgba(255,210,63,.5)}50%{box-shadow:0 0 0 6px rgba(255,210,63,.25),0 0 60px rgba(255,210,63,.9)}}
 /* staggered entrance for case grids */
-.tile-in{animation:tile-in .5s cubic-bezier(.2,.8,.2,1) both}
-@keyframes tile-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.gold-spark,.gold-holo,.gold-shake,.gold-charge,.tile-in,.gold-rays{animation:none}}
-.tile-in:nth-child(1){animation-delay:0ms}.tile-in:nth-child(2){animation-delay:45ms}.tile-in:nth-child(3){animation-delay:90ms}.tile-in:nth-child(4){animation-delay:135ms}.tile-in:nth-child(5){animation-delay:180ms}.tile-in:nth-child(6){animation-delay:225ms}.tile-in:nth-child(7){animation-delay:270ms}.tile-in:nth-child(8){animation-delay:315ms}.tile-in:nth-child(9){animation-delay:360ms}.tile-in:nth-child(10){animation-delay:405ms}.tile-in:nth-child(11){animation-delay:450ms}.tile-in:nth-child(12){animation-delay:495ms}
+.tile-in{animation:tile-in .65s cubic-bezier(.2,.8,.2,1) both;transform-origin:50% 100%}
+@keyframes tile-in{from{opacity:0;transform:perspective(900px) rotateX(48deg) translateY(40px) translateZ(-90px)}60%{opacity:1}to{opacity:1;transform:none}}
+.case-glare{background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.16),transparent 48%);mix-blend-mode:screen}
+.float-3d{animation:float-3d 5s ease-in-out infinite;transform-style:preserve-3d}
+@keyframes float-3d{0%,100%{transform:translateY(0) rotateY(-16deg) rotateZ(-3deg)}50%{transform:translateY(-8px) rotateY(16deg) rotateZ(3deg)}}
+.tab3d-wrap{perspective:700px}
+.tab3d{transform:rotateX(24deg) translateY(4px) scale(.95);transform-origin:50% 100%;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .3s,border-color .3s}
+.tab3d-wrap:hover .tab3d{transform:rotateX(10deg) translateY(1px) scale(.98)}
+.tab3d[data-active=true],.tab3d-wrap:hover .tab3d[data-active=true]{transform:translateY(-4px) scale(1.02)}
+.banner-floor{background-image:linear-gradient(var(--floor) 1px,transparent 1px),linear-gradient(90deg,var(--floor) 1px,transparent 1px);background-size:44px 44px;transform:perspective(500px) rotateX(62deg);transform-origin:50% 100%;-webkit-mask-image:linear-gradient(to top,#000,transparent 85%);mask-image:linear-gradient(to top,#000,transparent 85%);animation:floor-move 3s linear infinite}
+@keyframes floor-move{to{background-position:0 44px}}
+@media (prefers-reduced-motion:reduce){.gold-spark,.gold-holo,.gold-shake,.gold-charge,.tile-in,.gold-rays,.float-3d,.banner-floor{animation:none}}
+.tile-in:nth-child(1){animation-delay:0ms}.tile-in:nth-child(2){animation-delay:35ms}.tile-in:nth-child(3){animation-delay:70ms}.tile-in:nth-child(4){animation-delay:105ms}.tile-in:nth-child(5){animation-delay:140ms}.tile-in:nth-child(6){animation-delay:175ms}.tile-in:nth-child(7){animation-delay:210ms}.tile-in:nth-child(8){animation-delay:245ms}.tile-in:nth-child(9){animation-delay:280ms}.tile-in:nth-child(10){animation-delay:315ms}.tile-in:nth-child(11){animation-delay:350ms}.tile-in:nth-child(12){animation-delay:385ms}.tile-in:nth-child(13){animation-delay:420ms}.tile-in:nth-child(14){animation-delay:455ms}.tile-in:nth-child(15){animation-delay:490ms}.tile-in:nth-child(16){animation-delay:525ms}.tile-in:nth-child(17){animation-delay:560ms}.tile-in:nth-child(18){animation-delay:595ms}.tile-in:nth-child(19){animation-delay:630ms}.tile-in:nth-child(20){animation-delay:665ms}.tile-in:nth-child(21){animation-delay:700ms}.tile-in:nth-child(22){animation-delay:735ms}.tile-in:nth-child(23){animation-delay:770ms}.tile-in:nth-child(24){animation-delay:805ms}.tile-in:nth-child(25){animation-delay:840ms}.tile-in:nth-child(26){animation-delay:875ms}.tile-in:nth-child(27){animation-delay:910ms}.tile-in:nth-child(28){animation-delay:945ms}.tile-in:nth-child(29){animation-delay:980ms}.tile-in:nth-child(30){animation-delay:1015ms}
 .dk-led{animation:dk-led .5s steps(2,start) infinite}@keyframes dk-led{to{opacity:.15}}

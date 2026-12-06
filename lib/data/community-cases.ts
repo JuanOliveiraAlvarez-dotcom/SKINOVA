@@ -74,5 +74,68 @@ export const communitySpecs: CommunitySpec[] = [
     description: "Every drop is a knife. Up to a Karambit Ruby.",
     cover: "karambit-ruby",
     odds: [["kukri-knife-scorched", 40], ["paracord-knife-damascus-steel", 30], ["bowie-knife-lore", 20], ["stiletto-knife-fade", 8], ["karambit-ruby", 2]]
+  },
+  {
+    id: "penny-pistols", name: "PENNY PISTOLS", tag: "STARTER", tone: "lime", icon: "•",
+    description: "Pistols for pocket change, with a 5 % shot at a Glock Bullet Queen.",
+    odds: [["usp-s-pc-grn", 45], ["glock-18-umbral-rabbit", 30], ["desert-eagle-trigger-discipline", 20], ["glock-18-bullet-queen", 5]]
+  },
+  {
+    id: "awp-only", name: "AWP ONLY", tag: "SNIPERS", tone: "orange", icon: "⌖",
+    description: "Six AWPs from Capillary to Desert Hydra.",
+    cover: "awp-desert-hydra",
+    odds: [["awp-capillary", 40], ["awp-atheris", 30], ["awp-chromatic-aberration", 18], ["awp-printstream", 8], ["awp-asiimov", 3.5], ["awp-desert-hydra", 0.5]]
+  },
+  {
+    id: "deagle-duel", name: "DEAGLE DUEL", tag: "50 / 50", tone: "red", icon: "◒",
+    description: "Code Red or Ocean Drive: a fair coin between two Deagles.",
+    odds: [["desert-eagle-code-red", 50], ["desert-eagle-ocean-drive", 50]]
+  },
+  {
+    id: "m4-master", name: "M4 MASTER", tag: "RIFLES", tone: "blue", icon: "≡",
+    description: "M4A4 and M4A1-S finishes up to a Printstream.",
+    odds: [["m4a4-turbine", 40], ["m4a4-spider-lily", 30], ["m4a4-temukau", 17], ["m4a1-s-player-two", 10], ["m4a1s-printstream", 3]]
+  },
+  {
+    id: "ak-ladder", name: "AK LADDER", tag: "CLIMB", tone: "gold", icon: "⇡",
+    description: "Every step is an AK-47 — the top rung is Gold Arabesque.",
+    odds: [["ak-47-steel-delta", 45], ["ak-47-slate", 30], ["ak-47-head-shot", 15], ["ak-47-nightwish", 8], ["ak-vulcan", 1.8], ["ak-47-gold-arabesque", 0.2]]
+  },
+  {
+    id: "pink-paradise", name: "PINK PARADISE", tag: "70 / 30", tone: "violet", icon: "❀",
+    description: "Classified only: a Fairy Tale, or a Death Strike three times in ten.",
+    odds: [["five-seven-fairy-tale", 70], ["ssg-08-death-strike", 30]]
+  },
+  {
+    id: "butterfly-five", name: "BUTTERFLY 5%", tag: "95 / 5", tone: "red", icon: "✦",
+    description: "Five percent for a Butterfly Knife Gamma Doppler.",
+    odds: [["mac-10-saib-oni", 95], ["butterfly-knife-gamma-doppler", 5]]
+  },
+  {
+    id: "hands-up", name: "HANDS UP", tag: "GLOVES 50%", tone: "violet", icon: "✋",
+    description: "Half the openings are gloves, from Hydra to Crimson Kimono.",
+    cover: "gloves-crimson-kimono",
+    odds: [["usp-s-black-lotus", 50], ["hydra-gloves-case-hardened", 30], ["specialist-gloves-field-agent", 14], ["driver-gloves-snow-leopard", 5.5], ["gloves-crimson-kimono", 0.5]]
+  },
+  {
+    id: "smg-spray", name: "SMG SPRAY", tag: "SMG", tone: "lime", icon: "≫",
+    description: "MAC-10s and MP9s, up to a Neon Rider.",
+    odds: [["mac-10-allure", 45], ["mp9-music-box", 30], ["mac-10-toybox", 17], ["mp9-starlight", 6], ["mac10-neon", 2]]
+  },
+  {
+    id: "triple-threat", name: "TRIPLE THREAT", tag: "33 / 33 / 33", tone: "blue", icon: "⁂",
+    description: "Three Coverts, equal odds: Printstream, Asiimov or Leet Museo.",
+    odds: [["desert-eagle-printstream", 33.4], ["awp-asiimov", 33.3], ["ak-47-leet-museo", 33.3]]
+  },
+  {
+    id: "dragon-ten", name: "DRAGON 10%", tag: "90 / 10", tone: "gold", icon: "♛",
+    description: "Ten percent for the Dragon Lore. Expensive, and honest about it.",
+    odds: [["awp-printstream", 90], ["awp-dragon-lore", 10]]
+  },
+  {
+    id: "ruby-rush", name: "RUBY RUSH", tag: "KNIVES 30%", tone: "red", icon: "◆",
+    description: "Three knives in ten openings, up to a Karambit Ruby.",
+    cover: "karambit-ruby",
+    odds: [["ak-47-inheritance", 70], ["navaja-knife-damascus-steel", 18], ["flip-knife-lore", 9], ["karambit-fade", 2.5], ["karambit-ruby", 0.5]]
   }
 ];

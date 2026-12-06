@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { PointerEvent } from "react";
 import { Star, Zap } from "lucide-react";
 import { caseReturnPercent, formatMoney, formatUsd, itemValue } from "@/lib/economy";
 import { events } from "@/lib/data/events";
@@ -37,6 +38,17 @@ function casePreview(item: CaseItem) {
   return previewCache.get(item.id)!;
 }
 
+/** Mouse tilt: the tile leans toward the pointer in 3D and a glare follows it. */
+function tilt(e: PointerEvent<HTMLAnchorElement>) {
+  if (e.pointerType !== "mouse") return;
+  const el = e.currentTarget, r = el.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+  el.style.transform = `rotateX(${(-y * 16).toFixed(2)}deg) rotateY(${(x * 18).toFixed(2)}deg) translateY(-6px) scale(1.03)`;
+  el.style.setProperty("--mx", `${((x + 0.5) * 100).toFixed(1)}%`);
+  el.style.setProperty("--my", `${((y + 0.5) * 100).toFixed(1)}%`);
+}
+function untilt(e: PointerEvent<HTMLAnchorElement>) { e.currentTarget.style.transform = ""; }
+
 /** Case tile: case art on a lit pedestal, best items peeking out on hover, name and price button. */
 export function CaseCard({ item, live = false, affordable = true }: { item: CaseItem; live?: boolean; affordable?: boolean }) {
   const event = events.find((e) => e.id === item.eventId);
@@ -44,13 +56,17 @@ export function CaseCard({ item, live = false, affordable = true }: { item: Case
   const contain = item.imageFit === "contain";
   const { top, gold } = casePreview(item);
   return (
+    <div className="tile-in" style={{ perspective: 900 }}>
     <Link
       href={`/case/${item.id}`}
-      className="case-tile tile-in group relative flex flex-col items-center overflow-hidden rounded-2xl border border-white/[.05] px-2 pb-4 pt-3 text-center transition duration-300 hover:-translate-y-1 hover:border-white/[.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ffa31a]"
+      onPointerMove={tilt}
+      onPointerLeave={untilt}
+      className="case-tile group relative flex h-full flex-col items-center overflow-hidden rounded-2xl border border-white/[.05] px-2 pb-4 pt-3 text-center transition-[transform,border-color,box-shadow] duration-200 ease-out will-change-transform hover:border-white/[.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ffa31a]"
       style={{ ["--tile-glow" as string]: `${glow}55`, background: `radial-gradient(120% 80% at 50% 0%, ${glow}1f, transparent 60%), linear-gradient(180deg, #171925, #11121a)` }}
       aria-label={`${item.name}, ${formatMoney(item.coinCost)} demo dollars. View contents and odds`}
     >
       <span className="case-shine pointer-events-none absolute inset-0" aria-hidden="true" />
+      <span className="case-glare pointer-events-none absolute inset-0 z-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
       {live && <span className="absolute right-2 top-2 z-20 flex items-center gap-1 rounded-md bg-[#ffa31a] px-1.5 py-0.5 text-[10px] font-black uppercase text-[#1a1206]"><Zap size={10} /> XP ×2</span>}
       {item.community && <span className="absolute left-2 top-2 z-20 rounded-md bg-[#3fd18c]/15 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#3fd18c]">{item.tag}</span>}
       {event && <span className="absolute left-2 top-2 z-20 rounded-md bg-black/50 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider" style={{ color: event.accent }}>Event</span>}
@@ -109,5 +125,6 @@ export function CaseCard({ item, live = false, affordable = true }: { item: Case
       </div>
       <div className="mt-1 text-[10px] font-semibold tabular-nums text-white/40">{caseReturnPercent(item).toFixed(0)}% return · <span className="text-[#3fd18c]/80">{profitChance(item).toFixed(1)}% ≥ price</span></div>
     </Link>
+    </div>
   );
 }
