@@ -5,9 +5,10 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Zap } from "lucide-react";
 import { sfx } from "@/components/fx";
 import { formatMoney } from "@/lib/economy";
-import { UPGRADE_BOOST_ZONE, UPGRADE_DEFUSE_AT, UPGRADE_DEFUSE_ZONE, UPGRADE_SPIN_MS, UPGRADE_STREAK_CHANCE, UPGRADE_STREAK_SPIN_MS, defuseKitBack, inWinZone, streakWinValue, type UpgradeOutcome } from "@/lib/trade";
+import { UPGRADE_BOOST_ZONE, UPGRADE_DEFUSE_AT, UPGRADE_DEFUSE_ZONE, UPGRADE_SPIN_MS, UPGRADE_STREAK_SPIN_MS, inWinZone, type ClimbItem, type UpgradeOutcome } from "@/lib/trade";
 import type { Skin } from "@/types/catalog";
 import type { Wear } from "@/lib/wear";
+import { skinById } from "@/components/demo-store";
 
 export const WIN = "#3fd18c";
 export const BOOST = "#4e9dff";
@@ -37,7 +38,7 @@ export function DefuseKit({ className = "h-24 w-24", blink = true }: { className
 }
 
 /** step -1: the main spin · step ≥ 0: automatic Defuse streak spin number `step` (positions in `streak`). */
-export type WheelSpin = { chance: number; roll: number; outcome: UpgradeOutcome; target: Skin; targetWear?: Wear | null; targetValue?: number; boosted: boolean; defuseAmount: number; done: boolean; revealId: string; inputValue: number; streak: number[]; step: number };
+export type WheelSpin = { chance: number; roll: number; outcome: UpgradeOutcome; target: Skin; targetWear?: Wear | null; targetValue?: number; streakChances: number[]; streakItems: ClimbItem[]; prize: ClimbItem | null; boosted: boolean; defuseAmount: number; done: boolean; revealId: string; inputValue: number; streak: number[]; step: number };
 
 const R = 128;
 const C = 2 * Math.PI * R;
@@ -58,15 +59,18 @@ const finalAngle = (s: WheelSpin) => (s.streak.length ? streakAngle(s, s.streak.
 export function UpgradeWheel({ chance, target, spin, onDone }: { chance: number; target: Skin | null; spin: WheelSpin | null; onDone: () => void }) {
   const reduce = useReducedMotion();
   const streakView = !!spin && spin.outcome === "defuse" && (spin.step >= 0 || spin.done);
-  const shown = streakView ? UPGRADE_STREAK_CHANCE : spin ? spin.chance : chance;
+  const climbStep = spin ? (spin.done ? spin.streak.length - 1 : spin.step) : -1;
+  const shown = streakView ? spin!.streakChances[Math.max(0, climbStep)] ?? 50 : spin ? spin.chance : chance;
   const angle = !spin ? 0 : spin.done ? finalAngle(spin) : spin.step < 0 ? mainAngle(spin) : streakAngle(spin, spin.step);
   const from = !spin || spin.done ? angle : spin.step < 0 ? 0 : spin.step === 0 ? mainAngle(spin) : streakAngle(spin, spin.step - 1);
   const lastTick = useRef(-1);
   const outcome = spin?.done ? spin.outcome : null;
   const ringColor = streakView ? DEFUSE : outcome === "win" ? WIN : outcome === "boost" ? BOOST : outcome === "lose" ? "#ff4d4d" : "#ffa31a";
   const lastPos = spin && streakView && spin.step >= 0 && !spin.done ? spin.streak[spin.step - 1] : undefined;
-  const winsSoFar = spin && streakView ? (spin.done ? spin.streak.filter((p) => inWinZone(p, UPGRADE_STREAK_CHANCE)).length : Math.max(0, spin.step)) : 0;
-  const pot = spin ? defuseKitBack(spin.inputValue) + winsSoFar * streakWinValue(spin.inputValue) : 0;
+  // Item being aimed at (while climbing) or kept (at the end).
+  const aim = spin && streakView ? (spin.done ? spin.prize : spin.streakItems[Math.max(0, spin.step)] ?? null) : null;
+  const aimSkin = aim ? skinById.get(aim.skinId) : undefined;
+  const winsSoFar = spin && streakView ? spin.streak.slice(0, spin.done ? spin.streak.length : Math.max(0, spin.step)).filter((p, i) => inWinZone(p, spin.streakChances[i])).length : 0;
   const d0 = UPGRADE_DEFUSE_AT - UPGRADE_DEFUSE_ZONE / 2;
   return (
     <div className={`relative mx-auto aspect-square w-full max-w-[320px] ${outcome === "lose" ? "gold-shake" : ""}`}>
@@ -149,10 +153,13 @@ export function UpgradeWheel({ chance, target, spin, onDone }: { chance: number;
         <AnimatePresence mode="wait">
           {streakView ? (
             <motion.div key="defuse" initial={{ y: -40, opacity: 0, rotate: -12 }} animate={{ y: 0, opacity: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} className="flex flex-col items-center">
-              <DefuseKit className="h-14 w-14 drop-shadow-[0_0_18px_rgba(255,210,63,.5)]" />
-              <div className="text-[10px] font-black uppercase tracking-wider" style={{ color: DEFUSE }}>{spin!.done ? "Defuse streak over" : "Defuse · 50% auto spins"}</div>
-              <div className="text-2xl font-black tabular-nums">+{formatMoney(spin!.done ? spin!.defuseAmount : pot)}</div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-white/50">{winsSoFar} win{winsSoFar === 1 ? "" : "s"}{spin!.done ? "" : " · spinning…"}</div>
+              {aimSkin ? (
+                // eslint-disable-next-line @next/next/no-img-element -- local item render
+                <img key={aim!.skinId + aim!.wear} src={aimSkin.image} alt="" className="h-14 w-24 object-contain drop-shadow-[0_8px_12px_rgba(0,0,0,.7)]" />
+              ) : <DefuseKit className="h-14 w-14 opacity-60" blink={false} />}
+              <div className="text-[10px] font-black uppercase tracking-wider" style={{ color: DEFUSE }}>{spin!.done ? (aim ? "Kept" : "Auto upgrade missed") : spin!.step <= 0 ? "Defuse · auto upgrade" : `Climb ${spin!.step} · ${shown}%`}</div>
+              {aim && <div className="text-xl font-black tabular-nums">{formatMoney(aim.value)}{aim.wear && <span className="ml-1 text-[10px] text-white/50">{aim.wear}</span>}</div>}
+              <div className="max-w-[150px] truncate text-[10px] font-bold uppercase tracking-wider text-white/50">{aimSkin ? `${aimSkin.weapon} | ${aimSkin.name}` : ""}{!spin!.done && winsSoFar > 0 ? ` · ${winsSoFar} up` : ""}</div>
             </motion.div>
           ) : outcome === "boost" ? (
             <motion.div key="boost" initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 300, damping: 12 }} className="flex flex-col items-center">

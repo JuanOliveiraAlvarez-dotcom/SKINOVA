@@ -14,7 +14,7 @@ import {
   isYesterday, levelCoinReward, levelFromXp, levelItemRewards, missions, xpForDrop, type MissionId
 } from "@/lib/progression";
 import {
-  BATTLE_MAX_ROUNDS, CONTRACT_SIZE, MAX_UPGRADE_INPUTS, contractTier, rollContract, simulateBattle, upgradeChance, type BattleMode, type BattleResult, BATTLE_BORROW_STEPS, battleStake, UPGRADE_SPIN_MS, UPGRADE_STREAK_SPIN_MS, defuseStreak, defusePayout, streakWins, boostedChance, upgradeOutcome, type UpgradeOutcome } from "@/lib/trade";
+  BATTLE_MAX_ROUNDS, CONTRACT_SIZE, MAX_UPGRADE_INPUTS, contractTier, rollContract, simulateBattle, upgradeChance, type BattleMode, type BattleResult, BATTLE_BORROW_STEPS, battleStake, UPGRADE_SPIN_MS, UPGRADE_STREAK_SPIN_MS, defuseClimb, climbPrize, type ClimbItem, boostedChance, upgradeOutcome, type UpgradeOutcome } from "@/lib/trade";
 import type { CaseItem, Skin } from "@/types/catalog";
 
 const STORAGE_KEY = "skinova-demo-profile-v1";
@@ -55,7 +55,7 @@ export type DemoState = {
 
 /** A result that is already decided and paid for, waiting for its animation to reveal it. */
 export type PendingReveal =
-  | { id: string; kind: "upgrade"; outcome: UpgradeOutcome; targetId: string; targetWear?: Wear; defuseAmount: number }
+  | { id: string; kind: "upgrade"; outcome: UpgradeOutcome; targetId: string; targetWear?: Wear; defuseAmount: number; prize?: { skinId: string; wear: Wear | null } | null }
   | { id: string; kind: "battle"; won: boolean; seen: string[]; items: { skinId: string; caseId: string; wear?: Wear; float?: number }[]; coins: number; coinsLabel: string; xp: number }
   | { id: string; kind: "multi"; caseId: string; drops: { uid: string; skinId: string; wear?: Wear; float?: number }[]; cash: { amount: number; label: string }[] }
   | { id: string; kind: "bonus"; caseName: string; cost: number; profit: number; result: "profit" | "skin" | "jackpot" | "miss"; skinId?: string; wear?: Wear; float?: number };
@@ -145,7 +145,9 @@ function applyReveal(s: DemoState, id: string, notes: string[]): DemoState {
     if (r.outcome === "boost") next = { ...next, upgradeBoost: true };
     next = bump(stat(next, { upgrades: next.stats.upgrades + 1, upgradesWon: next.stats.upgradesWon + (won ? 1 : 0) }), "trade-1");
     if (won && skinById.has(r.targetId)) next = addItems(next, [{ skinId: r.targetId, caseId: null, source: "upgrade", ...(r.targetWear ? { wear: r.targetWear, float: floatFor(r.targetId, r.targetWear) } : {}) }]);
-    if (r.defuseAmount > 0) next = addCoins(next, r.defuseAmount, "Defuse kit + 50% streak (upgrader)");
+    if (r.defuseAmount > 0) next = addCoins(next, r.defuseAmount, "Defuse kit (upgrader)");
+    // Defuse auto-upgrade: the last item won while climbing.
+    if (r.outcome === "defuse" && r.prize && skinById.has(r.prize.skinId)) next = addItems(next, [{ skinId: r.prize.skinId, caseId: null, source: "upgrade", ...(r.prize.wear ? { wear: r.prize.wear, float: floatFor(r.prize.skinId, r.prize.wear) } : {}) }]);
     return addXp(next, 15, notes);
   }
   if (r.kind === "multi") {
@@ -274,7 +276,7 @@ export type MultiOpenResult = { rolls: CaseRoll[]; uids: string[]; revealId: str
 export const MAX_MULTI_OPEN = 5;
 export type BonusOutcome = { kind: "profit"; profit: number } | { kind: "skin" | "jackpot"; skin: Skin; wear?: Wear; float?: number } | { kind: "miss" };
 export type BonusCaseResult = (BonusOutcome & { revealId: string }) | { error: string };
-export type UpgradeResult = { won: boolean; chance: number; roll: number; target: Skin; outcome: UpgradeOutcome; boosted: boolean; defuseAmount: number; revealId: string; inputValue: number; streak: number[]; targetWear: Wear | null; targetValue: number } | { error: string };
+export type UpgradeResult = { won: boolean; chance: number; roll: number; target: Skin; outcome: UpgradeOutcome; boosted: boolean; defuseAmount: number; revealId: string; inputValue: number; streak: number[]; streakChances: number[]; streakItems: ClimbItem[]; prize: ClimbItem | null; targetWear: Wear | null; targetValue: number } | { error: string };
 export type ContractResult = { skin: Skin; wear?: Wear; float?: number } | { error: string };
 export type BattleOutcome = BattleResult | { error: string };
 
@@ -441,8 +443,11 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const outcome = upgradeOutcome(roll, chance);
     const won = outcome === "win";
     // Defuse: the automatic 50 % streak is decided now too, so the whole sequence is fixed before the wheel moves.
-    const streak = outcome === "defuse" ? defuseStreak() : [];
-    const defuseAmount = outcome === "defuse" ? defusePayout(inputValue, streakWins(streak)) : 0;
+    // Defuse: the whole auto-upgrade climb is decided now too, so the sequence is fixed before the wheel moves.
+    const climb = outcome === "defuse" ? defuseClimb({ skinId: targetId, wear: targetWear, value: targetValue }, chance) : { rolls: [], chances: [], items: [] };
+    const streak = climb.rolls;
+    const prize = climbPrize(climb);
+    const defuseAmount = 0;
     // The items go now and the prize waits in `reveals`: the wheel calls settleReveal when it stops, so the
     // balance and collection change at the exact moment the result is shown (or on reload, never lost).
     const revealId = uid();
@@ -450,10 +455,10 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       ...cur,
       inventory: cur.inventory.filter((i) => !itemUids.includes(i.uid)),
       upgradeBoost: false,
-      reveals: [...(cur.reveals ?? []), { id: revealId, kind: "upgrade", outcome, targetId, targetWear: targetWear ?? undefined, defuseAmount }]
+      reveals: [...(cur.reveals ?? []), { id: revealId, kind: "upgrade", outcome, targetId, targetWear: targetWear ?? undefined, defuseAmount, prize: prize ? { skinId: prize.skinId, wear: prize.wear } : null }]
     }));
     window.setTimeout(() => commit((cur, notes) => applyReveal(cur, revealId, notes)), UPGRADE_SPIN_MS + streak.length * (UPGRADE_STREAK_SPIN_MS + 1000) + 10_000);
-    return { won, chance, roll, target, outcome, boosted, defuseAmount, revealId, inputValue, streak, targetWear, targetValue };
+    return { won, chance, roll, target, outcome, boosted, defuseAmount, revealId, inputValue, streak, streakChances: climb.chances, streakItems: climb.items, prize, targetWear, targetValue };
   }, [commit]);
 
   const contract = useCallback((itemUids: string[]): ContractResult => {

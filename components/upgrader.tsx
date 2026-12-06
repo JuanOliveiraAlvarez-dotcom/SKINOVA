@@ -10,8 +10,8 @@ import { rarityColor } from "@/components/price";
 import { BOOST, DEFUSE, UpgradeWheel, WIN, type WheelSpin } from "@/components/upgrade-wheel";
 import { formatMoney, itemValue } from "@/lib/economy";
 import {
-  MAX_UPGRADE_CHANCE, MAX_UPGRADE_INPUTS, UPGRADE_BOOST_MULT, UPGRADE_BOOST_ZONE, UPGRADE_DEFUSE_BACK, UPGRADE_DEFUSE_ZONE, UPGRADE_EDGE,
-  UPGRADE_STREAK_CHANCE, UPGRADE_STREAK_WIN, STREAK_EXPECTED_WINS, boostedChance, defuseKitBack, inWinZone, streakWinValue, upgradeChance, upgradeTargets, upgradeZones
+  MAX_UPGRADE_CHANCE, MAX_UPGRADE_INPUTS, UPGRADE_BOOST_MULT, UPGRADE_BOOST_ZONE, UPGRADE_DEFUSE_ZONE, UPGRADE_EDGE,
+  UPGRADE_STREAK_CHANCE, UPGRADE_CLIMB_MULT, CLIMB_FACTOR, boostedChance, inWinZone, upgradeChance, upgradeTargets, upgradeZones
 } from "@/lib/trade";
 import type { Skin } from "@/types/catalog";
 import { WEARS, wearName, type Wear } from "@/lib/wear";
@@ -186,17 +186,19 @@ export function Upgrader() {
     );
   }
 
-  const shownTarget = spin ? spin.target : target?.skin ?? null;
+  const shownTargetBase = spin ? spin.target : target?.skin ?? null;
   const shownChance = spin ? spin.chance : chance;
-  const shownWear = spin ? spin.targetWear ?? null : target?.wear ?? null;
-  const shownValue = spin ? spin.targetValue ?? itemValue(spin.target.id) : target?.value ?? 0;
+  // During the Defuse climb the target card follows the item being aimed at.
+  const climbAim = spin && spin.outcome === "defuse" && !spin.done && spin.step > 0 ? spin.streakItems[spin.step] : spin && spin.outcome === "defuse" && spin.done && spin.prize ? spin.prize : null;
+  const shownWear = climbAim ? climbAim.wear : spin ? spin.targetWear ?? null : target?.wear ?? null;
+  const shownTarget = climbAim ? skinById.get(climbAim.skinId) ?? shownTargetBase : shownTargetBase;
+  const shownValue = climbAim ? climbAim.value : spin ? spin.targetValue ?? itemValue(spin.target.id) : target?.value ?? 0;
   const tColor = shownTarget ? rarityColor(shownTarget) : WIN;
   const mult = target && inputValue ? target.value / inputValue : 0;
   // What can happen, shown before confirming. Zones: [0, win) win · then Boost · then Defuse · rest loses.
-  const defuseBack = defuseKitBack(inputValue);
-  const perStreakWin = streakWinValue(inputValue);
+
   const loseChance = Math.max(0, 100 - chance - UPGRADE_BOOST_ZONE - UPGRADE_DEFUSE_ZONE);
-  const expectedBack = target ? (chance / 100) * target.value + (UPGRADE_DEFUSE_ZONE / 100) * (defuseBack + STREAK_EXPECTED_WINS * perStreakWin) : 0;
+  const expectedBack = target ? (chance / 100) * target.value + (UPGRADE_DEFUSE_ZONE / 100) * (chance / 100) * target.value * CLIMB_FACTOR : 0;
   const notEnough = selected.length > 0 && targets.length === 0;
   const left = spin && staked ? staked.items : selected;
   const leftValue = spin && staked ? staked.value : inputValue;
@@ -261,7 +263,7 @@ export function Upgrader() {
             <div className="mt-3 flex flex-wrap justify-center gap-1.5 text-[10px] font-black uppercase tracking-wide">
               <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: WIN }}><span className="h-2 w-2 rounded-full" style={{ background: WIN }} />Win {shownChance > 0 ? `${shownChance.toFixed(2)}%` : "—"}</span>
               <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: BOOST }} title={`Next upgrade ×${UPGRADE_BOOST_MULT} chance`}><span className="h-2 w-2 rounded-full" style={{ background: BOOST }} />Boost {UPGRADE_BOOST_ZONE}%</span>
-              <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: DEFUSE }} title={`Bottom zone: ${UPGRADE_DEFUSE_BACK * 100}% back, then automatic 50% spins (+${UPGRADE_STREAK_WIN * 100}% of the stake per win) until the first miss`}><span className="h-2 w-2 rounded-full" style={{ background: DEFUSE }} />Defuse {UPGRADE_DEFUSE_ZONE}%</span>
+              <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: DEFUSE }} title={`Bottom zone: your upgrade is re-spun automatically; if it hits, the weapon keeps climbing with ${UPGRADE_STREAK_CHANCE}% spins (≈×${UPGRADE_CLIMB_MULT} each) until the first miss, and you keep the last item won`}><span className="h-2 w-2 rounded-full" style={{ background: DEFUSE }} />Defuse {UPGRADE_DEFUSE_ZONE}%</span>
             </div>
           </div>
         </div>
@@ -273,12 +275,12 @@ export function Upgrader() {
               <motion.div key="result" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-center">
                 {spin.outcome === "win" && <><div className="display text-3xl font-black" style={{ color: WIN }}>Upgrade won!</div><p className="text-sm text-white/55">{spin.target.weapon} | {spin.target.name}{spin.targetWear ? ` (${wearName[spin.targetWear]})` : ""} · {formatMoney(spin.targetValue ?? itemValue(spin.target.id))} — added to your collection.</p></>}
                 {spin.outcome === "boost" && <><div className="display text-3xl font-black" style={{ color: BOOST }}>Boost!</div><p className="text-sm text-white/55">The items are gone, but your next upgrade gets ×{UPGRADE_BOOST_MULT} chance (max {MAX_UPGRADE_CHANCE}%).</p></>}
-                {spin.outcome === "defuse" && <><div className="display text-3xl font-black" style={{ color: DEFUSE }}>Defuse kit!</div><p className="text-sm text-white/55">The needle hit the bottom zone: {formatMoney(defuseKitBack(spin.inputValue))} back, plus {spin.streak.filter((p) => inWinZone(p, UPGRADE_STREAK_CHANCE)).length} win(s) in the automatic 50% spins at {formatMoney(streakWinValue(spin.inputValue))} each — {formatMoney(spin.defuseAmount)} added to your demo balance.</p></>}
+                {spin.outcome === "defuse" && <><div className="display text-3xl font-black" style={{ color: DEFUSE }}>Defuse kit!</div><p className="text-sm text-white/55">{spin.prize ? (() => { const ps = skinById.get(spin.prize.skinId)!; const ups = spin.streak.filter((p, i) => inWinZone(p, spin.streakChances[i])).length - 1; return <>The automatic re-spin hit{ups > 0 ? <> and the weapon climbed {ups} time{ups === 1 ? "" : "s"}</> : null}: <b className="text-white">{ps.weapon} | {ps.name}{spin.prize.wear ? ` (${wearName[spin.prize.wear]})` : ""}</b> · {formatMoney(spin.prize.value)} — added to your collection.</>; })() : <>The automatic re-spin of your upgrade missed. The items used were lost.</>}</p></>}
                 {spin.outcome === "lose" && <><div className="display text-3xl font-black text-white/85">Not this time</div><p className="text-sm text-white/50">The needle stopped at {spin.roll.toFixed(2)} — outside every zone. The items used were lost.</p></>}
                 {spin.boosted && <p className="mt-1 text-[11px] text-[#4e9dff]">This spin used your Boost.</p>}
                 <p className="mx-auto mt-2 max-w-md rounded-lg bg-black/30 px-3 py-1.5 text-[11px] tabular-nums text-white/50">
                   {(() => { const z = upgradeZones(spin.chance); return <>Roll <b className="text-white">{spin.roll.toFixed(2)}</b> · win {z.winFrom.toFixed(2)}–100 and 0–{z.winTo.toFixed(2)} · boost {z.boostFrom.toFixed(2)}–{z.boostTo.toFixed(2)} · defuse {z.defuseFrom}–{z.defuseTo} · lose elsewhere</>; })()}
-                  {spin.streak.length > 0 && <><br />50% spins (win from 75 or below 25): {spin.streak.map((p, i) => <span key={i} className={inWinZone(p, UPGRADE_STREAK_CHANCE) ? "text-[#ffd23f]" : "text-red-300"}>{i ? ", " : ""}{p.toFixed(2)}{inWinZone(p, UPGRADE_STREAK_CHANCE) ? " ✓" : " ✗"}</span>)}</>}
+                  {spin.streak.length > 0 && <><br />Auto upgrade (win zone centred on 0): {spin.streak.map((p, i) => { const ok = inWinZone(p, spin.streakChances[i]); return <span key={i} className={ok ? "text-[#ffd23f]" : "text-red-300"}>{i ? ", " : ""}{p.toFixed(2)} @ {spin.streakChances[i].toFixed(spin.streakChances[i] < 10 ? 2 : 0)}% → {formatMoney(spin.streakItems[i].value)}{ok ? " ✓" : " ✗"}</span>; })}</>}
                 </p>
                 <button type="button" onClick={() => { setSpin(null); setStaked(null); }} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-white/15 px-5 py-2.5 text-sm font-black uppercase tracking-wide hover:border-white/40"><RotateCcw size={15} /> New upgrade</button>
               </motion.div>
@@ -302,7 +304,7 @@ export function Upgrader() {
                       {[
                         { c: WIN, label: "Win", p: chance, note: `${formatMoney(target.value)} item` },
                         { c: BOOST, label: "Boost", p: UPGRADE_BOOST_ZONE, note: `next ×${UPGRADE_BOOST_MULT} chance` },
-                        { c: DEFUSE, label: "Defuse kit", p: UPGRADE_DEFUSE_ZONE, note: `+${formatMoney(defuseBack)} + 50% auto spins` },
+                        { c: DEFUSE, label: "Defuse kit", p: UPGRADE_DEFUSE_ZONE, note: `auto re-spin + ${UPGRADE_STREAK_CHANCE}% climbs` },
                         { c: "#ff6b6b", label: "Lose", p: loseChance, note: "items are used" }
                       ].map((o) => (
                         <div key={o.label} className="rounded-lg bg-white/[.03] px-2 py-1.5" style={{ boxShadow: `inset 0 2px 0 ${o.c}` }}>
@@ -368,7 +370,7 @@ export function Upgrader() {
         </section>
       </div>
 
-      <p className="flex items-start gap-1.5 text-xs text-white/45"><Info size={13} className="mt-0.5 shrink-0" />Win chance = your value ÷ target value × {UPGRADE_EDGE} (max {MAX_UPGRADE_CHANCE}%). The green zone is centred at the top; the bonus zones sit in the losing part so they never lower your win chance: Boost ({UPGRADE_BOOST_ZONE}%, right after the green zone) and the striped Defuse zone at the bottom ({UPGRADE_DEFUSE_ZONE}%) — {UPGRADE_DEFUSE_BACK * 100}% back, then automatic 50% spins that add {UPGRADE_STREAK_WIN * 100}% of your stake per win until the first miss. On average you get back about 93–94% of what you put in. Demo dollars only.</p>
+      <p className="flex items-start gap-1.5 text-xs text-white/45"><Info size={13} className="mt-0.5 shrink-0" />Win chance = your value ÷ target value × {UPGRADE_EDGE} (max {MAX_UPGRADE_CHANCE}%). The green zone is centred at the top; the bonus zones sit in the losing part so they never lower your win chance: Boost ({UPGRADE_BOOST_ZONE}%, right after the green zone) and the striped Defuse zone at the bottom ({UPGRADE_DEFUSE_ZONE}%) — it re-spins your upgrade automatically; if it hits, the weapon keeps climbing with {UPGRADE_STREAK_CHANCE}% spins (better wear of the same skin first, ≈×{UPGRADE_CLIMB_MULT} each) until the first miss, and you keep the last item won. On average you get back about 96–97% of what you put in. Demo dollars only.</p>
     </div>
   );
 }
