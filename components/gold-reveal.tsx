@@ -10,6 +10,7 @@ import { formatMoney, itemValue } from "@/lib/economy";
 import type { CaseRoll } from "@/lib/odds";
 import type { Skin } from "@/types/catalog";
 import type { Wear } from "@/lib/wear";
+import { useT } from "@/components/i18n";
 
 /** Counts up to a cents value once `run` turns true. */
 function useCountUp(target: number, run: boolean, ms = 900) {
@@ -30,6 +31,7 @@ function useCountUp(target: number, run: boolean, ms = 900) {
  * item is shown. `pool` = every knife/glove of the case (the reel's filler cards; the winner is `skin`).
  */
 export function GoldReveal({ skin, pool, onDone, label = "Exclusive drop", wear }: { skin: Skin; pool: Skin[]; onDone: () => void; label?: string; wear?: Wear }) {
+  const tx = useT();
   const reduce = useReducedMotion();
   const [stage, setStage] = useState<"open" | "spin" | "won">(reduce ? "won" : "open");
   const doneRef = useRef(false);
@@ -68,10 +70,10 @@ export function GoldReveal({ skin, pool, onDone, label = "Exclusive drop", wear 
 
       <div className="relative w-full max-w-5xl text-center">
         <motion.div initial={{ y: -16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="display text-2xl font-black uppercase tracking-[.18em] md:text-4xl" style={{ color: GOLD, textShadow: `0 0 24px ${GOLD}aa` }}>
-          ★ {label} ★
+          ★ {tx(label)} ★
         </motion.div>
         <div className="mt-1 text-xs font-semibold uppercase tracking-[.18em] text-white/45">
-          {stage === "open" ? "Opening the exclusive case…" : stage === "spin" ? `${options.length} possible item${options.length === 1 ? "" : "s"}` : "Exclusive item unlocked"}
+          {stage === "open" ? tx("Opening the exclusive case…") : stage === "spin" ? tx("{0} possible item{1}", [options.length, options.length === 1 ? "" : "s"]) : tx("Exclusive item unlocked")}
         </div>
 
         {/* stage 1: the yellow card lifts open */}
@@ -99,7 +101,7 @@ export function GoldReveal({ skin, pool, onDone, label = "Exclusive drop", wear 
                   <span className="text-[10px] font-black tabular-nums" style={{ color: GOLD }}>{formatMoney(itemValue(s.id))}</span>
                 </div>
               ))}
-              {options.length > 12 && <span className="self-center text-[11px] font-bold text-white/40">+{options.length - 12} more</span>}
+              {options.length > 12 && <span className="self-center text-[11px] font-bold text-white/40">+{options.length - 12}{tx(" more")}</span>}
             </div>
           </motion.div>
         )}
@@ -109,10 +111,10 @@ export function GoldReveal({ skin, pool, onDone, label = "Exclusive drop", wear 
             <div className="flex items-center justify-center gap-1.5 text-sm font-bold uppercase tracking-[.18em] text-white/60"><Star size={14} className="fill-[#ffd23f] text-[#ffd23f]" /> {skin.weapon}</div>
             <div className="display text-4xl font-black md:text-5xl" style={{ color: "#fff1a8", textShadow: `0 0 24px ${GOLD}88` }}>{skin.name}</div>
             <div className="mx-auto mt-2 inline-flex rounded-full border px-4 py-1.5 text-xl font-black tabular-nums" style={{ borderColor: `${GOLD}66`, color: GOLD, background: `${GOLD}14` }}>{formatMoney(price)}</div>
-            <div><button type="button" onClick={finish} className="mt-4 rounded-xl px-8 py-3 text-sm font-black uppercase tracking-[.1em] text-[#2a1c00] shadow-[0_10px_30px_-8px_rgba(255,210,63,.8)] transition hover:brightness-110" style={{ background: `linear-gradient(180deg, #ffe680, ${GOLD} 50%, #e0a800)` }}>Continue</button></div>
+            <div><button type="button" onClick={finish} className="mt-4 rounded-xl px-8 py-3 text-sm font-black uppercase tracking-[.1em] text-[#2a1c00] shadow-[0_10px_30px_-8px_rgba(255,210,63,.8)] transition hover:brightness-110" style={{ background: `linear-gradient(180deg, #ffe680, ${GOLD} 50%, #e0a800)` }}>{tx("Continue")}</button></div>
           </motion.div>
         )}
-        {stage !== "won" && <button type="button" onClick={() => setStage("won")} className="mt-6 text-[11px] uppercase tracking-[.2em] text-white/30 hover:text-white/60">Skip animation</button>}
+        {stage !== "won" && <button type="button" onClick={() => setStage("won")} className="mt-6 text-[11px] uppercase tracking-[.2em] text-white/30 hover:text-white/60">{tx("Skip animation")}</button>}
       </div>
     </motion.div>
   );

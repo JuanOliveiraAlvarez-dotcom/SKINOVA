@@ -4,8 +4,9 @@ import { CASE_RETURN_TARGET, PRICE_SNAPSHOT, formatMoney } from "@/lib/economy";
 import { cases } from "@/lib/data/catalog";
 import { caseOdds, categoryProfiles, formatChance, profitChance, tiers, type CaseCategory } from "@/lib/odds";
 import { MAX_UPGRADE_CHANCE, UPGRADE_EDGE } from "@/lib/trade";
+import { T } from "@/components/i18n";
 
-export const metadata = { title: "How it works — SKINOVA" };
+export const metadata = { title: "Cómo funciona — SKINOVA" };
 
 const blocks = [
   {
@@ -21,17 +22,17 @@ const blocks = [
   {
     icon: Dices,
     title: "Odds and case prices",
-    body: `A case's price is set from the value of its items under the standard CS2 rarity split, so that items alone would return about ${Math.round(CASE_RETURN_TARGET * 100)}%. Each case then gets its own item odds — no refunds, every opening is an item. Knife/gloves and Covert odds are set a bit below the standard split and that value goes into Restricted and Classified items, so drops worth around the price come up more often. Odds are tuned so each case returns 95–97 % of its price on average for its category — always below 100 %. A pricier case is not a better deal, and no case can grow your balance without limit. The full table is below.`
+    body: "A case's price is set from the value of its items under the standard CS2 rarity split, so that items alone would return about {0}%. Each case then gets its own item odds — no refunds, every opening is an item. Knife/gloves and Covert odds are set a bit below the standard split and that value goes into Restricted and Classified items, so drops worth around the price come up more often. Odds are tuned so each case returns 95–97 % of its price on average for its category — always below 100 %. A pricier case is not a better deal, and no case can grow your balance without limit. The full table is below.", v: [Math.round(CASE_RETURN_TARGET * 100)]
   },
   {
     icon: Coins,
     title: "Dollar values",
-    body: `Each item shows an approximate market reference in USD from a fixed public snapshot (${PRICE_SNAPSHOT.source}, ${PRICE_SNAPSHOT.date}; Field-Tested where listed). It is informational only. Selling an item inside SKINOVA adds its fictional demo-dollar value to your balance.`
+    body: "Each item shows an approximate market reference in USD from a fixed public snapshot ({0}, {1}; Field-Tested where listed). It is informational only. Selling an item inside SKINOVA adds its fictional demo-dollar value to your balance.", v: [PRICE_SNAPSHOT.source, PRICE_SNAPSHOT.date]
   },
   {
     icon: ArrowUpCircle,
     title: "Upgrader",
-    body: `Put in up to 5 items and pick a pricier target. Your chance is your value ÷ target value × ${UPGRADE_EDGE}, capped at ${MAX_UPGRADE_CHANCE}%, and it is shown before you start. The green zone is centred at the top. Two bonus zones sit inside the losing part: Boost (3 %, right after the green zone: your next upgrade gets ×1.2 chance) and the striped Defuse zone at the bottom of the wheel (4 %): your upgrade is re-spun automatically at the same chance and, if it hits, the weapon keeps climbing with automatic 50 % spins (a better wear of the same skin first, about ×1.4 each) until the first miss — you keep the last item won. Anywhere else, the items you put in are gone. On average the upgrader gives back about 96–97 % of what you put in.`
+    body: "Put in up to 5 items and pick a pricier target. Your chance is your value ÷ target value × {0}, capped at {1}%, and it is shown before you start. The green zone is centred at the top. Two bonus zones sit inside the losing part: Boost (3 %, right after the green zone: your next upgrade gets ×1.2 chance) and the striped Defuse zone at the bottom of the wheel (4 %): your upgrade is re-spun automatically at the same chance and, if it hits, the weapon keeps climbing with automatic 50 % spins (a better wear of the same skin first, about ×1.4 each) until the first miss — you keep the last item won. Anywhere else, the items you put in are gone. On average the upgrader gives back about 96–97 % of what you put in.", v: [UPGRADE_EDGE, MAX_UPGRADE_CHANCE]
   },
   {
     icon: FileSignature,
@@ -54,38 +55,38 @@ export default function HowItWorks() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <h1 className="display text-5xl font-black">How it works</h1>
-        <p className="mt-1 text-white/55">Everything about your demo balance, odds, reference values and simulated players in one place.</p>
+        <h1 className="display text-5xl font-black"><T>{"How it works"}</T></h1>
+        <p className="mt-1 text-white/55"><T>{"Everything about your demo balance, odds, reference values and simulated players in one place."}</T></p>
       </div>
       <section className="rounded-2xl border border-white/10 bg-[#151720] p-5">
-        <h2 className="font-bold">Case profiles</h2>
-        <p className="mt-1 text-sm text-white/55">Average return = what one opening gives back on average (items at their demo value), as a share of the case price.</p>
+        <h2 className="font-bold"><T>{"Case profiles"}</T></h2>
+        <p className="mt-1 text-sm text-white/55"><T>{"Average return = what one opening gives back on average (items at their demo value), as a share of the case price."}</T></p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {(Object.keys(categoryProfiles) as CaseCategory[]).map((k) => {
             const p = categoryProfiles[k];
             return (
               <div key={k} className="rounded-xl border border-white/10 bg-black/20 p-3 text-sm">
-                <div className="font-black uppercase tracking-wide">{k}</div>
-                <div className="text-xs text-white/45">{p.note}</div>
+                <div className="font-black uppercase tracking-wide"><T>{k}</T></div>
+                <div className="text-xs text-white/45"><T>{p.note}</T></div>
                 <div className="mt-2 text-2xl font-black text-[#ffa31a]">{Math.round(p.target * 100)}%</div>
-                <div className="text-xs text-white/45">average return</div>
+                <div className="text-xs text-white/45"><T>{"average return"}</T></div>
               </div>
             );
           })}
         </div>
       </section>
       <section className="rounded-2xl border border-white/10 bg-[#151720] p-5">
-        <h2 className="font-bold">Exact odds of every case</h2>
+        <h2 className="font-bold"><T>{"Exact odds of every case"}</T></h2>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-xs tabular-nums">
-            <thead className="text-white/45"><tr><th className="py-1.5 pr-2">Case</th><th className="pr-2">Type</th><th className="pr-2 text-right">Price</th>{tiers.map((t) => <th key={t.tier} className="pr-2 text-right" style={{ color: t.color }}>{t.label}</th>)}<th className="pr-2 text-right">≥ price</th><th className="text-right">Avg. return</th></tr></thead>
+            <thead className="text-white/45"><tr><th className="py-1.5 pr-2"><T>{"Case"}</T></th><th className="pr-2"><T>{"Type"}</T></th><th className="pr-2 text-right"><T>{"Price"}</T></th>{tiers.map((t) => <th key={t.tier} className="pr-2 text-right" style={{ color: t.color }}><T>{t.label}</T></th>)}<th className="pr-2 text-right"><T>{"≥ price"}</T></th><th className="text-right"><T>{"Avg. return"}</T></th></tr></thead>
             <tbody>
               {cases.map((c) => {
                 const o = caseOdds(c);
                 return (
                   <tr key={c.id} className="border-t border-white/[.06]">
                     <td className="py-1.5 pr-2 font-semibold"><Link href={`/case/${c.id}`} className="hover:text-[#ffa31a]">{c.name}</Link></td>
-                    <td className="pr-2 text-white/55">{o.category}</td>
+                    <td className="pr-2 text-white/55"><T>{o.category}</T></td>
                     <td className="pr-2 text-right">{formatMoney(c.coinCost)}</td>
                     {tiers.map((t) => { const p = o.pools.find((x) => x.tier === t.tier); return <td key={t.tier} className="pr-2 text-right">{p ? formatChance(p.chance) : "—"}</td>; })}
                     <td className="pr-2 text-right text-[#3fd18c]">{formatChance(profitChance(c))}</td>
@@ -98,14 +99,14 @@ export default function HowItWorks() {
         </div>
       </section>
       <div className="grid gap-3 md:grid-cols-2">
-        {blocks.map(({ icon: Icon, title, body }) => (
+        {blocks.map(({ icon: Icon, title, body, ...rest }) => (
           <section key={title} className="rounded-2xl border border-white/10 bg-[#151720] p-5">
-            <h2 className="flex items-center gap-2 font-bold"><Icon size={18} className="text-[#ffa31a]" />{title}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-white/60">{body}</p>
+            <h2 className="flex items-center gap-2 font-bold"><Icon size={18} className="text-[#ffa31a]" /><T>{title}</T></h2>
+            <p className="mt-2 text-sm leading-relaxed text-white/60"><T v={"v" in rest ? (rest as { v: unknown[] }).v : undefined}>{body}</T></p>
           </section>
         ))}
       </div>
-      <Link href="/" className="inline-block rounded-xl bg-[#ffa31a] px-5 py-3 font-bold text-[#1a1206]">Browse cases</Link>
+      <Link href="/" className="inline-block rounded-xl bg-[#ffa31a] px-5 py-3 font-bold text-[#1a1206]"><T>{"Browse cases"}</T></Link>
     </div>
   );
 }

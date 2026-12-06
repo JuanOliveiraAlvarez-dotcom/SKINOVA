@@ -3,10 +3,11 @@ import Link from "next/link";
 import "./globals.css";
 import { DemoProvider } from "@/components/demo-store";
 import { ActivityTicker, MobileNav, SiteFooter, Toasts, TopBar } from "@/components/site-chrome";
+import { LangProvider, T } from "@/components/i18n";
 
 export const metadata: Metadata = {
-  title: "SKINOVA — Free CS2 case simulator",
-  description: "A free, independent CS2 case-opening and collection simulator. Demo balance and drops with no real value. Not affiliated with Valve.",
+  title: "SKINOVA — Simulador gratuito de cajas de CS2",
+  description: "Simulador independiente y gratuito de apertura de cajas y colección de CS2. Saldo y drops de demostración sin valor real. Sin relación con Valve.",
   applicationName: "SKINOVA"
 };
 
@@ -14,12 +15,12 @@ export const viewport: Viewport = { themeColor: "#0d0e14", width: "device-width"
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="es">
       <body>
+        <LangProvider>
         <DemoProvider>
-          <div className="bg-[#ffa31a]/[.07] px-4 py-1 text-center text-[11px] text-white/50">
-            Independent CS2 simulator · Demo dollars only — no purchases, withdrawals or real value · not affiliated with Valve ·{" "}
-            <Link href="/how-it-works" className="font-semibold text-[#ffa31a] hover:underline">How it works</Link>
+          <div className="bg-[#ffa31a]/[.07] px-4 py-1 text-center text-[11px] text-white/50"><T>{"Independent CS2 simulator · Demo dollars only — no purchases, withdrawals or real value · not affiliated with Valve ·"}</T>{" "}
+            <Link href="/how-it-works" className="font-semibold text-[#ffa31a] hover:underline"><T>{"How it works"}</T></Link>
           </div>
           <TopBar />
           <ActivityTicker />
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <MobileNav />
           <Toasts />
         </DemoProvider>
+        </LangProvider>
       </body>
     </html>
   );

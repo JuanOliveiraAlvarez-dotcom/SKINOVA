@@ -9,6 +9,7 @@ import { UPGRADE_BOOST_ZONE, UPGRADE_DEFUSE_AT, UPGRADE_DEFUSE_ZONE, UPGRADE_SPI
 import type { Skin } from "@/types/catalog";
 import type { Wear } from "@/lib/wear";
 import { skinById } from "@/components/demo-store";
+import { useT } from "@/components/i18n";
 
 export const WIN = "#3fd18c";
 export const BOOST = "#4e9dff";
@@ -57,6 +58,7 @@ const finalAngle = (s: WheelSpin) => (s.streak.length ? streakAngle(s, s.streak.
  * stops is the result. Landing on Defuse switches the wheel to automatic 50 % spins until the first miss.
  */
 export function UpgradeWheel({ chance, target, spin, onDone }: { chance: number; target: Skin | null; spin: WheelSpin | null; onDone: () => void }) {
+  const tx = useT();
   const reduce = useReducedMotion();
   const streakView = !!spin && spin.outcome === "defuse" && (spin.step >= 0 || spin.done);
   const climbStep = spin ? (spin.done ? spin.streak.length - 1 : spin.step) : -1;
@@ -119,7 +121,7 @@ export function UpgradeWheel({ chance, target, spin, onDone }: { chance: number;
 
       {/* defuse badge under the zone */}
       {!streakView && (
-        <div className="pointer-events-none absolute left-1/2 top-[81.5%] flex -translate-x-1/2 flex-col items-center" title="Defuse zone">
+        <div className="pointer-events-none absolute left-1/2 top-[81.5%] flex -translate-x-1/2 flex-col items-center" title={tx("Defuse zone")}>
           <DefuseKit className="h-6 w-6 drop-shadow-[0_0_6px_rgba(255,210,63,.6)]" blink={false} />
         </div>
       )}
@@ -157,15 +159,15 @@ export function UpgradeWheel({ chance, target, spin, onDone }: { chance: number;
                 // eslint-disable-next-line @next/next/no-img-element -- local item render
                 <img key={aim!.skinId + aim!.wear} src={aimSkin.image} alt="" className="h-14 w-24 object-contain drop-shadow-[0_8px_12px_rgba(0,0,0,.7)]" />
               ) : <DefuseKit className="h-14 w-14 opacity-60" blink={false} />}
-              <div className="text-[10px] font-black uppercase tracking-wider" style={{ color: DEFUSE }}>{spin!.done ? (aim ? "Kept" : "Auto upgrade missed") : spin!.step <= 0 ? "Defuse · auto upgrade" : `Climb ${spin!.step} · ${shown}%`}</div>
+              <div className="text-[10px] font-black uppercase tracking-wider" style={{ color: DEFUSE }}>{spin!.done ? (aim ? tx("Kept") : tx("Auto upgrade missed")) : spin!.step <= 0 ? tx("Defuse · auto upgrade") : tx("Climb {0} · {1}%", [spin!.step, shown])}</div>
               {aim && <div className="text-xl font-black tabular-nums">{formatMoney(aim.value)}{aim.wear && <span className="ml-1 text-[10px] text-white/50">{aim.wear}</span>}</div>}
-              <div className="max-w-[150px] truncate text-[10px] font-bold uppercase tracking-wider text-white/50">{aimSkin ? `${aimSkin.weapon} | ${aimSkin.name}` : ""}{!spin!.done && winsSoFar > 0 ? ` · ${winsSoFar} up` : ""}</div>
+              <div className="max-w-[150px] truncate text-[10px] font-bold uppercase tracking-wider text-white/50">{aimSkin ? `${aimSkin.weapon} | ${aimSkin.name}` : ""}{!spin!.done && winsSoFar > 0 ? tx(" · {0} up", [winsSoFar]) : ""}</div>
             </motion.div>
           ) : outcome === "boost" ? (
             <motion.div key="boost" initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 300, damping: 12 }} className="flex flex-col items-center">
               <Zap size={44} className="fill-[#4e9dff] text-[#4e9dff] drop-shadow-[0_0_14px_#4e9dff]" />
-              <div className="text-xs font-black uppercase tracking-wider" style={{ color: BOOST }}>Boost</div>
-              <div className="text-lg font-black">×1.2 next</div>
+              <div className="text-xs font-black uppercase tracking-wider" style={{ color: BOOST }}>{tx("Boost")}</div>
+              <div className="text-lg font-black">{tx("×1.2 next")}</div>
             </motion.div>
           ) : (
             <motion.div key={outcome === "win" ? "win" : "idle"} initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: outcome === "win" ? [1, 1.12, 1] : 1, opacity: 1 }} className="flex flex-col items-center px-2">
@@ -174,7 +176,7 @@ export function UpgradeWheel({ chance, target, spin, onDone }: { chance: number;
                 <img src={target.image} alt="" className={`h-16 w-24 object-contain drop-shadow-[0_8px_12px_rgba(0,0,0,.7)] ${outcome === "lose" ? "opacity-30 grayscale" : ""}`} />
               ) : <div className="h-16 w-24 rounded-lg border border-dashed border-white/10" />}
               <div className="text-3xl font-black tabular-nums" style={{ color: outcome === "win" ? WIN : undefined }}>{shown.toFixed(2)}%</div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-white/45">{outcome === "win" ? "Upgraded!" : outcome === "lose" ? "Missed" : spin ? "Rolling…" : spin === null && chance > 0 ? "win chance" : "pick a target"}</div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-white/45">{outcome === "win" ? tx("Upgraded!") : outcome === "lose" ? tx("Missed") : spin ? tx("Rolling…") : spin === null && chance > 0 ? tx("win chance") : tx("pick a target")}</div>
             </motion.div>
           )}
         </AnimatePresence>

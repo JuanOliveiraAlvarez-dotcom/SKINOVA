@@ -13,6 +13,7 @@ import { highendCollections } from "@/lib/data/highend-items";
 
 const skinCollections: Record<string, string> = { ...weaponCollections, ...highendCollections };
 import { itemUsd } from "@/lib/economy";
+import { useT } from "@/components/i18n";
 
 const PAGE = 24;
 const rarityFilters = ["Mil-Spec", "Restricted", "Classified", "Covert", "Contraband", "Gold"] as const;
@@ -42,6 +43,7 @@ const sorts = { "price-desc": "Price: high to low", "price-asc": "Price: low to 
 type SortId = keyof typeof sorts;
 
 export function CatalogueBrowser() {
+  const tx = useT();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [weapon, setWeapon] = useState("all");
@@ -85,35 +87,35 @@ export function CatalogueBrowser() {
     <div>
       <div className="mb-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <label className="relative">
-          <span className="sr-only">Search items</span>
+          <span className="sr-only">{tx("Search items")}</span>
           <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
-          <input value={query} onChange={(e) => reset(() => setQuery(e.target.value))} placeholder="Search weapon or finish…" className={`${selectClass} w-full pl-9`} />
+          <input value={query} onChange={(e) => reset(() => setQuery(e.target.value))} placeholder={tx("Search weapon or finish…")} className={`${selectClass} w-full pl-9`} />
         </label>
-        <select aria-label="Filter by item type" value={category} onChange={(e) => reset(() => { setCategory(e.target.value); setWeapon("all"); })} className={selectClass}>
-          <option value="all">All types</option>
+        <select aria-label={tx("Filter by item type")} value={category} onChange={(e) => reset(() => { setCategory(e.target.value); setWeapon("all"); })} className={selectClass}>
+          <option value="all">{tx("All types")}</option>
           {skinCategories.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
-        <select aria-label="Filter by weapon" value={weapon} onChange={(e) => reset(() => setWeapon(e.target.value))} className={selectClass}>
-          <option value="all">All weapons</option>
+        <select aria-label={tx("Filter by weapon")} value={weapon} onChange={(e) => reset(() => setWeapon(e.target.value))} className={selectClass}>
+          <option value="all">{tx("All weapons")}</option>
           {weapons.map((w) => <option key={w} value={w}>{w}</option>)}
         </select>
-        <select aria-label="Filter by rarity" value={rarity} onChange={(e) => reset(() => setRarity(e.target.value))} className={selectClass}>
-          <option value="all">All rarities</option>
-          {rarityFilters.map((r) => <option key={r} value={r}>{r === "Gold" ? "★ Gold (knives & gloves)" : r}</option>)}
+        <select aria-label={tx("Filter by rarity")} value={rarity} onChange={(e) => reset(() => setRarity(e.target.value))} className={selectClass}>
+          <option value="all">{tx("All rarities")}</option>
+          {rarityFilters.map((r) => <option key={r} value={r}>{r === "Gold" ? tx("★ Gold (knives & gloves)") : r}</option>)}
         </select>
-        <select aria-label="Filter by event" value={eventId} onChange={(e) => reset(() => setEventId(e.target.value))} className={selectClass}>
-          <option value="all">All events</option>
+        <select aria-label={tx("Filter by event")} value={eventId} onChange={(e) => reset(() => setEventId(e.target.value))} className={selectClass}>
+          <option value="all">{tx("All events")}</option>
           {events.map((ev) => <option key={ev.id} value={ev.id}>{ev.name}</option>)}
         </select>
-        <select aria-label="Filter by collection" value={collection} onChange={(e) => reset(() => setCollection(e.target.value))} className={selectClass}>
-          <option value="all">All collections</option>
+        <select aria-label={tx("Filter by collection")} value={collection} onChange={(e) => reset(() => setCollection(e.target.value))} className={selectClass}>
+          <option value="all">{tx("All collections")}</option>
           {collectionNames.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
-        <select aria-label="Filter by reference price" value={band} onChange={(e) => reset(() => setBand(e.target.value as typeof band))} className={selectClass}>
-          {priceBands.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+        <select aria-label={tx("Filter by reference price")} value={band} onChange={(e) => reset(() => setBand(e.target.value as typeof band))} className={selectClass}>
+          {priceBands.map((b) => <option key={b.id} value={b.id}>{tx(b.label)}</option>)}
         </select>
-        <select aria-label="Sort items" value={sort} onChange={(e) => setSort(e.target.value as SortId)} className={selectClass}>
-          {Object.entries(sorts).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        <select aria-label={tx("Sort items")} value={sort} onChange={(e) => setSort(e.target.value as SortId)} className={selectClass}>
+          {Object.entries(sorts).map(([id, label]) => <option key={id} value={id}>{tx(label)}</option>)}
         </select>
       </div>
       <div className="mb-4 flex flex-wrap gap-2">
@@ -128,11 +130,11 @@ export function CatalogueBrowser() {
         })}
       </div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-white/45">
-        <p aria-live="polite">{filtered.length} of {skins.length} items · prices are market reference values, not offers</p>
-        {active && <button type="button" onClick={clearAll} className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-bold uppercase text-white/60 hover:bg-white/5 hover:text-white"><RotateCcw size={12} /> Clear filters</button>}
+        <p aria-live="polite">{filtered.length}{tx(" of ")}{skins.length}{tx(" items · prices are market reference values, not offers")}</p>
+        {active && <button type="button" onClick={clearAll} className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-bold uppercase text-white/60 hover:bg-white/5 hover:text-white"><RotateCcw size={12} />{tx(" Clear filters")}</button>}
       </div>
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/10 py-12 text-center text-xs text-white/40">No items match these filters. <button type="button" onClick={clearAll} className="ml-1 font-bold text-[#ffa31a] underline-offset-2 hover:underline">Clear filters</button></div>
+        <div className="rounded-xl border border-dashed border-white/10 py-12 text-center text-xs text-white/40">{tx("No items match these filters. ")}<button type="button" onClick={clearAll} className="ml-1 font-bold text-[#ffa31a] underline-offset-2 hover:underline">{tx("Clear filters")}</button></div>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {filtered.slice(0, limit).map((s) => (
@@ -142,7 +144,7 @@ export function CatalogueBrowser() {
                 <div className="truncate text-xs font-bold text-white/50">{s.weapon} · {weaponCategory(s.weapon)}</div>
                 <div className="display truncate text-lg font-bold">{s.name}</div>
                 {skinCollections[s.id] && <div className="truncate text-[10px] text-white/40" title={skinCollections[s.id]}>{skinCollections[s.id]}</div>}
-                <div className="mt-1 flex items-baseline justify-between gap-1"><span className="text-xs font-bold uppercase" style={{ color: s.goldTier ? "#f6d477" : rarityHex(s.rarity) }}>{s.goldTier ? "★ Gold drop" : s.rarity}</span><Usd skinId={s.id} className="text-sm font-bold" /></div>
+                <div className="mt-1 flex items-baseline justify-between gap-1"><span className="text-xs font-bold uppercase" style={{ color: s.goldTier ? "#f6d477" : rarityHex(s.rarity) }}>{s.goldTier ? tx("★ Gold drop") : s.rarity}</span><Usd skinId={s.id} className="text-sm font-bold" /></div>
               </div>
             </Link>
           ))}
@@ -150,9 +152,7 @@ export function CatalogueBrowser() {
       )}
       {filtered.length > limit && (
         <div className="mt-6 text-center">
-          <button type="button" onClick={() => setLimit((l) => l + PAGE)} className="rounded-lg border border-white/15 px-5 py-3 text-xs font-bold uppercase  text-white/70 transition hover:border-[#ffa31a]/40 hover:text-white">
-            Show more ({filtered.length - limit} left)
-          </button>
+          <button type="button" onClick={() => setLimit((l) => l + PAGE)} className="rounded-lg border border-white/15 px-5 py-3 text-xs font-bold uppercase  text-white/70 transition hover:border-[#ffa31a]/40 hover:text-white">{tx("Show more (")}{filtered.length - limit}{tx(" left)")}</button>
         </div>
       )}
     </div>

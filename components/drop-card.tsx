@@ -3,6 +3,7 @@
 import { rarityHex } from "@/components/skin-art";
 import { formatMoney } from "@/lib/economy";
 import type { CaseRoll } from "@/lib/odds";
+import { useT } from "@/components/i18n";
 
 export const GOLD = "#ffd23f";
 
@@ -11,6 +12,7 @@ export const rollColor = (r: CaseRoll) => (r.kind === "cash" ? r.cash.color : r.
 
 /** The yellow "exclusive item" card: like CS2, a knife or gloves stays hidden on the reel until revealed. */
 export function GoldMystery({ compact = false }: { compact?: boolean }) {
+  const tx = useT();
   return (
     <div className="gold-mystery relative grid h-full w-full place-items-center overflow-hidden rounded-[10px]">
       <span className="gold-mystery-rays" aria-hidden="true" />
@@ -31,7 +33,7 @@ export function GoldMystery({ compact = false }: { compact?: boolean }) {
           <polygon points="18,48 24.5,42.5 27.5,45.5 21.5,51.5" fill="#d99a00" />
           <circle cx="32" cy="32" r="1.6" fill="#fff7c9" />
         </svg>
-        <div className={`gold-text mt-1 font-black uppercase leading-tight tracking-[.16em] ${compact ? "text-[8px]" : "text-[10px]"}`}>★ Rare special</div>
+        <div className={`gold-text mt-1 font-black uppercase leading-tight tracking-[.16em] ${compact ? "text-[8px]" : "text-[10px]"}`}>{tx("★ Rare special")}</div>
       </div>
     </div>
   );
@@ -44,6 +46,7 @@ export function GoldMystery({ compact = false }: { compact?: boolean }) {
 export function DropCard({ entry, width, height, state = "idle", hideGold = true, compact = false }: {
   entry: CaseRoll; width: number | string; height: number; state?: "idle" | "win" | "dim"; hideGold?: boolean; compact?: boolean;
 }) {
+  const tx = useT();
   const color = rollColor(entry);
   const mystery = hideGold && isGold(entry);
   const goldShown = !mystery && isGold(entry);
@@ -71,7 +74,7 @@ export function DropCard({ entry, width, height, state = "idle", hideGold = true
                 <div className="grid flex-1 place-items-center">
                   <div className={`grid place-items-center rounded-full border-2 font-black ${compact ? "h-10 w-10 text-lg" : "h-14 w-14 text-2xl"}`} style={{ borderColor: color, color, boxShadow: `0 0 22px ${color}66, inset 0 0 12px ${color}44` }}>$</div>
                 </div>
-                <div className={`w-full truncate text-center font-semibold text-white/55 ${compact ? "text-[9px]" : "text-[11px]"}`}>{entry.cash.label}</div>
+                <div className={`w-full truncate text-center font-semibold text-white/55 ${compact ? "text-[9px]" : "text-[11px]"}`}>{tx(entry.cash.label)}</div>
                 <div className={`w-full truncate pb-2 text-center font-black tabular-nums ${compact ? "text-[10px]" : "text-xs"}`}>{formatMoney(entry.cash.amount)}</div>
               </>
             )}

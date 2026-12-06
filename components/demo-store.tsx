@@ -393,7 +393,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const reveal: PendingReveal = { id: revealId, kind: "bonus", caseName: spec.name, cost: spec.cost, profit: spec.profit, result: outcome.kind, skinId: "skin" in outcome ? outcome.skin.id : undefined, wear: "skin" in outcome ? outcome.wear : undefined, float: "skin" in outcome ? outcome.float : undefined };
     commit((cur) => {
       let next = addCoins(cur, -spec.cost, `Opened ${spec.name}`, false);
-      next = bump(stat(next, { opened: next.stats.opened + 1, spent: next.stats.spent + spec.cost }), "open-3");
+      next = bump(bump(stat(next, { opened: next.stats.opened + 1, spent: next.stats.spent + spec.cost }), "open-3"), "bonus-1");
       return { ...next, reveals: [...(next.reveals ?? []), reveal] };
     });
     // Safety net: a reveal that never finishes (tab hidden, page left) still settles.
@@ -417,7 +417,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     };
     commit((cur) => {
       let next = addCoins(cur, -cost, `Opened ${count}× ${item.name}`, false);
-      next = bump(next, "open-3", count);
+      next = bump(bump(bump(next, "open-3", count), "multi-open"), "spend-20", cost);
       if (item.eventId) next = bump(next, "open-event", count);
       if (isLiveEvent(item)) next = weekBump(next, "event-open", count);
       next = stat(next, { opened: next.stats.opened + count, spent: next.stats.spent + cost });
@@ -440,7 +440,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       : { uid: id, skinId: "", caseId: item.id, at, cash: { amount: roll.cash.amount, label: roll.cash.label } };
     commit((cur) => {
       let next = addCoins(cur, -item.coinCost, `Opened ${item.name}`, false);
-      next = bump(next, "open-3");
+      next = bump(bump(next, "open-3"), "spend-20", item.coinCost);
       if (item.eventId) next = bump(next, "open-event");
       if (isLiveEvent(item)) next = weekBump(next, "event-open");
       return { ...stat(next, { opened: next.stats.opened + 1, spent: next.stats.spent + item.coinCost }), pending };
@@ -521,7 +521,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     commit((cur) => {
       let next = addCoins(cur, -cost, `Case battle (${list.length} case${list.length > 1 ? "s" : ""} vs ${bots} bot${bots > 1 ? "s" : ""}${borrow ? `, ${Math.round(borrow * 100)}% borrowed` : ""})`, false);
       next = bump(stat(next, { battles: next.stats.battles + 1, spent: next.stats.spent + cost, opened: next.stats.opened + list.length }), "battle-1");
-      next = bump(next, "open-3", list.length);
+      next = bump(bump(next, "open-3", list.length), "spend-20", cost);
       if (list.some((c) => c.eventId)) next = bump(next, "open-event");
       return { ...next, reveals: [...(next.reveals ?? []), reveal] };
     });

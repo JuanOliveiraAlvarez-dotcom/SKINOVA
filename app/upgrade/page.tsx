@@ -13,21 +13,23 @@ import { formatChance, tierOf, tierRank, tiers, type Tier } from "@/lib/odds";
 import { CONTRACT_SIZE, NEXT_TIER, contractOutcomes } from "@/lib/trade";
 import type { Skin } from "@/types/catalog";
 import type { Wear } from "@/lib/wear";
+import { useT } from "@/components/i18n";
 
 type Tab = "upgrader" | "contracts";
 
 export default function UpgradePage() {
+  const tx = useT();
   const [tab, setTab] = useState<Tab>("upgrader");
   useEffect(() => { if (window.location.hash === "#contracts") setTab("contracts"); }, []);
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="display text-4xl font-black">Upgrade</h1>
-        <p className="text-sm text-white/55">Turn items from your collection into better ones — every chance is shown before you commit.</p>
+        <h1 className="display text-4xl font-black">{tx("Upgrade")}</h1>
+        <p className="text-sm text-white/55">{tx("Turn items from your collection into better ones — every chance is shown before you commit.")}</p>
       </div>
       <div className="flex gap-1 rounded-xl border border-white/10 bg-[#171923] p-1" role="tablist">
         {([["upgrader", "Upgrader", ArrowUpCircle], ["contracts", "Trade-up contracts", FileSignature]] as const).map(([id, label, Icon]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${tab === id ? "bg-white/[.08] text-white" : "text-white/55 hover:text-white"}`}><Icon size={16} />{label}</button>
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${tab === id ? "bg-white/[.08] text-white" : "text-white/55 hover:text-white"}`}><Icon size={16} />{tx(label)}</button>
         ))}
       </div>
       {tab === "upgrader" ? <Upgrader /> : <Contracts />}
@@ -40,6 +42,7 @@ export default function UpgradePage() {
 const contractTiers = tiers.filter((t) => CONTRACT_SIZE[t.tier]);
 
 function Contracts() {
+  const tx = useT();
   const { state, hydrated, contract } = useDemo();
   const [tier, setTier] = useState<Tier>("Mil-Spec");
   const [picked, setPicked] = useState<string[]>([]);
@@ -69,51 +72,51 @@ function Contracts() {
     if (rank >= 3) confetti();
   };
 
-  if (!hydrated) return <p className="text-white/50">Loading…</p>;
+  if (!hydrated) return <p className="text-white/50">{tx("Loading…")}</p>;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         {contractTiers.map((t) => (
           <button key={t.tier} type="button" aria-pressed={tier === t.tier} onClick={() => { setTier(t.tier); setPicked([]); setResult(null); }} className={`rounded-lg border px-3 py-2 text-sm font-semibold ${tier === t.tier ? "bg-white/[.06]" : "text-white/60 hover:border-white/30"}`} style={{ borderColor: tier === t.tier ? `${t.color}99` : "rgba(255,255,255,.1)", color: tier === t.tier ? t.color : undefined }}>
-            {CONTRACT_SIZE[t.tier]} × {t.label} → {tiers.find((x) => x.tier === NEXT_TIER[t.tier])!.label}
+            {CONTRACT_SIZE[t.tier]} × {tx(t.label)} → {tx(tiers.find((x) => x.tier === NEXT_TIER[t.tier])!.label)}
           </button>
         ))}
       </div>
-      <p className="text-sm text-white/55">Put in exactly {size} {tier} items. You get one {tiers.find((x) => x.tier === NEXT_TIER[tier])!.label} item from the cases your inputs came from (level rewards and upgrades count as “any catalogue item”). Each input gives an equal share of the odds.</p>
+      <p className="text-sm text-white/55">{tx("Put in exactly ")}{size} {tier}{tx(" items. You get one ")}{tx(tiers.find((x) => x.tier === NEXT_TIER[tier])!.label)}{tx(" item from the cases your inputs came from (level rewards and upgrades count as “any catalogue item”). Each input gives an equal share of the odds.")}</p>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section className="rounded-2xl border border-white/10 bg-[#171923] p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-bold">Your {tier} items <span className="text-sm font-normal text-white/45">{picked.length}/{size} selected</span></h2>
-            <button type="button" onClick={() => { setResult(null); setPicked(eligible.slice(0, size).map((i) => i.uid)); }} disabled={eligible.length < size} className="rounded-md border border-white/10 px-2.5 py-1 text-sm text-white/70 hover:border-white/30 disabled:opacity-40">Fill with cheapest</button>
+            <h2 className="font-bold">{tx("Your ")}{tier}{tx(" items ")}<span className="text-sm font-normal text-white/45">{picked.length}/{size}{tx(" selected")}</span></h2>
+            <button type="button" onClick={() => { setResult(null); setPicked(eligible.slice(0, size).map((i) => i.uid)); }} disabled={eligible.length < size} className="rounded-md border border-white/10 px-2.5 py-1 text-sm text-white/70 hover:border-white/30 disabled:opacity-40">{tx("Fill with cheapest")}</button>
           </div>
-          {eligible.length === 0 ? <p className="py-6 text-center text-sm text-white/50">You have no {tier} items yet. Keep some drops instead of selling them.</p> : (
+          {eligible.length === 0 ? <p className="py-6 text-center text-sm text-white/50">{tx("You have no ")}{tier}{tx(" items yet. Keep some drops instead of selling them.")}</p> : (
             <div className="grid max-h-[520px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 xl:grid-cols-4">
               {eligible.map((i) => <ItemTile key={i.uid} skin={i.skin} wear={i.wear} float={i.float} compact selected={picked.includes(i.uid)} onClick={() => toggle(i.uid)} disabled={!picked.includes(i.uid) && picked.length >= size} />)}
             </div>
           )}
-          {eligible.length > 0 && eligible.length < size && <p className="mt-3 text-sm text-amber-200/75">You need {size - eligible.length} more {tier} item{size - eligible.length === 1 ? "" : "s"}.</p>}
+          {eligible.length > 0 && eligible.length < size && <p className="mt-3 text-sm text-amber-200/75">{tx("You need ")}{size - eligible.length}{tx(" more ")}{tier}{tx(" item")}{size - eligible.length === 1 ? "" : "s"}.</p>}
         </section>
 
         <section className="rounded-2xl border border-white/10 bg-[#171923] p-4">
           {result ? (
             <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="text-center">
-              <div className="text-sm font-bold uppercase tracking-wider" style={{ color: rarityColor(result) }}>Contract result</div>
+              <div className="text-sm font-bold uppercase tracking-wider" style={{ color: rarityColor(result) }}>{tx("Contract result")}</div>
               <div className="mx-auto mt-2 max-w-[240px]"><SkinArt skin={result} large /></div>
               <div className="mt-2 text-lg font-bold">{result.weapon} | {result.name}</div>
               <div className="flex items-center justify-center gap-2 text-xl font-black"><Usd skinId={result.id} wear={resultWear.wear} /><WearTag wear={resultWear.wear} float={resultWear.float} /></div>
-              <p className="text-sm text-white/50">Added to your collection.</p>
-              <button type="button" onClick={() => setResult(null)} className="mt-3 rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold hover:border-white/35">New contract</button>
+              <p className="text-sm text-white/50">{tx("Added to your collection.")}</p>
+              <button type="button" onClick={() => setResult(null)} className="mt-3 rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold hover:border-white/35">{tx("New contract")}</button>
             </motion.div>
           ) : (
             <>
-              <h2 className="font-bold">Possible results</h2>
-              {outcomes.length === 0 ? <p className="mt-2 text-sm text-white/50">Select {size} items to see every possible result and its chance.</p> : (
+              <h2 className="font-bold">{tx("Possible results")}</h2>
+              {outcomes.length === 0 ? <p className="mt-2 text-sm text-white/50">{tx("Select ")}{size}{tx(" items to see every possible result and its chance.")}</p> : (
                 <>
                   <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
-                    <div className="rounded-lg bg-black/25 p-2"><div className="text-xs text-white/45">You put in</div><div className="font-semibold">{formatMoney(inputValue)}</div></div>
-                    <div className="rounded-lg bg-black/25 p-2"><div className="text-xs text-white/45">Average result</div><div className="font-semibold">{formatMoney(avgOut)}</div></div>
+                    <div className="rounded-lg bg-black/25 p-2"><div className="text-xs text-white/45">{tx("You put in")}</div><div className="font-semibold">{formatMoney(inputValue)}</div></div>
+                    <div className="rounded-lg bg-black/25 p-2"><div className="text-xs text-white/45">{tx("Average result")}</div><div className="font-semibold">{formatMoney(avgOut)}</div></div>
                   </div>
                   <ul className="mt-3 max-h-[360px] space-y-1.5 overflow-y-auto pr-1">
                     {outcomes.map((o) => (
@@ -126,8 +129,8 @@ function Contracts() {
                   </ul>
                 </>
               )}
-              <button type="button" onClick={sign} disabled={picked.length !== size} className="mt-4 w-full rounded-xl bg-[#ffa31a] px-4 py-3 font-black text-[#1a1206] hover:bg-[#ffb84d] disabled:cursor-not-allowed disabled:opacity-40">Sign contract ({picked.length}/{size})</button>
-              {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
+              <button type="button" onClick={sign} disabled={picked.length !== size} className="mt-4 w-full rounded-xl bg-[#ffa31a] px-4 py-3 font-black text-[#1a1206] hover:bg-[#ffb84d] disabled:cursor-not-allowed disabled:opacity-40">{tx("Sign contract (")}{picked.length}/{size})</button>
+              {error && <p className="mt-2 text-sm text-red-300">{tx(error)}</p>}
             </>
           )}
         </section>

@@ -9,6 +9,7 @@ import { cachedPools, formatChance, profitChance } from "@/lib/odds";
 import { rarityHex } from "@/components/skin-art";
 import { skins } from "@/lib/data/catalog";
 import type { CaseItem, Skin } from "@/types/catalog";
+import { useT } from "@/components/i18n";
 
 const skinById = new Map(skins.map((s) => [s.id, s]));
 
@@ -52,6 +53,7 @@ function untilt(e: PointerEvent<HTMLAnchorElement>) { e.currentTarget.style.tran
 
 /** Case tile: case art on a lit pedestal, best items peeking out on hover, name and price button. */
 export const CaseCard = memo(function CaseCard({ item, live = false, affordable = true }: { item: CaseItem; live?: boolean; affordable?: boolean }) {
+  const tx = useT();
   // The hover peek renders load only once the pointer reaches the tile (saves ~3 images per case).
   const [peek, setPeek] = useState(false);
   const event = events.find((e) => e.id === item.eventId);
@@ -67,15 +69,15 @@ export const CaseCard = memo(function CaseCard({ item, live = false, affordable 
       onPointerLeave={untilt}
       className="case-tile group relative flex h-full flex-col items-center overflow-hidden rounded-2xl border border-white/[.05] px-2 pb-4 pt-3 text-center transition-[transform,border-color,box-shadow] duration-200 ease-out will-change-transform hover:border-white/[.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ffa31a]"
       style={{ ["--tile-glow" as string]: `${glow}55`, background: `radial-gradient(120% 80% at 50% 0%, ${glow}1f, transparent 60%), linear-gradient(180deg, #171925, #11121a)` }}
-      aria-label={`${item.name}, ${formatMoney(item.coinCost)} demo dollars. View contents and odds`}
+      aria-label={tx("{0}, {1} demo dollars. View contents and odds", [item.name, formatMoney(item.coinCost)])}
     >
       <span className="case-shine pointer-events-none absolute inset-0" aria-hidden="true" />
       <span className="case-glare pointer-events-none absolute inset-0 z-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
-      {live && <span className="absolute right-2 top-2 z-20 flex items-center gap-1 rounded-md bg-[#ffa31a] px-1.5 py-0.5 text-[10px] font-black uppercase text-[#1a1206]"><Zap size={10} /> XP ×2</span>}
+      {live && <span className="absolute right-2 top-2 z-20 flex items-center gap-1 rounded-md bg-[#ffa31a] px-1.5 py-0.5 text-[10px] font-black uppercase text-[#1a1206]"><Zap size={10} />{tx(" XP ×2")}</span>}
       {item.community && <span className="absolute left-2 top-2 z-20 rounded-md px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider" style={{ color: groupColor[item.group ?? "community"], background: `${groupColor[item.group ?? "community"]}22` }}>{item.tag}</span>}
-      {event && <span className="absolute left-2 top-2 z-20 rounded-md bg-black/50 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider" style={{ color: event.accent }}>Event</span>}
+      {event && <span className="absolute left-2 top-2 z-20 rounded-md bg-black/50 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider" style={{ color: event.accent }}>{tx("Event")}</span>}
       {gold > 0 && (
-        <span className={`absolute ${live ? "top-8" : "top-2"} right-2 z-20 flex items-center gap-0.5 rounded-md bg-[#ffd23f]/15 px-1.5 py-0.5 text-[9px] font-black tabular-nums text-[#ffd23f] ring-1 ring-[#ffd23f]/30`} title="Chance of a knife or gloves">
+        <span className={`absolute ${live ? "top-8" : "top-2"} right-2 z-20 flex items-center gap-0.5 rounded-md bg-[#ffd23f]/15 px-1.5 py-0.5 text-[9px] font-black tabular-nums text-[#ffd23f] ring-1 ring-[#ffd23f]/30`} title={tx("Chance of a knife or gloves")}>
           <Star size={9} className="fill-[#ffd23f]" /> {formatChance(gold)}
         </span>
       )}
@@ -111,7 +113,7 @@ export const CaseCard = memo(function CaseCard({ item, live = false, affordable 
       </div>
       <h3 className="mt-2 w-full truncate text-[13px] font-black uppercase tracking-[.06em] text-white/90">{item.name}</h3>
       {item.community ? (
-        <div className="mt-1.5 flex flex-wrap justify-center gap-1" aria-label="Item odds">
+        <div className="mt-1.5 flex flex-wrap justify-center gap-1" aria-label={tx("Item odds")}>
           {[...item.community].sort((a, b) => b.chance - a.chance).slice(0, 4).map((e) => {
             const skin = skinById.get(e.skinId);
             const color = skin?.goldTier ? "#ffd23f" : skin ? rarityHex(skin.rarity) : "#888";
@@ -120,7 +122,7 @@ export const CaseCard = memo(function CaseCard({ item, live = false, affordable 
           {item.community.length > 4 && <span className="px-1 text-[10px] font-bold text-white/40">+{item.community.length - 4}</span>}
         </div>
       ) : (
-      <div className="mt-1 flex h-1 w-20 overflow-hidden rounded-full bg-white/5" title="Best items in this case" aria-hidden="true">
+      <div className="mt-1 flex h-1 w-20 overflow-hidden rounded-full bg-white/5" title={tx("Best items in this case")} aria-hidden="true">
         {top.map((skin) => <span key={skin.id} className="flex-1" style={{ background: rarityHex(skin.rarity) }} />)}
         {gold > 0 && <span className="flex-1 bg-[#ffd23f]" />}
       </div>
@@ -128,7 +130,7 @@ export const CaseCard = memo(function CaseCard({ item, live = false, affordable 
       <div className={`mt-2.5 inline-flex items-center rounded-lg px-4 py-1.5 text-sm font-black tabular-nums transition ${affordable ? "bg-[#ffa31a] text-[#1a1206] shadow-[0_6px_18px_-6px_rgba(255,163,26,.7)] group-hover:bg-[#ffb84d]" : "bg-white/[.06] text-white/45"}`}>
         {formatMoney(item.coinCost)}
       </div>
-      <div className="mt-1 text-[10px] font-semibold tabular-nums text-white/40">{caseReturnPercent(item).toFixed(0)}% return · <span className="text-[#3fd18c]/80">{profitChance(item).toFixed(1)}% ≥ price</span></div>
+      <div className="mt-1 text-[10px] font-semibold tabular-nums text-white/40">{caseReturnPercent(item).toFixed(0)}{tx("% return · ")}<span className="text-[#3fd18c]/80">{profitChance(item).toFixed(1)}{tx("% ≥ price")}</span></div>
     </Link>
     </div>
   );

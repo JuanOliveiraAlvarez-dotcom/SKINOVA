@@ -15,6 +15,7 @@ import {
 } from "@/lib/trade";
 import type { Skin } from "@/types/catalog";
 import { WEARS, wearName, type Wear } from "@/lib/wear";
+import { useT } from "@/components/i18n";
 
 type Sort = "high" | "low";
 const ranges = [
@@ -35,6 +36,7 @@ function chanceColor(c: number) {
 function UpCard({ skin, value, selected, disabled, onClick, badge, badgeColor, wear }: {
   skin: Skin; value: number; selected: boolean; disabled?: boolean; onClick: () => void; badge?: string; badgeColor?: string; wear?: Wear | null;
 }) {
+  const tx = useT();
   const color = rarityColor(skin);
   return (
     <button
@@ -50,7 +52,7 @@ function UpCard({ skin, value, selected, disabled, onClick, badge, badgeColor, w
       </div>
       <div className="mt-1 truncate text-[10px] font-semibold text-white/45">{skin.weapon}</div>
       <div className="truncate text-xs font-bold text-white/85">{skin.name}</div>
-      <div className="mt-1 flex items-center justify-between gap-1"><span className="text-xs font-black tabular-nums text-[#ffa31a]">{formatMoney(value)}</span>{wear && <span className="rounded bg-white/[.07] px-1 text-[9px] font-black text-white/60" title={wearName[wear]}>{wear}</span>}</div>
+      <div className="mt-1 flex items-center justify-between gap-1"><span className="text-xs font-black tabular-nums text-[#ffa31a]">{formatMoney(value)}</span>{wear && <span className="rounded bg-white/[.07] px-1 text-[9px] font-black text-white/60" title={tx(wearName[wear])}>{wear}</span>}</div>
       <span className="absolute inset-x-0 bottom-0 h-[3px]" style={{ background: color }} />
     </button>
   );
@@ -58,12 +60,13 @@ function UpCard({ skin, value, selected, disabled, onClick, badge, badgeColor, w
 
 /** The big cards on each side of the wheel. */
 function StageCard({ title, color, empty, children, onClear }: { title: string; color: string; empty: string; children?: React.ReactNode; onClear?: () => void }) {
+  const tx = useT();
   return (
     <div className="relative flex min-h-[230px] flex-col overflow-hidden rounded-2xl border border-white/[.07] p-3 md:min-h-[300px] md:p-4" style={{ background: `radial-gradient(80% 60% at 50% 45%, ${color}22, transparent 70%), linear-gradient(180deg, #161823, #0f1017)` }}>
       <div className="banner-floor pointer-events-none absolute inset-x-0 bottom-0 h-1/2 opacity-60" style={{ ["--floor" as string]: `${color}30` }} aria-hidden="true" />
       <div className="relative flex items-center justify-between">
-        <span className="text-[10px] font-black uppercase tracking-[.2em]" style={{ color }}>{title}</span>
-        {onClear && <button type="button" onClick={onClear} className="grid h-6 w-6 place-items-center rounded-md text-white/40 hover:bg-white/10 hover:text-white" aria-label={`Clear ${title.toLowerCase()}`}><X size={14} /></button>}
+        <span className="text-[10px] font-black uppercase tracking-[.2em]" style={{ color }}>{tx(title)}</span>
+        {onClear && <button type="button" onClick={onClear} className="grid h-6 w-6 place-items-center rounded-md text-white/40 hover:bg-white/10 hover:text-white" aria-label={tx("Clear {0}", [title.toLowerCase()])}><X size={14} /></button>}
       </div>
       <div className="relative flex flex-1 flex-col items-center justify-center text-center">
         {children ?? <><div className="grid h-20 w-20 place-items-center rounded-2xl border border-dashed border-white/15 text-white/25"><Target size={30} /></div><p className="mt-3 max-w-[180px] text-xs text-white/40">{empty}</p></>}
@@ -73,6 +76,7 @@ function StageCard({ title, color, empty, children, onClear }: { title: string; 
 }
 
 export function Upgrader() {
+  const tx = useT();
   const { state, hydrated, upgrade, settleReveal } = useDemo();
   const [inputs, setInputs] = useState<string[]>([]);
   // "Upgrade this item" from the collection: /upgrade?items=uid,uid preselects them (up to 5 you still own).
@@ -184,13 +188,13 @@ export function Upgrader() {
     setSpin({ ...spin, done: true });
   };
 
-  if (!hydrated) return <p className="text-white/50">Loading…</p>;
+  if (!hydrated) return <p className="text-white/50">{tx("Loading…")}</p>;
   if (!state.inventory.length && !spin) {
     return (
       <div className="rounded-2xl border border-dashed border-white/10 py-14 text-center">
         <ArrowUpCircle size={34} className="mx-auto text-white/25" />
-        <p className="mt-2 font-semibold text-white/70">You need items in your collection first.</p>
-        <Link href="/" className="mt-3 inline-block rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206]">Open a case</Link>
+        <p className="mt-2 font-semibold text-white/70">{tx("You need items in your collection first.")}</p>
+        <Link href="/" className="mt-3 inline-block rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206]">{tx("Open a case")}</Link>
       </div>
     );
   }
@@ -216,11 +220,11 @@ export function Upgrader() {
   return (
     <div className="space-y-4">
       {/* ---------- stage ---------- */}
-      <section className="relative overflow-hidden rounded-3xl border border-white/[.07] bg-[#0d0e14] p-3 md:p-5" aria-label="Upgrade">
+      <section className="relative overflow-hidden rounded-3xl border border-white/[.07] bg-[#0d0e14] p-3 md:p-5" aria-label={tx("Upgrade")}>
         <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(520px 300px at 50% 40%, ${spin?.done ? (spin.outcome === "lose" ? "#ff4d4d" : spin.outcome === "boost" ? BOOST : spin.outcome === "defuse" ? DEFUSE : WIN) : WIN}1c, transparent 70%)` }} />
         <div className="relative grid grid-cols-2 items-center gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)_minmax(0,1fr)] lg:gap-5">
           {/* your items */}
-          <StageCard title={spin ? "Staked" : `Your items · ${selected.length}/${MAX_UPGRADE_INPUTS}`} color="#ffa31a" empty={`Pick up to ${MAX_UPGRADE_INPUTS} items from your collection below.`} onClear={selected.length && !spinning ? () => { setInputs([]); reset(); } : undefined}>
+          <StageCard title={spin ? tx("Staked") : tx("Your items · {0}/{1}", [selected.length, MAX_UPGRADE_INPUTS])} color="#ffa31a" empty={tx("Pick up to {0} items from your collection below.", [MAX_UPGRADE_INPUTS])} onClear={selected.length && !spinning ? () => { setInputs([]); reset(); } : undefined}>
             {left.length ? (
               <>
                 <div className="relative h-28 w-full md:h-36" style={{ perspective: 600 }}>
@@ -234,7 +238,7 @@ export function Upgrader() {
                     );
                   })}
                 </div>
-                <div className="mt-2 w-full truncate text-xs font-bold text-white/70">{left.length === 1 ? `${left[0].skin.weapon} | ${left[0].skin.name}` : `${left.length} items`}</div>
+                <div className="mt-2 w-full truncate text-xs font-bold text-white/70">{left.length === 1 ? `${left[0].skin.weapon} | ${left[0].skin.name}` : tx("{0} items", [left.length])}</div>
                 <div className="text-xl font-black tabular-nums text-[#ffa31a] md:text-2xl">{formatMoney(leftValue)}</div>
               </>
             ) : undefined}
@@ -242,7 +246,7 @@ export function Upgrader() {
 
           {/* target */}
           <div className="lg:order-last">
-            <StageCard title="Target" color={tColor} empty="Choose a target, or use a chance preset." onClear={target && !spin ? () => setTargetId(null) : undefined}>
+            <StageCard title={tx("Target")} color={tColor} empty={tx("Choose a target, or use a chance preset.")} onClear={target && !spin ? () => setTargetId(null) : undefined}>
               {shownTarget ? (
                 <>
                   <div className="relative flex h-28 w-full items-center justify-center md:h-36">
@@ -254,7 +258,7 @@ export function Upgrader() {
                   <div className="w-full truncate text-sm font-black" style={{ color: tColor }}>{shownTarget.name}</div>
                   <div className="mt-0.5 flex items-center gap-2">
                     <span className="text-xl font-black tabular-nums md:text-2xl">{formatMoney(shownValue)}</span>
-                    {shownWear && <span className="rounded-md bg-white/[.07] px-1.5 py-0.5 text-[11px] font-black text-white/70" title={wearName[shownWear]}>{shownWear}</span>}
+                    {shownWear && <span className="rounded-md bg-white/[.07] px-1.5 py-0.5 text-[11px] font-black text-white/70" title={tx(wearName[shownWear])}>{shownWear}</span>}
                     {mult > 0 && !spin && <span className="rounded-md bg-white/[.07] px-1.5 py-0.5 text-[11px] font-black tabular-nums text-white/70">×{mult.toFixed(2)}</span>}
                   </div>
                 </>
@@ -264,15 +268,15 @@ export function Upgrader() {
 
           {/* wheel + controls */}
           <div className="col-span-2 flex flex-col items-center lg:col-span-1">
-            {boost && !spin && <motion.span animate={{ scale: [1, 1.06, 1] }} transition={{ repeat: Infinity, duration: 1.6 }} className="mb-2 flex items-center gap-1 rounded-full bg-[#4e9dff]/15 px-2.5 py-1 text-[11px] font-black uppercase text-[#4e9dff] ring-1 ring-[#4e9dff]/40"><Zap size={12} className="fill-[#4e9dff]" /> Boost ×{UPGRADE_BOOST_MULT} active</motion.span>}
+            {boost && !spin && <motion.span animate={{ scale: [1, 1.06, 1] }} transition={{ repeat: Infinity, duration: 1.6 }} className="mb-2 flex items-center gap-1 rounded-full bg-[#4e9dff]/15 px-2.5 py-1 text-[11px] font-black uppercase text-[#4e9dff] ring-1 ring-[#4e9dff]/40"><Zap size={12} className="fill-[#4e9dff]" />{tx(" Boost ×")}{UPGRADE_BOOST_MULT}{tx(" active")}</motion.span>}
             <div className="w-full max-w-[340px]">
               <UpgradeWheel chance={shownChance} target={shownTarget} spin={spin} onDone={advance} />
             </div>
-            {spinning && <button type="button" onClick={finish} className="mt-2 inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.14em] text-white/50 hover:bg-white/5 hover:text-white"><FastForward size={13} /> Skip animation</button>}
+            {spinning && <button type="button" onClick={finish} className="mt-2 inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.14em] text-white/50 hover:bg-white/5 hover:text-white"><FastForward size={13} />{tx(" Skip animation")}</button>}
             <div className="mt-3 flex flex-wrap justify-center gap-1.5 text-[10px] font-black uppercase tracking-wide">
-              <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: WIN }}><span className="h-2 w-2 rounded-full" style={{ background: WIN }} />Win {shownChance > 0 ? `${shownChance.toFixed(2)}%` : "—"}</span>
-              <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: BOOST }} title={`Next upgrade ×${UPGRADE_BOOST_MULT} chance`}><span className="h-2 w-2 rounded-full" style={{ background: BOOST }} />Boost {UPGRADE_BOOST_ZONE}%</span>
-              <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: DEFUSE }} title={`Bottom zone: your upgrade is re-spun automatically; if it hits, the weapon keeps climbing with ${UPGRADE_STREAK_CHANCE}% spins (≈×${UPGRADE_CLIMB_MULT} each) until the first miss, and you keep the last item won`}><span className="h-2 w-2 rounded-full" style={{ background: DEFUSE }} />Defuse {UPGRADE_DEFUSE_ZONE}%</span>
+              <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: WIN }}><span className="h-2 w-2 rounded-full" style={{ background: WIN }} />{tx("Win ")}{shownChance > 0 ? `${shownChance.toFixed(2)}%` : "—"}</span>
+              <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: BOOST }} title={tx("Next upgrade ×{0} chance", [UPGRADE_BOOST_MULT])}><span className="h-2 w-2 rounded-full" style={{ background: BOOST }} />{tx("Boost ")}{UPGRADE_BOOST_ZONE}%</span>
+              <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: DEFUSE }} title={tx("Bottom zone: your upgrade is re-spun automatically; if it hits, the weapon keeps climbing with {0}% spins (≈×{1} each) until the first miss, and you keep the last item won", [UPGRADE_STREAK_CHANCE, UPGRADE_CLIMB_MULT])}><span className="h-2 w-2 rounded-full" style={{ background: DEFUSE }} />{tx("Defuse ")}{UPGRADE_DEFUSE_ZONE}%</span>
             </div>
           </div>
         </div>
@@ -282,33 +286,33 @@ export function Upgrader() {
           <AnimatePresence mode="wait">
             {spin?.done ? (
               <motion.div key="result" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-center">
-                {spin.outcome === "win" && <><div className="display text-3xl font-black" style={{ color: WIN }}>Upgrade won!</div><p className="text-sm text-white/55">{spin.target.weapon} | {spin.target.name}{spin.targetWear ? ` (${wearName[spin.targetWear]})` : ""} · {formatMoney(spin.targetValue ?? itemValue(spin.target.id))} — added to your collection.</p></>}
-                {spin.outcome === "boost" && <><div className="display text-3xl font-black" style={{ color: BOOST }}>Boost!</div><p className="text-sm text-white/55">The items are gone, but your next upgrade gets ×{UPGRADE_BOOST_MULT} chance (max {MAX_UPGRADE_CHANCE}%).</p></>}
-                {spin.outcome === "defuse" && <><div className="display text-3xl font-black" style={{ color: DEFUSE }}>Defuse kit!</div><p className="text-sm text-white/55">{spin.prize ? (() => { const ps = skinById.get(spin.prize.skinId)!; const ups = spin.streak.filter((p, i) => inWinZone(p, spin.streakChances[i])).length - 1; return <>The automatic re-spin hit{ups > 0 ? <> and the weapon climbed {ups} time{ups === 1 ? "" : "s"}</> : null}: <b className="text-white">{ps.weapon} | {ps.name}{spin.prize.wear ? ` (${wearName[spin.prize.wear]})` : ""}</b> · {formatMoney(spin.prize.value)} — added to your collection.</>; })() : <>The automatic re-spin of your upgrade missed. The items used were lost.</>}</p></>}
-                {spin.outcome === "lose" && <><div className="display text-3xl font-black text-white/85">Not this time</div><p className="text-sm text-white/50">The needle stopped at {spin.roll.toFixed(2)} — outside every zone. The items used were lost.</p></>}
-                {spin.boosted && <p className="mt-1 text-[11px] text-[#4e9dff]">This spin used your Boost.</p>}
+                {spin.outcome === "win" && <><div className="display text-3xl font-black" style={{ color: WIN }}>{tx("Upgrade won!")}</div><p className="text-sm text-white/55">{spin.target.weapon} | {spin.target.name}{spin.targetWear ? ` (${wearName[spin.targetWear]})` : ""} · {formatMoney(spin.targetValue ?? itemValue(spin.target.id))}{tx(" — added to your collection.")}</p></>}
+                {spin.outcome === "boost" && <><div className="display text-3xl font-black" style={{ color: BOOST }}>{tx("Boost!")}</div><p className="text-sm text-white/55">{tx("The items are gone, but your next upgrade gets ×")}{UPGRADE_BOOST_MULT}{tx(" chance (max ")}{MAX_UPGRADE_CHANCE}%).</p></>}
+                {spin.outcome === "defuse" && <><div className="display text-3xl font-black" style={{ color: DEFUSE }}>{tx("Defuse kit!")}</div><p className="text-sm text-white/55">{spin.prize ? (() => { const ps = skinById.get(spin.prize.skinId)!; const ups = spin.streak.filter((p, i) => inWinZone(p, spin.streakChances[i])).length - 1; return <>{tx("The automatic re-spin hit")}{ups > 0 ? <>{tx(" and the weapon climbed ")}{ups}{tx(" time")}{ups === 1 ? "" : "s"}</> : null}: <b className="text-white">{ps.weapon} | {ps.name}{spin.prize.wear ? ` (${wearName[spin.prize.wear]})` : ""}</b> · {formatMoney(spin.prize.value)}{tx(" — added to your collection.")}</>; })() : <>{tx("The automatic re-spin of your upgrade missed. The items used were lost.")}</>}</p></>}
+                {spin.outcome === "lose" && <><div className="display text-3xl font-black text-white/85">{tx("Not this time")}</div><p className="text-sm text-white/50">{tx("The needle stopped at ")}{spin.roll.toFixed(2)}{tx(" — outside every zone. The items used were lost.")}</p></>}
+                {spin.boosted && <p className="mt-1 text-[11px] text-[#4e9dff]">{tx("This spin used your Boost.")}</p>}
                 <p className="mx-auto mt-2 max-w-md rounded-lg bg-black/30 px-3 py-1.5 text-[11px] tabular-nums text-white/50">
-                  {(() => { const z = upgradeZones(spin.chance); return <>Roll <b className="text-white">{spin.roll.toFixed(2)}</b> · win {z.winFrom.toFixed(2)}–100 and 0–{z.winTo.toFixed(2)} · boost {z.boostFrom.toFixed(2)}–{z.boostTo.toFixed(2)} · defuse {z.defuseFrom}–{z.defuseTo} · lose elsewhere</>; })()}
-                  {spin.streak.length > 0 && <><br />Auto upgrade (win zone centred on 0): {spin.streak.map((p, i) => { const ok = inWinZone(p, spin.streakChances[i]); return <span key={i} className={ok ? "text-[#ffd23f]" : "text-red-300"}>{i ? ", " : ""}{p.toFixed(2)} @ {spin.streakChances[i].toFixed(spin.streakChances[i] < 10 ? 2 : 0)}% → {formatMoney(spin.streakItems[i].value)}{ok ? " ✓" : " ✗"}</span>; })}</>}
+                  {(() => { const z = upgradeZones(spin.chance); return <>{tx("Roll ")}<b className="text-white">{spin.roll.toFixed(2)}</b>{tx(" · win ")}{z.winFrom.toFixed(2)}{tx("–100 and 0–")}{z.winTo.toFixed(2)}{tx(" · boost ")}{z.boostFrom.toFixed(2)}–{z.boostTo.toFixed(2)}{tx(" · defuse ")}{z.defuseFrom}–{z.defuseTo}{tx(" · lose elsewhere")}</>; })()}
+                  {spin.streak.length > 0 && <><br />{tx("Auto upgrade (win zone centred on 0): ")}{spin.streak.map((p, i) => { const ok = inWinZone(p, spin.streakChances[i]); return <span key={i} className={ok ? "text-[#ffd23f]" : "text-red-300"}>{i ? ", " : ""}{p.toFixed(2)} @ {spin.streakChances[i].toFixed(spin.streakChances[i] < 10 ? 2 : 0)}% → {formatMoney(spin.streakItems[i].value)}{ok ? " ✓" : " ✗"}</span>; })}</>}
                 </p>
-                <button type="button" onClick={() => { setSpin(null); setStaked(null); }} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-white/15 px-5 py-2.5 text-sm font-black uppercase tracking-wide hover:border-white/40"><RotateCcw size={15} /> New upgrade</button>
+                <button type="button" onClick={() => { setSpin(null); setStaked(null); }} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-white/15 px-5 py-2.5 text-sm font-black uppercase tracking-wide hover:border-white/40"><RotateCcw size={15} />{tx(" New upgrade")}</button>
               </motion.div>
             ) : (
               <motion.div key="controls" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                 <div className="flex flex-wrap items-center justify-center gap-1.5">
-                  <span className="mr-1 text-[10px] font-black uppercase tracking-[.16em] text-white/35">Chance</span>
+                  <span className="mr-1 text-[10px] font-black uppercase tracking-[.16em] text-white/35">{tx("Chance")}</span>
                   {chancePresets.map((c) => (
                     <button key={c} type="button" disabled={!targets.length || spinning} onClick={() => pickChance(c)} className="rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-1.5 text-xs font-black tabular-nums transition hover:bg-white/[.08] disabled:opacity-30" style={{ color: chanceColor(c) }}>{c}%</button>
                   ))}
                   <span className="mx-1 hidden h-5 w-px bg-white/10 sm:block" />
-                  <span className="mr-1 text-[10px] font-black uppercase tracking-[.16em] text-white/35">Multiplier</span>
+                  <span className="mr-1 text-[10px] font-black uppercase tracking-[.16em] text-white/35">{tx("Multiplier")}</span>
                   {[1.5, 2, 5, 10, 50, 100].map((m) => (
                     <button key={m} type="button" disabled={!targets.length || spinning} onClick={() => pickMultiplier(m)} className="rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-1.5 text-xs font-black text-white/80 transition hover:bg-white/[.08] disabled:opacity-30">×{m}</button>
                   ))}
                 </div>
                 {target && !spinning && (
-                  <div className="mt-3 rounded-xl border border-white/[.07] bg-black/30 p-3" aria-label="What can happen">
-                    <div className="mb-2 flex items-center justify-between text-[10px] font-black uppercase tracking-[.16em] text-white/40"><span>What can happen</span><span>one roll · 0–100</span></div>
+                  <div className="mt-3 rounded-xl border border-white/[.07] bg-black/30 p-3" aria-label={tx("What can happen")}>
+                    <div className="mb-2 flex items-center justify-between text-[10px] font-black uppercase tracking-[.16em] text-white/40"><span>{tx("What can happen")}</span><span>{tx("one roll · 0–100")}</span></div>
                     <div className="grid grid-cols-2 gap-1.5 text-xs sm:grid-cols-4">
                       {[
                         { c: WIN, label: "Win", p: chance, note: `${formatMoney(target.value)} item` },
@@ -317,20 +321,20 @@ export function Upgrader() {
                         { c: "#ff6b6b", label: "Lose", p: loseChance, note: "items are used" }
                       ].map((o) => (
                         <div key={o.label} className="rounded-lg bg-white/[.03] px-2 py-1.5" style={{ boxShadow: `inset 0 2px 0 ${o.c}` }}>
-                          <div className="flex items-baseline justify-between gap-1"><span className="font-bold" style={{ color: o.c }}>{o.label}</span><span className="font-black tabular-nums">{o.p.toFixed(2)}%</span></div>
-                          <div className="truncate text-[10px] text-white/45">{o.note}</div>
+                          <div className="flex items-baseline justify-between gap-1"><span className="font-bold" style={{ color: o.c }}>{tx(o.label)}</span><span className="font-black tabular-nums">{o.p.toFixed(2)}%</span></div>
+                          <div className="truncate text-[10px] text-white/45">{tx(o.note)}</div>
                         </div>
                       ))}
                     </div>
-                    <p className="mt-2 text-[11px] text-white/45">You put in <b className="text-white/80">{formatMoney(inputValue)}</b>. Average value back per spin ≈ <b className="text-white/80">{formatMoney(Math.round(expectedBack))}</b> ({inputValue ? ((expectedBack / inputValue) * 100).toFixed(1) : "0"}%). A probability is not a promise: every roll is independent.</p>
+                    <p className="mt-2 text-[11px] text-white/45">{tx("You put in ")}<b className="text-white/80">{formatMoney(inputValue)}</b>{tx(". Average value back per spin ≈ ")}<b className="text-white/80">{formatMoney(Math.round(expectedBack))}</b> ({inputValue ? ((expectedBack / inputValue) * 100).toFixed(1) : "0"}{tx("%). A probability is not a promise: every roll is independent.")}</p>
                   </div>
                 )}
-                {notEnough && <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-[#ffd23f]"><AlertTriangle size={13} /> No item in the catalogue gives at least a 1% chance for {formatMoney(inputValue)}. Add more items.</p>}
+                {notEnough && <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-[#ffd23f]"><AlertTriangle size={13} />{tx(" No item in the catalogue gives at least a 1% chance for ")}{formatMoney(inputValue)}{tx(". Add more items.")}</p>}
                 <button type="button" onClick={go} disabled={!target || spinning} className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-4 text-base font-black uppercase tracking-[.08em] text-[#04150c] shadow-[0_14px_36px_-12px_rgba(63,209,140,.9)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none" style={{ background: `linear-gradient(180deg, #7af5b8, ${WIN} 55%, #23a86a)` }}>
                   <ChevronsUp size={20} />
-                  {spinning ? "Rolling…" : target ? `Upgrade · ${chance.toFixed(2)}% chance` : selected.length ? "Choose a target" : "Choose your items"}
+                  {spinning ? tx("Rolling…") : target ? tx("Upgrade · {0}% chance", [chance.toFixed(2)]) : selected.length ? tx("Choose a target") : tx("Choose your items")}
                 </button>
-                {error && <p role="alert" className="mt-2 rounded-lg border border-red-400/25 bg-red-950/30 px-3 py-2 text-center text-sm text-red-200">{error}</p>}
+                {error && <p role="alert" className="mt-2 rounded-lg border border-red-400/25 bg-red-950/30 px-3 py-2 text-center text-sm text-red-200">{tx(error)}</p>}
               </motion.div>
             )}
           </AnimatePresence>
@@ -341,9 +345,9 @@ export function Upgrader() {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
         <section className="rounded-2xl border border-white/[.07] bg-[#151720] p-3 md:p-4" aria-labelledby="up-inv">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <h2 id="up-inv" className="mr-auto text-sm font-black uppercase tracking-[.1em]">Your collection <span className="font-semibold text-white/40">· {owned.length}</span></h2>
-            <label className="relative w-full sm:w-44"><span className="sr-only">Search your items</span><Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" /><input className="field w-full py-1.5 pl-8 text-sm" placeholder="Search…" value={invQuery} onChange={(e) => setInvQuery(e.target.value)} /></label>
-            <select aria-label="Sort your items" className="field py-1.5 text-sm" value={invSort} onChange={(e) => setInvSort(e.target.value as Sort)}><option value="high">Price ↓</option><option value="low">Price ↑</option></select>
+            <h2 id="up-inv" className="mr-auto text-sm font-black uppercase tracking-[.1em]">{tx("Your collection ")}<span className="font-semibold text-white/40">· {owned.length}</span></h2>
+            <label className="relative w-full sm:w-44"><span className="sr-only">{tx("Search your items")}</span><Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" /><input className="field w-full py-1.5 pl-8 text-sm" placeholder={tx("Search…")} value={invQuery} onChange={(e) => setInvQuery(e.target.value)} /></label>
+            <select aria-label={tx("Sort your items")} className="field py-1.5 text-sm" value={invSort} onChange={(e) => setInvSort(e.target.value as Sort)}><option value="high">{tx("Price ↓")}</option><option value="low">{tx("Price ↑")}</option></select>
           </div>
           <div className="grid max-h-[520px] grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4 xl:grid-cols-5">
             {invList.map((i) => {
@@ -355,17 +359,17 @@ export function Upgrader() {
 
         <section className="rounded-2xl border border-white/[.07] bg-[#151720] p-3 md:p-4" aria-labelledby="up-target">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <h2 id="up-target" className="mr-auto text-sm font-black uppercase tracking-[.1em]">Choose a target {inputValue > 0 && <span className="font-semibold text-white/40">· {targets.length}</span>}</h2>
-            <label className="relative w-full sm:w-44"><span className="sr-only">Search targets</span><Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" /><input className="field w-full py-1.5 pl-8 text-sm" placeholder="Search…" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
-            <select aria-label="Filter targets by wear" className="field py-1.5 text-sm" value={wearFilter} onChange={(e) => setWearFilter(e.target.value as Wear | "all")}><option value="all">Any wear</option>{WEARS.map((w) => <option key={w} value={w}>{wearName[w]}</option>)}</select>
-            <select aria-label="Sort targets" className="field py-1.5 text-sm" value={sort} onChange={(e) => setSort(e.target.value as Sort)}><option value="low">Price ↑</option><option value="high">Price ↓</option></select>
+            <h2 id="up-target" className="mr-auto text-sm font-black uppercase tracking-[.1em]">{tx("Choose a target ")}{inputValue > 0 && <span className="font-semibold text-white/40">· {targets.length}</span>}</h2>
+            <label className="relative w-full sm:w-44"><span className="sr-only">{tx("Search targets")}</span><Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" /><input className="field w-full py-1.5 pl-8 text-sm" placeholder={tx("Search…")} value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+            <select aria-label={tx("Filter targets by wear")} className="field py-1.5 text-sm" value={wearFilter} onChange={(e) => setWearFilter(e.target.value as Wear | "all")}><option value="all">{tx("Any wear")}</option>{WEARS.map((w) => <option key={w} value={w}>{tx(wearName[w])}</option>)}</select>
+            <select aria-label={tx("Sort targets")} className="field py-1.5 text-sm" value={sort} onChange={(e) => setSort(e.target.value as Sort)}><option value="low">{tx("Price ↑")}</option><option value="high">{tx("Price ↓")}</option></select>
           </div>
           {inputValue === 0 ? (
-            <div className="grid h-[200px] place-items-center rounded-xl border border-dashed border-white/10 text-center text-sm text-white/40">Select items from your collection to see what you can aim for.</div>
+            <div className="grid h-[200px] place-items-center rounded-xl border border-dashed border-white/10 text-center text-sm text-white/40">{tx("Select items from your collection to see what you can aim for.")}</div>
           ) : (
             <>
               <div className="no-scrollbar mb-3 flex gap-1 overflow-x-auto">
-                {ranges.map((r) => <button key={r.id} type="button" onClick={() => setRange(r.id)} className={`shrink-0 rounded-lg px-3 py-1 text-xs font-black transition ${range === r.id ? "bg-[#3fd18c] text-[#04150c]" : "bg-white/[.04] text-white/55 hover:text-white"}`}>{r.label}</button>)}
+                {ranges.map((r) => <button key={r.id} type="button" onClick={() => setRange(r.id)} className={`shrink-0 rounded-lg px-3 py-1 text-xs font-black transition ${range === r.id ? "bg-[#3fd18c] text-[#04150c]" : "bg-white/[.04] text-white/55 hover:text-white"}`}>{tx(r.label)}</button>)}
               </div>
               <div className="grid max-h-[476px] grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4 xl:grid-cols-5">
                 {targetList.map((t) => {
@@ -373,13 +377,13 @@ export function Upgrader() {
                   return <UpCard key={t.key} skin={t.skin} value={t.value} wear={t.wear} selected={targetId === t.key} disabled={spinning} onClick={() => pickTarget(t.key)} badge={`${c.toFixed(c < 10 ? 2 : 1)}%`} badgeColor={chanceColor(c)} />;
                 })}
               </div>
-              {targetList.length === 0 && <p className="py-6 text-center text-sm text-white/45">Nothing in this range for {formatMoney(inputValue)}.</p>}
+              {targetList.length === 0 && <p className="py-6 text-center text-sm text-white/45">{tx("Nothing in this range for ")}{formatMoney(inputValue)}.</p>}
             </>
           )}
         </section>
       </div>
 
-      <p className="flex items-start gap-1.5 text-xs text-white/45"><Info size={13} className="mt-0.5 shrink-0" />Win chance = your value ÷ target value × {UPGRADE_EDGE} (max {MAX_UPGRADE_CHANCE}%). The green zone is centred at the top; the bonus zones sit in the losing part so they never lower your win chance: Boost ({UPGRADE_BOOST_ZONE}%, right after the green zone) and the striped Defuse zone at the bottom ({UPGRADE_DEFUSE_ZONE}%) — it re-spins your upgrade automatically; if it hits, the weapon keeps climbing with {UPGRADE_STREAK_CHANCE}% spins (better wear of the same skin first, ≈×{UPGRADE_CLIMB_MULT} each) until the first miss, and you keep the last item won. On average you get back about 96–97% of what you put in. Demo dollars only.</p>
+      <p className="flex items-start gap-1.5 text-xs text-white/45"><Info size={13} className="mt-0.5 shrink-0" />{tx("Win chance = your value ÷ target value × ")}{UPGRADE_EDGE}{tx(" (max ")}{MAX_UPGRADE_CHANCE}{tx("%). The green zone is centred at the top; the bonus zones sit in the losing part so they never lower your win chance: Boost (")}{UPGRADE_BOOST_ZONE}{tx("%, right after the green zone) and the striped Defuse zone at the bottom (")}{UPGRADE_DEFUSE_ZONE}{tx("%) — it re-spins your upgrade automatically; if it hits, the weapon keeps climbing with ")}{UPGRADE_STREAK_CHANCE}{tx("% spins (better wear of the same skin first, ≈×")}{UPGRADE_CLIMB_MULT}{tx(" each) until the first miss, and you keep the last item won. On average you get back about 96–97% of what you put in. Demo dollars only.")}</p>
     </div>
   );
 }

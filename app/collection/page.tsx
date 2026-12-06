@@ -12,12 +12,14 @@ import { skinCategories, weaponCategory } from "@/lib/data/categories";
 import { formatMoney, itemValue } from "@/lib/economy";
 import { tierOf, tierRank, tiers } from "@/lib/odds";
 import { collectionSets } from "@/lib/progression";
+import { useT } from "@/components/i18n";
 
 type Tab = "mine" | "sets" | "catalogue";
 
 const sourceLabel = { case: "", level: "Level reward", upgrade: "Upgrader", contract: "Trade-up contract", battle: "Case battle" } as const;
 
 export default function CollectionPage() {
+  const tx = useT();
   const { state, hydrated, value, sellOwned, claimSet, toggleFavorite } = useDemo();
   const [favOnly, setFavOnly] = useState(false);
   const favorites = useMemo(() => new Set(state.favorites ?? []), [state.favorites]);
@@ -64,48 +66,48 @@ export default function CollectionPage() {
   const upgradeHref = `/upgrade?items=${selected.slice(0, 5).join(",")}`;
   const toggle = (id: string) => { setConfirm(false); setSelected((sel) => (sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id])); };
   const owned = new Set(state.inventory.map((i) => i.skinId));
-  const tabs: [Tab, string][] = [["mine", `My items (${hydrated ? state.inventory.length : 0})`], ["sets", "Sets to complete"], ["catalogue", "All items"]];
+  const tabs: [Tab, string][] = [["mine", tx("My items ({0})", [hydrated ? state.inventory.length : 0])], ["sets", tx("Sets to complete")], ["catalogue", tx("All items")]];
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="display text-4xl font-black">Collection</h1>
-          <p className="text-sm text-white/55">Keep your best drops, sell the rest to top up your demo balance, or use them in the upgrader, trade-up contracts and battles.</p>
+          <h1 className="display text-4xl font-black">{tx("Collection")}</h1>
+          <p className="text-sm text-white/55">{tx("Keep your best drops, sell the rest to top up your demo balance, or use them in the upgrader, trade-up contracts and battles.")}</p>
         </div>
         <div className="rounded-xl border border-white/10 bg-[#171923] px-4 py-2.5 text-right">
-          <div className="text-xs text-white/45">Collection value</div>
+          <div className="text-xs text-white/45">{tx("Collection value")}</div>
           <div className="text-xl font-black">{hydrated ? <CoinsWithUsd coins={value} /> : "—"}</div>
         </div>
       </div>
       <div className="flex gap-1 rounded-xl border border-white/10 bg-[#171923] p-1" role="tablist">
         {tabs.map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${tab === id ? "bg-white/[.08] text-white" : "text-white/55 hover:text-white"}`}>{label}</button>
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${tab === id ? "bg-white/[.08] text-white" : "text-white/55 hover:text-white"}`}>{tx(label)}</button>
         ))}
       </div>
 
       {tab === "mine" && (
         <section className="pb-20">
           <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_auto_auto_auto_auto]">
-            <label className="relative"><span className="sr-only">Search your items</span><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" /><input className="field w-full pl-9" placeholder="Search your items…" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
-            <select aria-label="Type" className="field" value={type} onChange={(e) => setType(e.target.value)}><option value="all">All types</option>{skinCategories.map((c) => <option key={c}>{c}</option>)}</select>
-            <select aria-label="Rarity" className="field" value={tier} onChange={(e) => setTier(e.target.value)}><option value="all">All rarities</option>{tiers.map((t) => <option key={t.tier} value={t.tier}>{t.label}</option>)}</select>
-            <button type="button" aria-pressed={favOnly} onClick={() => setFavOnly((v) => !v)} className={`field flex items-center justify-center gap-1.5 ${favOnly ? "border-[#ffd23f]/60 text-[#ffd23f]" : ""}`}><Star size={14} className={favOnly ? "fill-[#ffd23f]" : ""} /> Favourites ({hydrated ? favorites.size : 0})</button>
-            <select aria-label="Sort" className="field" value={sort} onChange={(e) => setSort(e.target.value)}><option value="value">Most valuable</option><option value="cheap">Least valuable</option><option value="rarity">Rarest first</option><option value="new">Newest first</option></select>
+            <label className="relative"><span className="sr-only">{tx("Search your items")}</span><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" /><input className="field w-full pl-9" placeholder={tx("Search your items…")} value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+            <select aria-label={tx("Type")} className="field" value={type} onChange={(e) => setType(e.target.value)}><option value="all">{tx("All types")}</option>{skinCategories.map((c) => <option key={c}>{c}</option>)}</select>
+            <select aria-label={tx("Rarity")} className="field" value={tier} onChange={(e) => setTier(e.target.value)}><option value="all">{tx("All rarities")}</option>{tiers.map((t) => <option key={t.tier} value={t.tier}>{tx(t.label)}</option>)}</select>
+            <button type="button" aria-pressed={favOnly} onClick={() => setFavOnly((v) => !v)} className={`field flex items-center justify-center gap-1.5 ${favOnly ? "border-[#ffd23f]/60 text-[#ffd23f]" : ""}`}><Star size={14} className={favOnly ? "fill-[#ffd23f]" : ""} />{tx(" Favourites (")}{hydrated ? favorites.size : 0})</button>
+            <select aria-label={tx("Sort")} className="field" value={sort} onChange={(e) => setSort(e.target.value)}><option value="value">{tx("Most valuable")}</option><option value="cheap">{tx("Least valuable")}</option><option value="rarity">{tx("Rarest first")}</option><option value="new">{tx("Newest first")}</option></select>
           </div>
           {hydrated && items.length > 0 && (
             <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-              <span className="text-white/50">{items.length} item{items.length === 1 ? "" : "s"} shown · tap items to select{favorites.size > 0 ? " · bulk selections skip favourites" : ""}</span>
-              <button type="button" onClick={() => setSelected(items.filter((i) => !favorites.has(i.uid)).map((i) => i.uid))} className="rounded-md border border-white/10 px-2.5 py-1 text-white/70 hover:border-white/30">Select all shown</button>
-              <button type="button" onClick={() => setSelected(items.filter((i) => tierOf(i.skin) === "Mil-Spec" && !favorites.has(i.uid)).map((i) => i.uid))} className="rounded-md border border-white/10 px-2.5 py-1 text-white/70 hover:border-white/30">Select Mil-Spec</button>
-              {selected.length > 0 && <button type="button" onClick={() => setSelected([])} className="rounded-md px-2 py-1 text-white/50 hover:text-white">Clear</button>}
+              <span className="text-white/50">{items.length}{tx(" item")}{items.length === 1 ? "" : "s"}{tx(" shown · tap items to select")}{favorites.size > 0 ? tx(" · bulk selections skip favourites") : ""}</span>
+              <button type="button" onClick={() => setSelected(items.filter((i) => !favorites.has(i.uid)).map((i) => i.uid))} className="rounded-md border border-white/10 px-2.5 py-1 text-white/70 hover:border-white/30">{tx("Select all shown")}</button>
+              <button type="button" onClick={() => setSelected(items.filter((i) => tierOf(i.skin) === "Mil-Spec" && !favorites.has(i.uid)).map((i) => i.uid))} className="rounded-md border border-white/10 px-2.5 py-1 text-white/70 hover:border-white/30">{tx("Select Mil-Spec")}</button>
+              {selected.length > 0 && <button type="button" onClick={() => setSelected([])} className="rounded-md px-2 py-1 text-white/50 hover:text-white">{tx("Clear")}</button>}
             </div>
           )}
-          {!hydrated ? <p className="text-white/50">Loading…</p> : items.length === 0 ? (
+          {!hydrated ? <p className="text-white/50">{tx("Loading…")}</p> : items.length === 0 ? (
             <div className="rounded-xl border border-dashed border-white/10 py-12 text-center">
-              <p className="font-semibold text-white/70">{state.inventory.length ? (favOnly && !favorites.size ? "No favourites yet — tap the star on an item to keep it safe from bulk sells." : "No items match these filters.") : "Your collection is empty."}</p>
-              {!state.inventory.length && <p className="mt-1 text-sm text-white/45">Every case shows its full contents and odds before you open it.</p>}
-              {!state.inventory.length && <Link href="/" className="mt-3 inline-block rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206]">Open a case</Link>}
+              <p className="font-semibold text-white/70">{state.inventory.length ? (favOnly && !favorites.size ? tx("No favourites yet — tap the star on an item to keep it safe from bulk sells.") : tx("No items match these filters.")) : tx("Your collection is empty.")}</p>
+              {!state.inventory.length && <p className="mt-1 text-sm text-white/45">{tx("Every case shows its full contents and odds before you open it.")}</p>}
+              {!state.inventory.length && <Link href="/" className="mt-3 inline-block rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206]">{tx("Open a case")}</Link>}
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
@@ -113,8 +115,8 @@ export default function CollectionPage() {
                 const fav = favorites.has(uid);
                 return (
                   <div key={uid} className="relative">
-                    <ItemTile skin={skin} wear={wear} float={float} selected={selected.includes(uid)} onClick={() => toggle(uid)} subtitle={source === "case" ? caseById.get(caseId ?? "")?.name : sourceLabel[source]} />
-                    <button type="button" onClick={() => { toggleFavorite(uid); sfx.click(); }} aria-pressed={fav} aria-label={`${fav ? "Remove" : "Add"} ${skin.weapon} | ${skin.name} ${fav ? "from" : "to"} favourites`} title={fav ? "Favourite: kept out of bulk sells" : "Mark as favourite"} className={`absolute left-2.5 top-2.5 z-20 grid h-7 w-7 place-items-center rounded-full backdrop-blur transition active:scale-90 ${fav ? "bg-[#ffd23f]/20 text-[#ffd23f]" : "bg-black/40 text-white/40 hover:text-white"}`}>
+                    <ItemTile skin={skin} wear={wear} float={float} selected={selected.includes(uid)} onClick={() => toggle(uid)} subtitle={source === "case" ? caseById.get(caseId ?? "")?.name : tx(sourceLabel[source])} />
+                    <button type="button" onClick={() => { toggleFavorite(uid); sfx.click(); }} aria-pressed={fav} aria-label={fav ? tx("Remove {0} from favourites", [`${skin.weapon} | ${skin.name}`]) : tx("Add {0} to favourites", [`${skin.weapon} | ${skin.name}`])} title={fav ? tx("Favourite: kept out of bulk sells") : tx("Mark as favourite")} className={`absolute left-2.5 top-2.5 z-20 grid h-7 w-7 place-items-center rounded-full backdrop-blur transition active:scale-90 ${fav ? "bg-[#ffd23f]/20 text-[#ffd23f]" : "bg-black/40 text-white/40 hover:text-white"}`}>
                       <Star size={14} className={fav ? "fill-[#ffd23f]" : ""} />
                     </button>
                   </div>
@@ -127,18 +129,18 @@ export default function CollectionPage() {
           {selected.length > 0 && (
             <div className="fixed inset-x-0 bottom-16 z-40 px-3 lg:bottom-4">
               <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-2xl border border-white/15 bg-[#191b26]/95 p-3 shadow-2xl backdrop-blur">
-                <div className="mr-auto text-sm"><strong>{selected.length}</strong> selected · <CoinsWithUsd coins={selectedValue} className="font-bold" />{keptFavs > 0 && <span className="ml-1 text-xs text-[#ffd23f]">· {keptFavs} favourite{keptFavs === 1 ? "" : "s"} kept</span>}</div>
+                <div className="mr-auto text-sm"><strong>{selected.length}</strong>{tx(" selected · ")}<CoinsWithUsd coins={selectedValue} className="font-bold" />{keptFavs > 0 && <span className="ml-1 text-xs text-[#ffd23f]">· {keptFavs}{tx(" favourite")}{keptFavs === 1 ? "" : "s"}{tx(" kept")}</span>}</div>
                 {confirm ? (
                   <>
-                    <button type="button" onClick={() => { sellOwned(sellable); sfx.coin(); setSelected([]); setConfirm(false); }} className="rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206]">Confirm: sell {sellable.length} for {formatMoney(selectedValue)}</button>
-                    <button type="button" onClick={() => setConfirm(false)} className="rounded-lg border border-white/15 px-3 py-2 text-sm">Cancel</button>
+                    <button type="button" onClick={() => { sellOwned(sellable); sfx.coin(); setSelected([]); setConfirm(false); }} className="rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206]">{tx("Confirm: sell ")}{sellable.length}{tx(" for ")}{formatMoney(selectedValue)}</button>
+                    <button type="button" onClick={() => setConfirm(false)} className="rounded-lg border border-white/15 px-3 py-2 text-sm">{tx("Cancel")}</button>
                   </>
                 ) : (
                   <>
-                    <button type="button" onClick={() => setConfirm(true)} disabled={!sellable.length} className="flex items-center gap-1.5 rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206] disabled:bg-white/10 disabled:text-white/40"><Coins size={15} /> Sell</button>
-                    <Link href={upgradeHref} className="flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold hover:border-white/35" title={selected.length > 5 ? "The upgrader takes up to 5 items: the first 5 are used" : undefined}><ArrowUpCircle size={15} /> {single ? "Upgrade this" : `Upgrade ${Math.min(5, selected.length)}`}</Link>
-                    {singleCase && <Link href={`/case/${singleCase.id}`} className="flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold hover:border-white/35"><Package size={15} /> Open {singleCase.name} again</Link>}
-                    <button type="button" onClick={() => setSelected([])} aria-label="Clear selection" className="rounded-lg p-2 text-white/50 hover:text-white"><X size={16} /></button>
+                    <button type="button" onClick={() => setConfirm(true)} disabled={!sellable.length} className="flex items-center gap-1.5 rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206] disabled:bg-white/10 disabled:text-white/40"><Coins size={15} />{tx(" Sell")}</button>
+                    <Link href={upgradeHref} className="flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold hover:border-white/35" title={selected.length > 5 ? tx("The upgrader takes up to 5 items: the first 5 are used") : undefined}><ArrowUpCircle size={15} /> {single ? tx("Upgrade this") : tx("Upgrade {0}", [Math.min(5, selected.length)])}</Link>
+                    {singleCase && <Link href={`/case/${singleCase.id}`} className="flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold hover:border-white/35"><Package size={15} />{tx(" Open ")}{singleCase.name}{tx(" again")}</Link>}
+                    <button type="button" onClick={() => setSelected([])} aria-label={tx("Clear selection")} className="rounded-lg p-2 text-white/50 hover:text-white"><X size={16} /></button>
                   </>
                 )}
               </div>
@@ -146,8 +148,8 @@ export default function CollectionPage() {
           )}
           {hydrated && state.inventory.length > 0 && (
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <Link href="/upgrade" className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#171923] p-4 hover:border-white/25"><ArrowUpCircle className="text-[#ffa31a]" /><div><div className="font-semibold">Upgrader & trade-up contracts</div><div className="text-sm text-white/50">Turn cheap items into better ones.</div></div></Link>
-              <Link href="/battles" className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#171923] p-4 hover:border-white/25"><Swords className="text-[#ffa31a]" /><div><div className="font-semibold">Case battles</div><div className="text-sm text-white/50">Open cases against bots — highest value wins.</div></div></Link>
+              <Link href="/upgrade" className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#171923] p-4 hover:border-white/25"><ArrowUpCircle className="text-[#ffa31a]" /><div><div className="font-semibold">{tx("Upgrader & trade-up contracts")}</div><div className="text-sm text-white/50">{tx("Turn cheap items into better ones.")}</div></div></Link>
+              <Link href="/battles" className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#171923] p-4 hover:border-white/25"><Swords className="text-[#ffa31a]" /><div><div className="font-semibold">{tx("Case battles")}</div><div className="text-sm text-white/50">{tx("Open cases against bots — highest value wins.")}</div></div></Link>
             </div>
           )}
         </section>
@@ -155,7 +157,7 @@ export default function CollectionPage() {
 
       {tab === "sets" && (
         <section id="sets" className="space-y-3">
-          <p className="text-sm text-white/55">Collect every non-gold item of a set to claim its one-time reward. Missing items are shown faded.</p>
+          <p className="text-sm text-white/55">{tx("Collect every non-gold item of a set to claim its one-time reward. Missing items are shown faded.")}</p>
           {collectionSets.map((set) => {
             const have = set.itemIds.filter((id) => owned.has(id)).length;
             const claimed = state.claimedSets.includes(set.id);
@@ -163,8 +165,8 @@ export default function CollectionPage() {
             return (
               <div key={set.id} className="rounded-xl border bg-[#171923] p-3" style={{ borderColor: `${set.accent}44` }}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div><span className="font-bold">{set.name}</span> <span className="text-sm text-white/50">{have}/{set.itemIds.length} · reward {formatMoney(set.reward)}</span></div>
-                  <button type="button" onClick={() => claimSet(set.id)} disabled={!done || claimed} className="rounded-lg bg-[#ffa31a] px-3 py-1.5 text-sm font-bold text-[#1a1206] disabled:bg-white/10 disabled:text-white/40">{claimed ? "Claimed" : done ? "Claim reward" : "Incomplete"}</button>
+                  <div><span className="font-bold">{set.name}</span> <span className="text-sm text-white/50">{have}/{set.itemIds.length}{tx(" · reward ")}{formatMoney(set.reward)}</span></div>
+                  <button type="button" onClick={() => claimSet(set.id)} disabled={!done || claimed} className="rounded-lg bg-[#ffa31a] px-3 py-1.5 text-sm font-bold text-[#1a1206] disabled:bg-white/10 disabled:text-white/40">{claimed ? tx("Claimed") : done ? tx("Claim reward") : tx("Incomplete")}</button>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {set.itemIds.map((id) => { const s = skinById.get(id)!; return <div key={id} title={`${s.weapon} | ${s.name}${owned.has(id) ? "" : " (missing)"}`} className={owned.has(id) ? "" : "opacity-30 grayscale"}><ItemThumb skin={s} className="h-12 w-14" /></div>; })}

@@ -7,6 +7,7 @@ import { Usd, rarityColor } from "@/components/price";
 import { cases } from "@/lib/data/catalog";
 import { events } from "@/lib/data/events";
 import { caseTopItems, formatMoney } from "@/lib/economy";
+import { useT } from "@/components/i18n";
 
 const SLIDE_MS = 7000;
 const ids = ["gold-rush", "fang-protocol", "knife-dreams", "riptide-raid", "sidearm-showdown"];
@@ -14,6 +15,7 @@ const slides = ids.map((id) => cases.find((c) => c.id === id)).filter((c): c is 
 
 /** Rotating spotlight of featured cases with their most valuable drop. */
 export function HeroShowcase() {
+  const tx = useT();
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   useEffect(() => {
@@ -32,22 +34,22 @@ export function HeroShowcase() {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       aria-roledescription="carousel"
-      aria-label="Featured cases"
+      aria-label={tx("Featured cases")}
     >
       <div className="absolute inset-0 transition-[background] duration-700" style={{ background: `radial-gradient(600px 320px at 78% 50%, ${color}38, transparent 70%), radial-gradient(500px 300px at 10% 100%, ${event?.accent ?? "#ffa31a"}1c, transparent 70%)` }} />
       <div key={item.id} className="relative grid items-center gap-4 p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:p-8">
         <div className="hero-in">
-          <div className="text-xs font-bold uppercase tracking-[.2em]" style={{ color: event?.accent ?? "#ffa31a" }}>{event ? `${event.name}` : "Featured case"}</div>
+          <div className="text-xs font-bold uppercase tracking-[.2em]" style={{ color: event?.accent ?? "#ffa31a" }}>{event ? `${event.name}` : tx("Featured case")}</div>
           <h1 className="display mt-1 text-5xl font-black leading-[.9] md:text-7xl">{item.name}</h1>
-          <p className="mt-3 max-w-md text-sm text-white/60">{item.description}</p>
+          <p className="mt-3 max-w-md text-sm text-white/60">{tx(item.description)}</p>
           <div className="mt-4 flex items-center gap-3">
-            <span className="text-xs text-white/45">Top drop</span>
+            <span className="text-xs text-white/45">{tx("Top drop")}</span>
             <span className="truncate text-sm font-semibold" style={{ color }}>{best.weapon} | {best.name}</span>
             <Usd skinId={best.id} className="rounded-md bg-white/[.06] px-2 py-0.5 text-sm font-bold" />
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link href={`/case/${item.id}`} className="rounded-xl bg-[#ffa31a] px-6 py-3 font-black text-[#1a1206] shadow-[0_0_30px_rgba(255,163,26,.3)] transition hover:bg-[#ffb84d]">Open · {formatMoney(item.coinCost)}</Link>
-            <Link href={`/case/${item.id}#contents-title`} className="rounded-xl border border-white/15 px-5 py-3 font-semibold text-white/80 transition hover:border-white/35">View contents</Link>
+            <Link href={`/case/${item.id}`} className="rounded-xl bg-[#ffa31a] px-6 py-3 font-black text-[#1a1206] shadow-[0_0_30px_rgba(255,163,26,.3)] transition hover:bg-[#ffb84d]">{tx("Open · ")}{formatMoney(item.coinCost)}</Link>
+            <Link href={`/case/${item.id}#contents-title`} className="rounded-xl border border-white/15 px-5 py-3 font-semibold text-white/80 transition hover:border-white/35">{tx("View contents")}</Link>
           </div>
           <div className="mt-5 hidden gap-2 sm:flex">
             {more.map((s) => (
@@ -67,11 +69,11 @@ export function HeroShowcase() {
       </div>
       <div className="relative flex items-center gap-2 px-5 pb-4 md:px-8">
         {slides.map((s, n) => (
-          <button key={s.id} type="button" onClick={() => setI(n)} aria-label={`Show ${s.name}`} aria-current={n === i} className={`h-1.5 rounded-full transition-all ${n === i ? "w-8 bg-[#ffa31a]" : "w-3 bg-white/20 hover:bg-white/40"}`} />
+          <button key={s.id} type="button" onClick={() => setI(n)} aria-label={tx("Show {0}", [s.name])} aria-current={n === i} className={`h-1.5 rounded-full transition-all ${n === i ? "w-8 bg-[#ffa31a]" : "w-3 bg-white/20 hover:bg-white/40"}`} />
         ))}
         <div className="ml-auto flex gap-1">
-          <button type="button" aria-label="Previous case" onClick={() => setI((i - 1 + slides.length) % slides.length)} className="rounded-lg border border-white/10 p-1.5 text-white/60 hover:border-white/30 hover:text-white"><ChevronLeft size={16} /></button>
-          <button type="button" aria-label="Next case" onClick={() => setI((i + 1) % slides.length)} className="rounded-lg border border-white/10 p-1.5 text-white/60 hover:border-white/30 hover:text-white"><ChevronRight size={16} /></button>
+          <button type="button" aria-label={tx("Previous case")} onClick={() => setI((i - 1 + slides.length) % slides.length)} className="rounded-lg border border-white/10 p-1.5 text-white/60 hover:border-white/30 hover:text-white"><ChevronLeft size={16} /></button>
+          <button type="button" aria-label={tx("Next case")} onClick={() => setI((i + 1) % slides.length)} className="rounded-lg border border-white/10 p-1.5 text-white/60 hover:border-white/30 hover:text-white"><ChevronRight size={16} /></button>
         </div>
       </div>
     </section>
