@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, Coins, Info, Layers, X, Zap } from "lucide-react";
-import { useDemo } from "@/components/demo-store";
+import { ArrowLeft, Coins, FastForward, Info, Layers, X, Zap } from "lucide-react";
+import { MAX_MULTI_OPEN, useDemo } from "@/components/demo-store";
 import { confetti, sfx } from "@/components/fx";
-import { PriceNote, Usd, priceTitle } from "@/components/price";
+import { ItemTile, PriceNote, Usd, priceTitle } from "@/components/price";
 import { CashCard, Roulette, STRIP_LENGTH, WINNER_INDEX, randomStop, reelColor } from "@/components/roulette";
 import { GoldReveal } from "@/components/gold-reveal";
 import { wearName } from "@/lib/wear";
@@ -22,7 +22,9 @@ import { caseValueRange, coinsToUsd, formatMoney, formatUsd, itemValue } from "@
 import { EVENT_XP_MULTIPLIER } from "@/lib/progression";
 import type { Skin } from "@/types/catalog";
 
-type Phase = { kind: "idle" } | { kind: "spinning"; strip: CaseRoll[]; stop: number; result: CaseRoll } | { kind: "gold"; result: CaseRoll & { kind: "item" } } | { kind: "result"; result: CaseRoll; resolved: null | "kept" | "sold"; balanceBefore: number };
+/** Several cases at once: one compact reel per case, then a summary. Results are decided before the reels move. */
+type MultiPhase = { kind: "multi"; strips: CaseRoll[][]; stops: number[]; rolls: CaseRoll[]; uids: string[]; revealId: string; stopped: number; settled: boolean; sold: string[]; cost: number };
+type Phase = MultiPhase | { kind: "idle" } | { kind: "spinning"; strip: CaseRoll[]; stop: number; result: CaseRoll } | { kind: "gold"; result: CaseRoll & { kind: "item" } } | { kind: "result"; result: CaseRoll; resolved: null | "kept" | "sold"; balanceBefore: number };
 const rollRank = (r: CaseRoll) => (r.kind === "cash" ? (r.cash.kind === "bonus" ? 3 : 1) : tierRank[tierOf(r.skin) ?? "Mil-Spec"]);
 
 export function CaseView({ id }: { id: string }) {
@@ -30,7 +32,8 @@ export function CaseView({ id }: { id: string }) {
   const event = events.find((e) => e.id === item.eventId);
   const odds = caseOdds(item);
   const pools = odds.pools;
-  const { state, hydrated, openCase, resolveDrop } = useDemo();
+  const { state, hydrated, openCase, resolveDrop, openMany, settleReveal, sellOwned } = useDemo();
+  const [count, setCount] = useState(1);
   const rotation = useRotation();
   const reduceMotion = useReducedMotion();
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
@@ -38,7 +41,8 @@ export function CaseView({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const pendingRef = useRef(false);
   const live = !!item.eventId && rotation.live.includes(item.eventId);
-  const affordable = state.coins >= item.coinCost;
+  const totalCost = item.coinCost * count;
+  const affordable = state.coins >= totalCost;
   const range = caseValueRange(item);
   const ev = odds.expectedValue;
   const balanceRef = useRef(0);
@@ -47,8 +51,36 @@ export function CaseView({ id }: { id: string }) {
   const resolveRef = useRef(resolveDrop);
   resolveRef.current = resolveDrop;
   useEffect(() => () => { if (pendingRef.current) resolveRef.current("kept"); }, []);
+  // Same for a multi-open left mid-spin: its items are paid out.
+  const multiRef = useRef<MultiPhase | null>(null);
+  multiRef.current = phase.kind === "multi" ? phase : null;
+  const settleRef = useRef(settleReveal);
+  settleRef.current = settleReveal;
+  useEffect(() => () => { const m = multiRef.current; if (m && !m.settled) settleRef.current(m.revealId); }, []);
+
+  /** All reels stopped (or Skip): pay the results and show the summary. */
+  const settleMulti = useCallback(() => {
+    setPhase((cur) => {
+      if (cur.kind !== "multi" || cur.settled) return cur;
+      settleReveal(cur.revealId);
+      const best = Math.max(...cur.rolls.map(rollRank));
+      sfx.reveal(best);
+      if (best >= 3) confetti(best === 4 ? ["#f6d477", "#ffe7a3", "#ffffff"] : ["#eb4b4b", "#ff9b9b", "#ffffff"]);
+      return { ...cur, settled: true, stopped: cur.rolls.length };
+    });
+  }, [settleReveal]);
+
+  const startMulti = useCallback(() => {
+    setError(null);
+    const res = openMany(item, count);
+    if ("error" in res) { setError(res.error); return; }
+    const strips = res.rolls.map((r) => Array.from({ length: STRIP_LENGTH }, (_, i) => (i === WINNER_INDEX ? r : rollCase(item))));
+    setPhase({ kind: "multi", strips, stops: res.rolls.map(() => randomStop()), rolls: res.rolls, uids: res.uids, revealId: res.revealId, stopped: 0, settled: false, sold: [], cost: totalCost });
+    window.setTimeout(() => document.getElementById("opening-stage")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+  }, [item, count, openMany, totalCost]);
 
   const start = useCallback(() => {
+    if (count > 1) { startMulti(); return; }
     setError(null);
     balanceRef.current = state.coins - item.coinCost;
     const res = openCase(item);
@@ -58,7 +90,7 @@ export function CaseView({ id }: { id: string }) {
     const strip = Array.from({ length: STRIP_LENGTH }, (_, i) => (i === WINNER_INDEX ? res.roll : rollCase(item)));
     setPhase({ kind: "spinning", strip, stop: randomStop(), result: res.roll });
     window.setTimeout(() => document.getElementById("opening-stage")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
-  }, [item, openCase, state.coins]);
+  }, [item, openCase, state.coins, count, startMulti]);
 
   const resolve = (outcome: "kept" | "sold") => {
     if (phase.kind !== "result" || phase.resolved) return;
@@ -91,7 +123,31 @@ export function CaseView({ id }: { id: string }) {
           </div>
 
           <div id="opening-stage" className="scroll-mt-24 my-5 flex min-h-[230px] items-center justify-center">
-            {phase.kind === "spinning" ? (
+            {phase.kind === "multi" ? (
+              <div className="w-full space-y-1.5">
+                {!phase.settled ? (
+                  <>
+                    {phase.strips.map((strip, i) => (
+                      <Roulette key={`${phase.revealId}-${i}`} size="sm" strip={strip} stop={phase.stops[i]} durationMs={duration + i * 250} accent={event?.accent} showGold onDone={() => {
+                        setPhase((cur) => (cur.kind === "multi" ? { ...cur, stopped: cur.stopped + 1 } : cur));
+                        if (i === phase.strips.length - 1) window.setTimeout(settleMulti, reduceMotion ? 0 : 700);
+                      }} />
+                    ))}
+                    <div className="text-center"><button type="button" onClick={settleMulti} className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.14em] text-white/50 hover:bg-white/5 hover:text-white"><FastForward size={13} /> Skip</button></div>
+                  </>
+                ) : (
+                  <MultiResult
+                    phase={phase}
+                    item={item}
+                    balance={state.coins}
+                    canOpenAgain={state.coins >= phase.cost}
+                    onSell={(uids) => { sellOwned(uids); sfx.coin(); setPhase((cur) => (cur.kind === "multi" ? { ...cur, sold: [...cur.sold, ...uids] } : cur)); }}
+                    onClose={() => setPhase({ kind: "idle" })}
+                    onAgain={() => { setPhase({ kind: "idle" }); window.setTimeout(startMulti, 0); }}
+                  />
+                )}
+              </div>
+            ) : phase.kind === "spinning" ? (
               <div className="w-full">
                 <Roulette strip={phase.strip} stop={phase.stop} durationMs={duration} accent={event?.accent} onDone={() => {
                   const result = phase.result;
@@ -118,13 +174,18 @@ export function CaseView({ id }: { id: string }) {
           </div>
 
           <div className="flex flex-col items-center gap-3">
+            <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-black/30 p-1" role="group" aria-label="How many cases to open">
+              {Array.from({ length: MAX_MULTI_OPEN }, (_, i) => i + 1).map((n) => (
+                <button key={n} type="button" aria-pressed={count === n} disabled={busy} onClick={() => setCount(n)} className={`min-w-[44px] rounded-lg px-3 py-1.5 text-sm font-black tabular-nums transition disabled:opacity-40 ${count === n ? "bg-[#ffa31a] text-[#1a1206]" : "text-white/60 hover:bg-white/5 hover:text-white"}`}>×{n}</button>
+              ))}
+            </div>
             <div className="flex flex-wrap items-center justify-center gap-3">
               <button type="button" onClick={start} disabled={!hydrated || busy || !affordable} className="min-w-[240px] rounded-xl bg-[#ffa31a] px-8 py-4 text-base font-black uppercase tracking-[.06em] text-[#1a1206] shadow-[0_10px_30px_-8px_rgba(255,163,26,.7)] transition hover:bg-[#ffb84d] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none">
-                {busy ? "Opening…" : `Open for ${formatMoney(item.coinCost)}`}
+                {busy ? "Opening…" : count > 1 ? `Open ×${count} for ${formatMoney(totalCost)}` : `Open for ${formatMoney(item.coinCost)}`}
               </button>
               <button type="button" onClick={() => setFast(!fast)} aria-pressed={fast} className={`flex items-center gap-1.5 rounded-xl border px-4 py-4 text-sm font-bold uppercase tracking-wide transition ${fast ? "border-[#ffa31a]/60 bg-[#ffa31a]/10 text-[#ffc670]" : "border-white/10 text-white/55 hover:border-white/25"}`}><Zap size={15} />Fast</button>
             </div>
-            {hydrated && !affordable && !busy && <p className="text-sm text-amber-200/80">Not enough demo balance. Get more for free in <Link href="/rewards" className="font-semibold underline">Rewards</Link>.</p>}
+            {hydrated && !affordable && !busy && <p className="text-sm text-amber-200/80">Not enough demo balance{count > 1 ? ` for ×${count} (need ${formatMoney(totalCost - state.coins)} more)` : ""}. Get more for free in <Link href="/rewards" className="font-semibold underline">Rewards</Link>.</p>}
             {error && <p className="text-sm text-red-300">{error}</p>}
           </div>
 
@@ -278,6 +339,47 @@ function ResultDialog({ roll, balanceBefore, balance, caseName, resolved, canOpe
         )}
         <p className="mt-3 text-[10px] text-white/30">Free, fictional demo balance and items · not transferable · no economic value.</p>
       </motion.div>
+    </motion.div>
+  );
+}
+
+/** Summary after opening several cases: every item, the total, sell one or all, open again. */
+function MultiResult({ phase, item, balance, canOpenAgain, onSell, onClose, onAgain }: {
+  phase: MultiPhase; item: { name: string; coinCost: number }; balance: number; canOpenAgain: boolean;
+  onSell: (uids: string[]) => void; onClose: () => void; onAgain: () => void;
+}) {
+  const value = phase.rolls.reduce((a, r) => a + (r.kind === "cash" ? r.cash.amount : itemValue(r.skin.id, r.wear)), 0);
+  const diff = value - phase.cost;
+  const unsold = phase.rolls.flatMap((r, i) => (r.kind === "item" && !phase.sold.includes(phase.uids[i]) ? [phase.uids[i]] : []));
+  const unsoldValue = phase.rolls.reduce((a, r, i) => a + (r.kind === "item" && unsold.includes(phase.uids[i]) ? itemValue(r.skin.id, r.wear) : 0), 0);
+  return (
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-white/10 bg-black/30 p-3 md:p-4" role="region" aria-label="Opening results">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <div className="text-[11px] font-black uppercase tracking-[.16em] text-white/45">{phase.rolls.length}× {item.name}</div>
+          <div className="display text-2xl font-black">You got {formatMoney(value)}</div>
+          <div className={`text-xs font-bold tabular-nums ${diff >= 0 ? "text-[#3fd18c]" : "text-white/50"}`}>{diff >= 0 ? "+" : "−"}{formatMoney(Math.abs(diff))} vs {formatMoney(phase.cost)} spent · balance {formatMoney(balance)}</div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {unsold.length > 0 && <button type="button" onClick={() => onSell(unsold)} className="rounded-lg border border-white/15 px-3 py-2 text-xs font-black uppercase tracking-wide hover:border-white/40">Sell all · {formatMoney(unsoldValue)}</button>}
+          <button type="button" onClick={onAgain} disabled={!canOpenAgain} className="rounded-lg bg-[#ffa31a] px-3 py-2 text-xs font-black uppercase tracking-wide text-[#1a1206] disabled:opacity-40">Open again · {formatMoney(phase.cost)}</button>
+          <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-xs font-bold uppercase text-white/55 hover:bg-white/5 hover:text-white">Close</button>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        {phase.rolls.map((r, i) => r.kind === "cash" ? (
+          <div key={i} className="rounded-xl border border-white/[.07] bg-[#171923] p-1.5">
+            <CashCard cash={r.cash} className="h-24" />
+            <div className="px-1 pt-2 text-sm font-semibold">{r.cash.label}</div>
+            <div className="px-1 text-sm font-bold text-[#3fd18c]">+{formatMoney(r.cash.amount)} credited</div>
+          </div>
+        ) : (
+          <ItemTile key={i} skin={r.skin} wear={r.wear} float={r.float} subtitle={phase.sold.includes(phase.uids[i]) ? `Sold for ${formatMoney(itemValue(r.skin.id, r.wear))}` : "In your collection"}>
+            {!phase.sold.includes(phase.uids[i]) && <button type="button" onClick={() => onSell([phase.uids[i]])} className="mt-1.5 w-full rounded-md border border-white/10 py-1 text-[11px] font-bold uppercase text-white/70 hover:border-white/30 hover:text-white">Sell {formatMoney(itemValue(r.skin.id, r.wear))}</button>}
+          </ItemTile>
+        ))}
+      </div>
+      <p className="mt-2 text-[11px] text-white/40">Every result was decided before the reels started, with the case&apos;s published odds. Opening more at once does not change the odds of each case. Demo dollars only.</p>
     </motion.div>
   );
 }

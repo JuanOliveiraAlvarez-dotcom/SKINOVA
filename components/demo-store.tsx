@@ -57,6 +57,7 @@ export type DemoState = {
 export type PendingReveal =
   | { id: string; kind: "upgrade"; outcome: UpgradeOutcome; targetId: string; targetWear?: Wear; defuseAmount: number }
   | { id: string; kind: "battle"; won: boolean; seen: string[]; items: { skinId: string; caseId: string; wear?: Wear; float?: number }[]; coins: number; coinsLabel: string; xp: number }
+  | { id: string; kind: "multi"; caseId: string; drops: { uid: string; skinId: string; wear?: Wear; float?: number }[]; cash: { amount: number; label: string }[] }
   | { id: string; kind: "bonus"; caseName: string; cost: number; profit: number; result: "profit" | "skin" | "jackpot" | "miss"; skinId?: string; wear?: Wear; float?: number };
 
 export type Toast = { id: number; text: string; tone: "info" | "gold" | "reward" };
@@ -146,6 +147,29 @@ function applyReveal(s: DemoState, id: string, notes: string[]): DemoState {
     if (won && skinById.has(r.targetId)) next = addItems(next, [{ skinId: r.targetId, caseId: null, source: "upgrade", ...(r.targetWear ? { wear: r.targetWear, float: floatFor(r.targetId, r.targetWear) } : {}) }]);
     if (r.defuseAmount > 0) next = addCoins(next, r.defuseAmount, "Defuse kit + 50% streak (upgrader)");
     return addXp(next, 15, notes);
+  }
+  if (r.kind === "multi") {
+    // Several cases opened at once: every item is kept (it can be sold from the result screen), cash is credited.
+    const caseItem = caseById.get(r.caseId);
+    const live = caseItem?.eventId && eventRotation().live.includes(caseItem.eventId);
+    const at = Date.now();
+    let xp = 0;
+    for (const d of r.drops) {
+      const skin = skinById.get(d.skinId);
+      if (!skin) continue;
+      const tier = tierOf(skin) ?? "Mil-Spec";
+      next = obtained(next, skin);
+      if (tierRank[tier] >= tierRank.Restricted) next = bump(next, "restricted-plus");
+      xp += xpForDrop[tier] * (live ? EVENT_XP_MULTIPLIER : 1);
+      next = {
+        ...next,
+        inventory: [{ uid: d.uid, skinId: d.skinId, caseId: r.caseId, source: "case" as const, at, wear: d.wear, float: d.float }, ...next.inventory],
+        drops: [{ uid: d.uid, skinId: d.skinId, caseId: r.caseId, at, outcome: "kept" as const, wear: d.wear, float: d.float }, ...next.drops].slice(0, 500)
+      };
+    }
+    if (r.drops.length) next = bump(next, "keep-5", r.drops.length);
+    for (const c of r.cash) { next = addCoins(next, c.amount, `${c.label} from ${caseItem?.name ?? "case"}`); xp += xpForDrop["Mil-Spec"]; }
+    return addXp(next, xp, notes);
   }
   if (r.kind === "battle") {
     next = stat(next, { battlesWon: next.stats.battlesWon + (r.won ? 1 : 0) });
@@ -246,6 +270,8 @@ function load(): DemoState {
 
 // ---------- context ----------
 type OpenResult = { roll: CaseRoll; uid: string } | { error: string };
+export type MultiOpenResult = { rolls: CaseRoll[]; uids: string[]; revealId: string } | { error: string };
+export const MAX_MULTI_OPEN = 5;
 export type BonusOutcome = { kind: "profit"; profit: number } | { kind: "skin" | "jackpot"; skin: Skin; wear?: Wear; float?: number } | { kind: "miss" };
 export type BonusCaseResult = (BonusOutcome & { revealId: string }) | { error: string };
 export type UpgradeResult = { won: boolean; chance: number; roll: number; target: Skin; outcome: UpgradeOutcome; boosted: boolean; defuseAmount: number; revealId: string; inputValue: number; streak: number[]; targetWear: Wear | null; targetValue: number } | { error: string };
@@ -264,6 +290,8 @@ type DemoApi = {
   resolveDrop: (outcome: "kept" | "sold") => void;
   sellOwned: (itemUids: string[]) => void;
   upgrade: (itemUids: string[], targetId: string, targetWear?: Wear | null) => UpgradeResult;
+  /** Opens `count` copies of a case at once; results wait in a reveal until the reels stop (settleReveal). */
+  openMany: (item: CaseItem, count: number) => MultiOpenResult;
   /** Pays out a pending reveal (call when its animation ends). Safe to call more than once. */
   settleReveal: (id: string) => void;
   contract: (itemUids: string[]) => ContractResult;
@@ -350,6 +378,32 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     // Safety net: a reveal that never finishes (tab hidden, page left) still settles.
     window.setTimeout(() => commit((cur, notes) => applyReveal(cur, revealId, notes)), 15_000);
     return { ...outcome, revealId };
+  }, [commit]);
+
+  const openMany = useCallback((item: CaseItem, count: number): MultiOpenResult => {
+    const s = rollDay(ref.current);
+    if (!Number.isInteger(count) || count < 2 || count > MAX_MULTI_OPEN) return { error: `Open 2–${MAX_MULTI_OPEN} cases at once.` };
+    if (s.pending) return { error: "Resolve your current drop first." };
+    const cost = item.coinCost * count;
+    if (s.coins < cost) return { error: "Not enough demo balance." };
+    const rolls = Array.from({ length: count }, () => rollCase(item));
+    const uids = rolls.map(() => uid());
+    const revealId = uid();
+    const reveal: PendingReveal = {
+      id: revealId, kind: "multi", caseId: item.id,
+      drops: rolls.flatMap((r, i) => (r.kind === "item" ? [{ uid: uids[i], skinId: r.skin.id, wear: r.wear, float: r.float }] : [])),
+      cash: rolls.flatMap((r) => (r.kind === "cash" ? [{ amount: r.cash.amount, label: r.cash.label }] : []))
+    };
+    commit((cur) => {
+      let next = addCoins(cur, -cost, `Opened ${count}× ${item.name}`, false);
+      next = bump(next, "open-3", count);
+      if (item.eventId) next = bump(next, "open-event", count);
+      next = stat(next, { opened: next.stats.opened + count, spent: next.stats.spent + cost });
+      return { ...next, reveals: [...(next.reveals ?? []), reveal] };
+    });
+    // Safety net: the reels normally settle it when they stop.
+    window.setTimeout(() => commit((cur, notes) => applyReveal(cur, revealId, notes)), 20_000);
+    return { rolls, uids, revealId };
   }, [commit]);
 
   const openCase = useCallback((item: CaseItem): OpenResult => {
@@ -460,6 +514,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     dismissToast: (id) => setToasts((t) => t.filter((x) => x.id !== id)),
     openCase,
     openBonusCase,
+    openMany,
     upgrade,
     settleReveal: (id) => commit((s, notes) => applyReveal(s, id, notes)),
     contract,
@@ -502,7 +557,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     }),
     rename: (name) => commit((s) => ({ ...s, name: name.trim().slice(0, 24) || "Player" })),
     reset: () => commit(() => initialState())
-  }), [state, hydrated, toasts, openCase, upgrade, contract, battle, commit]);
+  }), [state, hydrated, toasts, openCase, openMany, upgrade, contract, battle, commit]);
 
   return <DemoContext.Provider value={api}>{children}</DemoContext.Provider>;
 }
