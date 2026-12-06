@@ -7,6 +7,8 @@ import { COMMUNITY_RETURN, communitySpecs } from "@/lib/data/community-cases";
 import { referencePrices } from "@/lib/data/prices";
 import { premiumItemEntries } from "@/lib/data/premium-items";
 import { collectionSpecs } from "@/lib/data/collection-cases";
+import { weaponItemEntries } from "@/lib/data/weapon-items";
+import { weaponCategory } from "@/lib/data/categories";
 
 // Illustrative CS2-inspired catalogue. Demo items are not redeemable or transferable.
 const catalogueEntries: Omit<Skin, "image">[] = [
@@ -78,7 +80,7 @@ const catalogueEntries: Omit<Skin, "image">[] = [
 
 // Item renders come from the community CSGO-API catalogue (https://github.com/ByMykel/CSGO-API).
 // They were downloaded once and are served from /public/items so the demo never hotlinks Steam's CDN.
-export const skins: Skin[] = [...catalogueEntries, ...extraCatalogueEntries, ...classicItems, ...premiumItemEntries].map((entry) => ({ ...entry, image: `/items/${entry.id}.webp` }));
+export const skins: Skin[] = [...catalogueEntries, ...extraCatalogueEntries, ...classicItems, ...premiumItemEntries, ...weaponItemEntries].map((entry) => ({ ...entry, image: `/items/${entry.id}.webp` }));
 
 const ids = (...values: string[]) => values;
 
@@ -98,9 +100,15 @@ const standardCases: CaseItem[] = [
   { id: "all-access", image: "/cases/all-access.webp", name: "ALL ACCESS", tag: "FULL ARMOURY", coinCost: 25000, tone: "gold", icon: "✺", description: "A little bit of everything in one case.", featuredSkinIds: [] }
 ];
 
+// The added weapon finishes join the themed case of their class (snipers go to SNIPER ELITE).
+const snipers = new Set(["AWP", "SSG 08", "SCAR-20", "G3SG1"]);
+const themed = (w: string) => snipers.has(w) ? "sniper-elite" : ({ Rifles: "rifle-lab", Pistols: "sidearm-showdown", SMGs: "smg-rush" } as Record<string, string>)[weaponCategory(w)];
+const weaponPools: Record<string, string[]> = {};
+for (const e of weaponItemEntries) { const c = themed(e.weapon); if (c) (weaponPools[c] ||= []).push(e.id); }
+
 // Append generated items to the hand-written pools; ALL ACCESS contains the whole catalogue.
 for (const item of standardCases) {
-  item.featuredSkinIds = item.id === "all-access" ? skins.map((skin) => skin.id) : [...new Set([...item.featuredSkinIds, ...(extraPools[item.id] ?? [])])];
+  item.featuredSkinIds = item.id === "all-access" ? skins.map((skin) => skin.id) : [...new Set([...item.featuredSkinIds, ...(extraPools[item.id] ?? []), ...(weaponPools[item.id] ?? [])])];
 }
 
 // Fictional demo-dollar prices come from lib/data/case-prices.ts (expected item value and target return); hand-written costs are only fallbacks.

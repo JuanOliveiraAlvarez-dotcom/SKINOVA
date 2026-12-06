@@ -20,7 +20,7 @@ export const bonusCases: BonusCase[] = [
   {
     id: "clutch-bonus",
     name: "CLUTCH BONUS",
-    subtitle: "Un dólar extra. Una ronda para cerrar.",
+    subtitle: "One extra dollar. One round to close it out.",
     cost: 500,
     profit: 100,
     betterSkinId: "famas-afterimage",
@@ -32,7 +32,7 @@ export const bonusCases: BonusCase[] = [
   {
     id: "ace-bonus",
     name: "ACE BONUS",
-    subtitle: "Tres dólares extra. Un ace cambia todo.",
+    subtitle: "Three extra dollars. An ace changes everything.",
     cost: 1500,
     profit: 300,
     betterSkinId: "mp9-starlight",
@@ -44,7 +44,7 @@ export const bonusCases: BonusCase[] = [
   {
     id: "legend-bonus",
     name: "LEGEND BONUS",
-    subtitle: "Diez dólares extra. El drop que se recuerda.",
+    subtitle: "Ten extra dollars. The drop people remember.",
     cost: 5000,
     profit: 1000,
     betterSkinId: "ak-vulcan",

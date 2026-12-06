@@ -35,7 +35,7 @@ export function DefuseKit({ className = "h-24 w-24", blink = true }: { className
   );
 }
 
-export type WheelSpin = { chance: number; roll: number; outcome: UpgradeOutcome; target: Skin; boosted: boolean; defuseAmount: number; done: boolean };
+export type WheelSpin = { chance: number; roll: number; outcome: UpgradeOutcome; target: Skin; boosted: boolean; defuseAmount: number; done: boolean; revealId: string; inputValue: number };
 
 const R = 128;
 const C = 2 * Math.PI * R;
@@ -76,9 +76,9 @@ export function UpgradeWheel({ chance, target, spin, onDone }: { chance: number;
 
       {/* needle */}
       <motion.div
-        key={spin ? `${spin.roll}` : "idle"}
+        key={spin ? `${spin.roll}-${spin.done ? "end" : "run"}` : "idle"}
         className="absolute inset-0"
-        initial={{ rotate: 0 }}
+        initial={{ rotate: spin?.done ? angle : 0 }}
         animate={{ rotate: angle }}
         transition={{ duration: spin ? (reduce ? 0.3 : UPGRADE_SPIN_MS / 1000) : 0, ease: [0.12, 0.75, 0.18, 1] }}
         onUpdate={(l) => {

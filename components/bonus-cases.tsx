@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, BadgeDollarSign, Sparkles, Trophy, X } from "lucide-react";
+import { ArrowRight, BadgeDollarSign, FastForward, Sparkles, Trophy, X } from "lucide-react";
 import { ItemThumb } from "@/components/skin-art";
 import { useDemo, type BonusCaseResult } from "@/components/demo-store";
 import { formatMoney, itemValue } from "@/lib/economy";
@@ -11,6 +11,7 @@ import type { Skin } from "@/types/catalog";
 
 type ReelToken = { kind: "skin"; skin: Skin } | { kind: "profit"; profit: number } | { kind: "miss" };
 type ActiveReveal = { item: BonusCase; result: Exclude<BonusCaseResult, { error: string }> };
+const WIN_INDEX = 19;
 const percent = (chance: number) => `${(chance * 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}%`;
 
 function Token({ token }: { token: ReelToken }) {
@@ -44,7 +45,7 @@ function CaseVisual({ item }: { item: BonusCase }) {
 }
 
 export function BonusCases({ bare = false }: { bare?: boolean } = {}) {
-  const { state, hydrated, openBonusCase } = useDemo();
+  const { state, hydrated, openBonusCase, settleReveal } = useDemo();
   const [active, setActive] = useState<ActiveReveal | null>(null);
   const [stage, setStage] = useState<"spinning" | "result" | null>(null);
   const [targetX, setTargetX] = useState<number | null>(null);
@@ -60,14 +61,17 @@ export function BonusCases({ bare = false }: { bare?: boolean } = {}) {
       : active.result.kind === "miss"
         ? { kind: "miss" }
         : { kind: "skin", skin: active.result.skin };
+    // Every outcome shows up several times on the strip, so the card under the marker never gives the result away.
     const fillers: ReelToken[] = [
+      { kind: "profit", profit: active.item.profit },
       { kind: "skin", skin: bonusCaseSkin(active.item.jackpotSkinId)! },
-      { kind: "skin", skin: bonusCaseSkin(active.item.betterSkinId)! },
+      { kind: "miss" },
       { kind: "profit", profit: active.item.profit },
       { kind: "skin", skin: bonusCaseSkin(active.item.betterSkinId)! },
-      { kind: "skin", skin: bonusCaseSkin(active.item.jackpotSkinId)! }
+      { kind: "miss" },
+      { kind: "profit", profit: active.item.profit }
     ];
-    return Array.from({ length: 15 }, (_, index) => index === 11 ? resultToken : fillers[index % fillers.length]);
+    return Array.from({ length: 24 }, (_, index) => index === WIN_INDEX ? resultToken : fillers[(index * 3) % fillers.length]);
   }, [active]);
 
   useEffect(() => {
@@ -79,6 +83,16 @@ export function BonusCases({ bare = false }: { bare?: boolean } = {}) {
     });
     return () => window.cancelAnimationFrame(frame);
   }, [active, stage, targetX]);
+
+  /** Pays the result out (once) and shows it. Used when the reel stops, on Skip and on Close. */
+  const reveal = () => {
+    if (active) settleReveal(active.result.revealId);
+    setStage("result");
+  };
+  const close = () => {
+    if (active) settleReveal(active.result.revealId);
+    setActive(null); setStage(null); setTargetX(null);
+  };
 
   const open = (item: BonusCase) => {
     setError("");
@@ -132,41 +146,42 @@ export function BonusCases({ bare = false }: { bare?: boolean } = {}) {
             <div className="flex items-center justify-between gap-2"><span className="truncate text-white/50">{better.weapon} | {better.name}</span><strong className="shrink-0 text-cyan-200">4%</strong></div>
             <div className="flex items-center justify-between gap-2"><span className="truncate text-white/50">{jackpot.weapon} | {jackpot.name}</span><strong className="shrink-0 text-[#f6d477]">{percent(jackpotChance)}</strong></div>
             <div className="flex items-center justify-between"><span className="text-white/50">No prize</span><strong className="text-white/65">{percent(missChance)}</strong></div>
+            <p className="pt-1 text-[10px] leading-snug text-white/40">Odds per opening. A probability is not a guarantee.</p>
           </div>
           <div className="mt-3 flex items-center justify-between rounded-lg bg-white/[.035] px-2.5 py-2">
             <span className="text-[9px] font-bold uppercase tracking-[.13em] text-white/40">Demo expected return</span>
             <span className="text-xs font-black text-white/75">95%</span>
           </div>
-          <button type="button" onClick={() => open(item)} disabled={!affordable || !!active} className="mt-3 flex w-full items-center justify-between rounded-lg px-3 py-3 text-xs font-black uppercase tracking-[.1em] text-[#0d0e14] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45" style={{ background: item.accent }}>
-            <span>{!affordable ? "Need more demo balance" : "Open bonus case"}</span><span>{formatMoney(item.cost)} <ArrowRight size={14} className="ml-1 inline" /></span>
+          <button type="button" onClick={() => open(item)} disabled={!hydrated || !affordable || !!active} className="mt-3 flex w-full items-center justify-between rounded-lg px-3 py-3 text-xs font-black uppercase tracking-[.1em] text-[#0d0e14] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45" style={{ background: item.accent }}>
+            <span>{!hydrated ? "Loading…" : !affordable ? `Need ${formatMoney(item.cost - state.coins)} more` : "Open bonus case"}</span><span>{formatMoney(item.cost)} <ArrowRight size={14} className="ml-1 inline" /></span>
           </button>
           <p className="mt-2 text-center text-[9px] leading-relaxed text-white/30">Free demo only · No cash, purchases, transfers or Steam items.</p>
         </article>;
       })}
     </div>
 
-    {error && <p role="status" className="mt-3 rounded-lg border border-red-400/20 bg-red-950/20 px-3 py-2 text-xs text-red-200">{error}</p>}
+    {error && <p role="alert" className="mt-3 rounded-lg border border-red-400/20 bg-red-950/20 px-3 py-2 text-xs text-red-200">{error}</p>}
 
     <AnimatePresence>
       {active && <motion.div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-3 backdrop-blur-md" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-labelledby="bonus-reveal-title">
         <motion.div className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-white/10 bg-[#11131a] p-4 shadow-2xl sm:p-6" initial={{ y: 18, scale: .97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 12, scale: .98 }}>
-          <button type="button" aria-label="Close reveal" onClick={() => { setActive(null); setStage(null); setTargetX(null); }} className="absolute right-3 top-3 z-20 grid h-8 w-8 place-items-center rounded-lg border border-white/10 text-white/50 hover:text-white"><X size={16} /></button>
+          <button type="button" aria-label="Close reveal" onClick={close} className="absolute right-3 top-3 z-20 grid h-8 w-8 place-items-center rounded-lg border border-white/10 text-white/50 hover:text-white"><X size={16} /></button>
           <div className="text-center">
             <div className="text-[10px] font-black uppercase tracking-[.22em]" style={{ color: active.item.accent }}>SKINOVA · {active.item.tier}</div>
             <h2 id="bonus-reveal-title" className="display mt-1 text-3xl font-black">{stage === "result" ? "Drop revealed" : "Opening case"}</h2>
           </div>
           <div ref={viewportRef} className="relative mt-5 overflow-hidden rounded-xl border border-white/10 bg-[#090a0f] py-3">
             <div className="pointer-events-none absolute inset-y-0 left-1/2 z-10 w-[2px] -translate-x-1/2 bg-[#ffa31a] shadow-[0_0_18px_#ffa31a]" />
-            <motion.div ref={reelRef} className="flex w-max gap-2 px-2" animate={{ x: targetX ?? 0 }} transition={{ duration: 2.4, ease: [0.08, 0.82, 0.16, 1] }} onAnimationComplete={() => { if (stage === "spinning" && targetX !== null) setStage("result"); }}>
-              {tokens.map((token, index) => <div key={index} ref={index === 11 ? targetRef : undefined} className="shrink-0"><Token token={token} /></div>)}
+            <motion.div ref={reelRef} className="flex w-max gap-2 px-2" animate={{ x: targetX ?? 0 }} transition={{ duration: stage === "result" ? 0 : 3, ease: [0.08, 0.82, 0.16, 1] }} onAnimationComplete={() => { if (stage === "spinning" && targetX !== null) reveal(); }}>
+              {tokens.map((token, index) => <div key={index} ref={index === WIN_INDEX ? targetRef : undefined} className="shrink-0"><Token token={token} /></div>)}
             </motion.div>
           </div>
-          {stage === "spinning" && <div className="mt-3 text-center text-[10px] font-bold uppercase tracking-[.18em] text-white/35">La ruleta aterriza en el premio seleccionado</div>}
+          {stage === "spinning" && <div className="mt-3 flex items-center justify-center gap-3 text-[10px] font-bold uppercase tracking-[.18em] text-white/35"><span>The result was decided before the reel started</span><button type="button" onClick={reveal} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-white/55 hover:bg-white/5 hover:text-white"><FastForward size={12} /> Skip</button></div>}
           {stage === "result" && <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-4 rounded-xl border p-4 text-center" style={{ borderColor: `${active.item.accent}55`, background: active.item.accentSoft }}>
             {active.result.kind === "profit" ? <>
               <Sparkles className="mx-auto text-[#ffd27a]" size={22} />
               <div className="display mt-1 text-3xl font-black text-[#ffd27a]">+${(active.result.profit / 100).toFixed(2)} demo dollars</div>
-              <p className="mt-1 text-xs text-white/50">The case entry and bonus were credited to your demo balance.</p>
+              <p className="mt-1 text-xs text-white/50">Your {formatMoney(active.item.cost)} entry came back plus the bonus: {formatMoney(active.item.cost + active.result.profit)} added to your demo balance.</p>
             </> : active.result.kind === "miss" ? <>
               <div className="display text-2xl font-black text-white/85">No prize this time</div>
               <p className="mt-1 text-xs text-white/50">The demo case entry was used. You can try another case with your free demo balance.</p>
@@ -177,7 +192,7 @@ export function BonusCases({ bare = false }: { bare?: boolean } = {}) {
               <p className="mt-2 text-xs font-bold text-white/55">{active.result.kind === "jackpot" ? "JACKPOT · " : "CS2 ITEM · "}{formatMoney(itemValue(active.result.skin.id))} informational demo reference</p>
               <p className="mt-1 text-[10px] text-white/35">Added to your collection. Items and displayed values have no real value and cannot be transferred.</p>
             </>}
-            <button type="button" onClick={() => { setActive(null); setStage(null); setTargetX(null); }} className="mt-4 rounded-lg bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[.1em] text-white/80 hover:bg-white/15">Continue</button>
+            <button type="button" onClick={close} autoFocus className="mt-4 rounded-lg bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[.1em] text-white/80 hover:bg-white/15">Continue</button>
           </motion.div>}
         </motion.div>
       </motion.div>}

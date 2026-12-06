@@ -4,6 +4,7 @@
 export const PRICE_SNAPSHOT = { source: "Skinport public API (suggested price)", date: "2026-12-05", currency: "USD" } as const;
 
 import { premiumPrices } from "@/lib/data/premium-items";
+import { weaponPrices } from "@/lib/data/weapon-items";
 
 const basePrices: Record<string, { price: number; wear: string }> = {
   "awp-dragon-lore": {
@@ -1453,4 +1454,4 @@ const basePrices: Record<string, { price: number; wear: string }> = {
 };
 
 /** Every reference price: the original snapshot plus the knives and gloves in premium-items.ts. */
-export const referencePrices: Record<string, { price: number; wear: string }> = { ...basePrices, ...premiumPrices };
+export const referencePrices: Record<string, { price: number; wear: string }> = { ...basePrices, ...premiumPrices, ...weaponPrices };

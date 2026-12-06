@@ -47,7 +47,14 @@ export type DemoState = {
   upgradeBoost?: boolean;
   /** Set once the profile has the $2,500 starting balance (or got the top-up). */
   start2500?: boolean;
+  /** Prizes decided but not yet shown (upgrader / bonus case spins). Settled when the animation ends, or on load. */
+  reveals?: PendingReveal[];
 };
+
+/** A result that is already decided and paid for, waiting for its animation to reveal it. */
+export type PendingReveal =
+  | { id: string; kind: "upgrade"; outcome: UpgradeOutcome; targetId: string; defuseAmount: number }
+  | { id: string; kind: "bonus"; caseName: string; cost: number; profit: number; result: "profit" | "skin" | "jackpot" | "miss"; skinId?: string };
 
 export type Toast = { id: number; text: string; tone: "info" | "gold" | "reward" };
 
@@ -122,6 +129,24 @@ function addItems(s: DemoState, items: { skinId: string; caseId: string | null; 
   return next;
 }
 
+/** Pays out one pending reveal and removes it. An unknown id is a no-op, so settling twice is safe. */
+function applyReveal(s: DemoState, id: string, notes: string[]): DemoState {
+  const r = (s.reveals ?? []).find((x) => x.id === id);
+  if (!r) return s;
+  let next: DemoState = { ...s, reveals: (s.reveals ?? []).filter((x) => x.id !== id) };
+  if (r.kind === "upgrade") {
+    const won = r.outcome === "win";
+    if (r.outcome === "boost") next = { ...next, upgradeBoost: true };
+    next = bump(stat(next, { upgrades: next.stats.upgrades + 1, upgradesWon: next.stats.upgradesWon + (won ? 1 : 0) }), "trade-1");
+    if (won && skinById.has(r.targetId)) next = addItems(next, [{ skinId: r.targetId, caseId: null, source: "upgrade" }]);
+    if (r.defuseAmount > 0) next = addCoins(next, r.defuseAmount, "Defuse kit bonus (upgrader)");
+    return addXp(next, 15, notes);
+  }
+  if (r.result === "profit") return addCoins(next, r.cost + r.profit, `${r.caseName} payout (+${formatMoney(r.profit)})`);
+  if ((r.result === "skin" || r.result === "jackpot") && r.skinId && skinById.has(r.skinId)) return addItems(next, [{ skinId: r.skinId, caseId: null, source: "case" }]);
+  return next;
+}
+
 function addXp(s: DemoState, amount: number, notes: string[]): DemoState {
   const before = levelFromXp(s.xp).level;
   let next: DemoState = { ...s, xp: s.xp + amount };
@@ -192,6 +217,8 @@ function load(): DemoState {
     // Items that no longer exist in the catalogue are dropped.
     state.inventory = state.inventory.filter((i) => skinById.has(i.skinId));
     // A drop left unresolved (tab closed mid-spin) is kept, so nothing is lost.
+    // Reveals interrupted by a reload are paid out now: the items or balance used are never lost.
+    for (const r of state.reveals ?? []) state = applyReveal(state, r.id, []);
     return rollDay(state.pending ? finalize(state, "kept", []) : state);
   } catch {
     return initialState();
@@ -200,8 +227,9 @@ function load(): DemoState {
 
 // ---------- context ----------
 type OpenResult = { roll: CaseRoll; uid: string } | { error: string };
-export type BonusCaseResult = { kind: "profit"; profit: number } | { kind: "skin" | "jackpot"; skin: Skin } | { kind: "miss" } | { error: string };
-export type UpgradeResult = { won: boolean; chance: number; roll: number; target: Skin; outcome: UpgradeOutcome; boosted: boolean; defuseAmount: number } | { error: string };
+export type BonusOutcome = { kind: "profit"; profit: number } | { kind: "skin" | "jackpot"; skin: Skin } | { kind: "miss" };
+export type BonusCaseResult = (BonusOutcome & { revealId: string }) | { error: string };
+export type UpgradeResult = { won: boolean; chance: number; roll: number; target: Skin; outcome: UpgradeOutcome; boosted: boolean; defuseAmount: number; revealId: string; inputValue: number } | { error: string };
 export type ContractResult = { skin: Skin } | { error: string };
 export type BattleOutcome = BattleResult | { error: string };
 
@@ -217,6 +245,8 @@ type DemoApi = {
   resolveDrop: (outcome: "kept" | "sold") => void;
   sellOwned: (itemUids: string[]) => void;
   upgrade: (itemUids: string[], targetId: string) => UpgradeResult;
+  /** Pays out a pending reveal (call when its animation ends). Safe to call more than once. */
+  settleReveal: (id: string) => void;
   contract: (itemUids: string[]) => ContractResult;
   battle: (caseIds: string[], bots: number, mode?: BattleMode, revealDelayMs?: number, borrow?: number) => BattleOutcome;
   claimMission: (id: MissionId) => void;
@@ -283,25 +313,24 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     if (!betterSkin || !jackpotSkin) return { error: "The case contents are unavailable." };
     const jackpotChance = bonusCaseJackpotChance(spec);
     const roll = Math.random();
-    const result: BonusCaseResult = roll < 0.68
+    const outcome: BonusOutcome = roll < 0.68
       ? { kind: "profit", profit: spec.profit }
       : roll < 0.72
         ? { kind: "skin", skin: betterSkin }
         : roll < 0.72 + jackpotChance
           ? { kind: "jackpot", skin: jackpotSkin }
           : { kind: "miss" };
-
+    const revealId = uid();
+    // The entry is paid now; the payout waits in `reveals` until the reel stops (settleReveal), so nothing spoils it.
+    const reveal: PendingReveal = { id: revealId, kind: "bonus", caseName: spec.name, cost: spec.cost, profit: spec.profit, result: outcome.kind, skinId: "skin" in outcome ? outcome.skin.id : undefined };
     commit((cur) => {
       let next = addCoins(cur, -spec.cost, `Opened ${spec.name}`, false);
       next = bump(stat(next, { opened: next.stats.opened + 1, spent: next.stats.spent + spec.cost }), "open-3");
-      if (result.kind === "profit") {
-        next = addCoins(next, spec.cost + result.profit, `Demo case payout (+${formatMoney(result.profit)})`);
-      } else if (result.kind === "skin" || result.kind === "jackpot") {
-        next = addItems(next, [{ skinId: result.skin.id, caseId: null, source: "case" }]);
-      }
-      return next;
+      return { ...next, reveals: [...(next.reveals ?? []), reveal] };
     });
-    return result;
+    // Safety net: a reveal that never finishes (tab hidden, page left) still settles.
+    window.setTimeout(() => commit((cur, notes) => applyReveal(cur, revealId, notes)), 15_000);
+    return { ...outcome, revealId };
   }, [commit]);
 
   const openCase = useCallback((item: CaseItem): OpenResult => {
@@ -338,16 +367,17 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const outcome = upgradeOutcome(roll, chance);
     const won = outcome === "win";
     const defuseAmount = outcome === "defuse" ? Math.max(1, Math.round(inputValue * UPGRADE_DEFUSE_BACK)) : 0;
-    // The items go now; the prize lands when the wheel stops, so the balance and collection never spoil the spin.
-    commit((cur) => ({ ...cur, inventory: cur.inventory.filter((i) => !itemUids.includes(i.uid)), upgradeBoost: false }));
-    window.setTimeout(() => commit((cur, notes) => {
-      let next: DemoState = { ...cur, upgradeBoost: outcome === "boost" };
-      next = bump(stat(next, { upgrades: next.stats.upgrades + 1, upgradesWon: next.stats.upgradesWon + (won ? 1 : 0) }), "trade-1");
-      if (won) next = addItems(next, [{ skinId: targetId, caseId: null, source: "upgrade" }]);
-      if (defuseAmount) next = addCoins(next, defuseAmount, "Defuse kit bonus (upgrader)");
-      return addXp(next, 15, notes);
-    }), UPGRADE_SPIN_MS);
-    return { won, chance, roll, target, outcome, boosted, defuseAmount };
+    // The items go now and the prize waits in `reveals`: the wheel calls settleReveal when it stops, so the
+    // balance and collection change at the exact moment the result is shown (or on reload, never lost).
+    const revealId = uid();
+    commit((cur) => ({
+      ...cur,
+      inventory: cur.inventory.filter((i) => !itemUids.includes(i.uid)),
+      upgradeBoost: false,
+      reveals: [...(cur.reveals ?? []), { id: revealId, kind: "upgrade", outcome, targetId, defuseAmount }]
+    }));
+    window.setTimeout(() => commit((cur, notes) => applyReveal(cur, revealId, notes)), UPGRADE_SPIN_MS + 10_000);
+    return { won, chance, roll, target, outcome, boosted, defuseAmount, revealId, inputValue };
   }, [commit]);
 
   const contract = useCallback((itemUids: string[]): ContractResult => {
@@ -398,6 +428,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     openCase,
     openBonusCase,
     upgrade,
+    settleReveal: (id) => commit((s, notes) => applyReveal(s, id, notes)),
     contract,
     battle,
     resolveDrop: (outcome) => commit((s, notes) => finalize(s, outcome, notes)),

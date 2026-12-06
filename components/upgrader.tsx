@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpCircle, Check, ChevronsUp, Info, RotateCcw, Search, Target, X, Zap } from "lucide-react";
+import { AlertTriangle, ArrowUpCircle, Check, ChevronsUp, FastForward, Info, RotateCcw, Search, Target, X, Zap } from "lucide-react";
 import { inventoryValue, skinById, useDemo } from "@/components/demo-store";
 import { confetti, sfx } from "@/components/fx";
 import { rarityColor } from "@/components/price";
@@ -37,7 +37,7 @@ function UpCard({ skin, value, selected, disabled, onClick, badge, badgeColor }:
   return (
     <button
       type="button" onClick={onClick} disabled={disabled} aria-pressed={selected}
-      className={`group relative flex flex-col overflow-hidden rounded-xl border p-2 pb-2.5 text-left transition duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 ${selected ? "border-transparent" : "border-white/[.05] hover:border-white/15"}`}
+      className={`group relative flex flex-col overflow-hidden rounded-xl border p-2 pb-2.5 text-left transition duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffa31a] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 ${selected ? "border-transparent" : "border-white/[.05] hover:border-white/15"}`}
       style={{ background: `radial-gradient(90% 70% at 50% 30%, ${color}26, transparent 70%), #12131b`, boxShadow: selected ? `0 0 0 2px ${color}, 0 10px 24px -12px ${color}` : undefined }}
     >
       {badge && <span className="absolute left-1.5 top-1.5 z-10 rounded px-1.5 py-0.5 text-[10px] font-black tabular-nums" style={{ color: badgeColor, background: `${badgeColor}1f` }}>{badge}</span>}
@@ -71,7 +71,7 @@ function StageCard({ title, color, empty, children, onClear }: { title: string; 
 }
 
 export function Upgrader() {
-  const { state, hydrated, upgrade } = useDemo();
+  const { state, hydrated, upgrade, settleReveal } = useDemo();
   const [inputs, setInputs] = useState<string[]>([]);
   const [targetId, setTargetId] = useState<string | null>(null);
   const [invQuery, setInvQuery] = useState("");
@@ -140,8 +140,18 @@ export function Upgrader() {
     setInputs([]);
     setSpin({ ...res, done: false });
   };
+  // Leaving the page mid-spin still pays the prize (the store also settles it on reload).
+  const spinRef = useRef<WheelSpin | null>(null);
+  spinRef.current = spin;
+  const settleRef = useRef(settleReveal);
+  settleRef.current = settleReveal;
+  // Empty deps: runs only on unmount (settleReveal is a new function on every render).
+  useEffect(() => () => { const s = spinRef.current; if (s && !s.done) settleRef.current(s.revealId); }, []);
+
+  /** The wheel stopped (or was skipped): pay the prize now, so the result, collection and balance agree. */
   const finish = () => {
     if (!spin || spin.done) return;
+    settleReveal(spin.revealId);
     if (spin.outcome === "win") { sfx.win(); confetti([WIN, "#a8ffd6", "#ffffff"], 140); }
     else if (spin.outcome === "boost") { sfx.reveal(3); confetti([BOOST, "#a9d0ff", "#ffffff"], 70); }
     else if (spin.outcome === "defuse") { sfx.coin(); confetti([DEFUSE, "#fff1a8", "#ffffff"], 70); }
@@ -164,6 +174,11 @@ export function Upgrader() {
   const shownChance = spin ? spin.chance : chance;
   const tColor = shownTarget ? rarityColor(shownTarget) : WIN;
   const mult = target && inputValue ? target.value / inputValue : 0;
+  // What can happen, shown before confirming. Zones: [0, win) win · then Boost · then Defuse · rest loses.
+  const defuseBack = Math.max(1, Math.round(inputValue * UPGRADE_DEFUSE_BACK));
+  const loseChance = Math.max(0, 100 - chance - UPGRADE_BOOST_ZONE - UPGRADE_DEFUSE_ZONE);
+  const expectedBack = target ? (chance / 100) * target.value + (UPGRADE_DEFUSE_ZONE / 100) * defuseBack : 0;
+  const notEnough = selected.length > 0 && targets.length === 0;
   const left = spin && staked ? staked.items : selected;
   const leftValue = spin && staked ? staked.value : inputValue;
   const burnt = !!spin?.done;
@@ -222,6 +237,7 @@ export function Upgrader() {
             <div className="w-full max-w-[340px]">
               <UpgradeWheel chance={shownChance} target={shownTarget} spin={spin} onDone={finish} />
             </div>
+            {spinning && <button type="button" onClick={finish} className="mt-2 inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.14em] text-white/50 hover:bg-white/5 hover:text-white"><FastForward size={13} /> Skip animation</button>}
             <div className="mt-3 flex flex-wrap justify-center gap-1.5 text-[10px] font-black uppercase tracking-wide">
               <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: WIN }}><span className="h-2 w-2 rounded-full" style={{ background: WIN }} />Win {shownChance > 0 ? `${shownChance.toFixed(2)}%` : "—"}</span>
               <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: BOOST }} title={`Next upgrade ×${UPGRADE_BOOST_MULT} chance`}><span className="h-2 w-2 rounded-full" style={{ background: BOOST }} />Boost {UPGRADE_BOOST_ZONE}%</span>
@@ -240,6 +256,9 @@ export function Upgrader() {
                 {spin.outcome === "defuse" && <><div className="display text-3xl font-black" style={{ color: DEFUSE }}>Defuse kit!</div><p className="text-sm text-white/55">The upgrade missed, but the kit saved {formatMoney(spin.defuseAmount)} — added to your demo balance.</p></>}
                 {spin.outcome === "lose" && <><div className="display text-3xl font-black text-white/85">Not this time</div><p className="text-sm text-white/50">The needle stopped at {spin.roll.toFixed(2)} — outside every zone. The items used were lost.</p></>}
                 {spin.boosted && <p className="mt-1 text-[11px] text-[#4e9dff]">This spin used your Boost.</p>}
+                <p className="mx-auto mt-2 max-w-md rounded-lg bg-black/30 px-3 py-1.5 text-[11px] tabular-nums text-white/50">
+                  Roll <b className="text-white">{spin.roll.toFixed(2)}</b> · win 0–{spin.chance.toFixed(2)} · boost {spin.chance.toFixed(2)}–{(spin.chance + UPGRADE_BOOST_ZONE).toFixed(2)} · defuse {(spin.chance + UPGRADE_BOOST_ZONE).toFixed(2)}–{(spin.chance + UPGRADE_BOOST_ZONE + UPGRADE_DEFUSE_ZONE).toFixed(2)} · lose above
+                </p>
                 <button type="button" onClick={() => { setSpin(null); setStaked(null); }} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-white/15 px-5 py-2.5 text-sm font-black uppercase tracking-wide hover:border-white/40"><RotateCcw size={15} /> New upgrade</button>
               </motion.div>
             ) : (
@@ -255,11 +274,31 @@ export function Upgrader() {
                     <button key={m} type="button" disabled={!targets.length || spinning} onClick={() => pickMultiplier(m)} className="rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-1.5 text-xs font-black text-white/80 transition hover:bg-white/[.08] disabled:opacity-30">×{m}</button>
                   ))}
                 </div>
+                {target && !spinning && (
+                  <div className="mt-3 rounded-xl border border-white/[.07] bg-black/30 p-3" aria-label="What can happen">
+                    <div className="mb-2 flex items-center justify-between text-[10px] font-black uppercase tracking-[.16em] text-white/40"><span>What can happen</span><span>one roll · 0–100</span></div>
+                    <div className="grid grid-cols-2 gap-1.5 text-xs sm:grid-cols-4">
+                      {[
+                        { c: WIN, label: "Win", p: chance, note: `${formatMoney(target.value)} item` },
+                        { c: BOOST, label: "Boost", p: UPGRADE_BOOST_ZONE, note: `next ×${UPGRADE_BOOST_MULT} chance` },
+                        { c: DEFUSE, label: "Defuse kit", p: UPGRADE_DEFUSE_ZONE, note: `+${formatMoney(defuseBack)} back` },
+                        { c: "#ff6b6b", label: "Lose", p: loseChance, note: "items are used" }
+                      ].map((o) => (
+                        <div key={o.label} className="rounded-lg bg-white/[.03] px-2 py-1.5" style={{ boxShadow: `inset 0 2px 0 ${o.c}` }}>
+                          <div className="flex items-baseline justify-between gap-1"><span className="font-bold" style={{ color: o.c }}>{o.label}</span><span className="font-black tabular-nums">{o.p.toFixed(2)}%</span></div>
+                          <div className="truncate text-[10px] text-white/45">{o.note}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="mt-2 text-[11px] text-white/45">You put in <b className="text-white/80">{formatMoney(inputValue)}</b>. Average value back per spin ≈ <b className="text-white/80">{formatMoney(Math.round(expectedBack))}</b> ({inputValue ? ((expectedBack / inputValue) * 100).toFixed(1) : "0"}%). A probability is not a promise: every roll is independent.</p>
+                  </div>
+                )}
+                {notEnough && <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-[#ffd23f]"><AlertTriangle size={13} /> No item in the catalogue gives at least a 1% chance for {formatMoney(inputValue)}. Add more items.</p>}
                 <button type="button" onClick={go} disabled={!target || spinning} className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-4 text-base font-black uppercase tracking-[.08em] text-[#04150c] shadow-[0_14px_36px_-12px_rgba(63,209,140,.9)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none" style={{ background: `linear-gradient(180deg, #7af5b8, ${WIN} 55%, #23a86a)` }}>
                   <ChevronsUp size={20} />
                   {spinning ? "Rolling…" : target ? `Upgrade · ${chance.toFixed(2)}% chance` : selected.length ? "Choose a target" : "Choose your items"}
                 </button>
-                {error && <p className="mt-2 text-center text-sm text-red-300">{error}</p>}
+                {error && <p role="alert" className="mt-2 rounded-lg border border-red-400/25 bg-red-950/30 px-3 py-2 text-center text-sm text-red-200">{error}</p>}
               </motion.div>
             )}
           </AnimatePresence>

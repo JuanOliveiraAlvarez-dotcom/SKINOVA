@@ -6,6 +6,7 @@ import { SkinArt, ItemThumb } from "@/components/skin-art";
 import { rarityHex } from "@/lib/rarity";
 import { cases, skins } from "@/lib/data/catalog";
 import { weaponCategory } from "@/lib/data/categories";
+import { skinCollections } from "@/lib/data/weapon-items";
 import { formatMoney, itemValue, itemWear } from "@/lib/economy";
 import { cachedPools, formatChance, itemChance } from "@/lib/odds";
 
@@ -39,6 +40,7 @@ export default async function SkinPage({ params }: { params: Promise<{ id: strin
           <div className="text-sm font-bold uppercase tracking-[.18em]" style={{ color }}>{skin.goldTier ? "★ Knife / Gloves" : skin.rarity}</div>
           <h1 className="display mt-1 text-5xl font-black leading-[.95]">{skin.name}</h1>
           <p className="text-white/60">{skin.weapon} · {weaponCategory(skin.weapon)}{itemWear(skin.id) ? ` · ${itemWear(skin.id)}` : ""}</p>
+          {skinCollections[skin.id] && <p className="mt-1 text-sm text-white/50">{skinCollections[skin.id]}</p>}
           <div className="mt-5 grid grid-cols-2 gap-3">
             <div className="rounded-xl bg-black/30 p-3"><div className="text-xs text-white/45">Market reference</div><div className="text-3xl font-black"><Usd skinId={skin.id} /></div></div>
             <div className="rounded-xl bg-black/30 p-3"><div className="text-xs text-white/45">Sells in SKINOVA for</div><div className="text-3xl font-black tabular-nums">{formatMoney(itemValue(skin.id))}</div></div>
@@ -49,7 +51,8 @@ export default async function SkinPage({ params }: { params: Promise<{ id: strin
       </section>
 
       <section>
-        <h2 className="mb-3 text-xl font-bold">Drops from</h2>
+        <h2 className="mb-1 text-xl font-bold">Drops from</h2>
+        <p className="mb-3 text-xs text-white/45">Chance per opening. A probability is not a guarantee: every opening is independent.</p>
         {foundIn.length === 0 ? <p className="text-sm text-white/50">Not in a specific case — it can come from catalogue fallbacks, trade-ups, battles or the upgrader.</p> : (
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {foundIn.map(({ c, chance }) => (

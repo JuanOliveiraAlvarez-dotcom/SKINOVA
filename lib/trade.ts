@@ -71,7 +71,7 @@ export function upgradeChance(input: number, target: number) {
  * Long-run return stays below 100 % (about 91–92 % of what you put in).
  */
 /** Wheel spin length; the prize is credited when it ends. */
-export const UPGRADE_SPIN_MS = 4400;
+export const UPGRADE_SPIN_MS = 3400;
 export const UPGRADE_BOOST_ZONE = 3;
 export const UPGRADE_DEFUSE_ZONE = 4;
 export const UPGRADE_BOOST_MULT = 1.2;

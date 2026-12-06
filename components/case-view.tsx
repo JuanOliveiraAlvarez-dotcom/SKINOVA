@@ -154,7 +154,7 @@ export function CaseView({ id }: { id: string }) {
             <span title={priceTitle}>Items worth <strong className="text-white/75">{formatUsd(coinsToUsd(range.min))} – {formatUsd(coinsToUsd(range.max))}</strong></span>
             <span>No refunds: every opening is an item</span>
           </div>
-          <p className="mx-auto mt-2 flex max-w-3xl items-start justify-center gap-1.5 text-center text-[11px] text-white/40"><Info size={12} className="mt-0.5 shrink-0" />The demo balance and every item are free and fictional: they cannot be transferred and have no economic value. No deposits, purchases, withdrawals or payments exist. Each case returns a little less than its price on average (95–97 %), so the balance cannot grow without limit. The animation is decided before it starts and never changes the odds.</p>
+          <p className="mx-auto mt-2 flex max-w-3xl items-start justify-center gap-1.5 text-center text-[11px] text-white/40"><Info size={12} className="mt-0.5 shrink-0" />The demo balance and every item are free and fictional: they cannot be transferred and have no economic value. No deposits, purchases, withdrawals or payments exist. Each case returns a little less than its price on average (95–97 %), so the balance cannot grow without limit. The animation is decided before it starts and never changes the odds. A probability is not a guarantee: every opening is independent, so a rare item can take many tries or never appear.</p>
         </div>
       </section>
 

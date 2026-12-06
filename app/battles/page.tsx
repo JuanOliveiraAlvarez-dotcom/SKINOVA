@@ -257,7 +257,7 @@ export default function BattlesPage() {
           </button>
           {hydrated && cost > state.coins && <p className="text-sm text-amber-200/80">Not enough demo balance (balance {formatMoney(state.coins)}).</p>}
           {error && <p className="text-sm text-red-300">{error}</p>}
-          <p className="flex items-start gap-1.5 text-[11px] text-white/45"><Info size={13} className="mt-0.5 shrink-0" />Battles use each case&apos;s exact item odds. Results are decided before the reels spin. Ties go to a random tied player. Everything is free and fictional.</p>
+          <p className="flex items-start gap-1.5 text-[11px] text-white/45"><Info size={13} className="mt-0.5 shrink-0" />Battles use each case&apos;s exact item odds. Results are decided before the reels spin. Ties go to a random tied player. Opponents are simulated bots, not real people. A probability is not a guarantee of any round&apos;s result. Everything is free and fictional.</p>
         </section>
       </div>
       <PriceNote />
