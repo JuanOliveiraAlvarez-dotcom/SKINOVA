@@ -6,11 +6,11 @@ const config: Config = {
     extend: {
       colors: {
         skinova: {
-          green: "#A3F65C",
+          green: "#FFA31A",
           orange: "#FF7138",
-          ink: "#101210",
-          panel: "#191D19",
-          card: "#202620"
+          ink: "#0d0e14",
+          panel: "#181a24",
+          card: "#1f2230"
         }
       }
     }
