@@ -66,7 +66,7 @@ export default function BattlesPage() {
 
   const start = (ids = caseIds, bots = players - 1, m = mode) => {
     setError(null);
-    const res = battle(ids, bots, m, ids.length * ((fast ? 1300 : 3400) + 1300) + 600);
+    const res = battle(ids, bots, m, ids.length * ((fast ? 1800 : 4200) + bots * 120 + 1300) + 800);
     if ("error" in res) { setError(res.error); return; }
     setView({ kind: "mine", result: res, key: Date.now() });
   };

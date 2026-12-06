@@ -2,23 +2,21 @@
 
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
+import { DropCard, rollColor } from "@/components/drop-card";
 import { sfx } from "@/components/fx";
-import { ItemThumb, rarityHex } from "@/components/skin-art";
 import { formatMoney } from "@/lib/economy";
 import type { CaseRoll, CashOutcome } from "@/lib/odds";
 
-// Geometry: every card is CARD_WIDTH wide with CARD_GAP between cards.
-export const CARD_WIDTH = 152;
-export const CARD_GAP = 10;
 export const WINNER_INDEX = 42;
 export const STRIP_LENGTH = 50;
+const SIZES = { lg: { w: 170, h: 190, gap: 8 }, sm: { w: 122, h: 138, gap: 6 } } as const;
+/** Kept for callers that size things from the large card. */
+export const CARD_WIDTH = SIZES.lg.w;
 
-/**
- * Horizontal roulette. The strip is padded so card 0 starts centred under the marker; moving it by
- * WINNER_INDEX * (width + gap) centres the winner, and `stopOffset` (always < half a card) only moves
- * the stop point inside that same card. The item under the marker is therefore always the awarded item.
- */
-/** Demo-balance card shown on the reel for refund and bonus outcomes. */
+/** Random stop point inside the winning card, as a fraction in [-1, 1] of the safe half-width. */
+export const randomStop = () => Math.random() * 2 - 1;
+
+/** Demo-balance card used outside the reel (result dialog). */
 export function CashCard({ cash, className = "h-24" }: { cash: CashOutcome; className?: string }) {
   return (
     <div className={`relative grid w-full place-items-center overflow-hidden rounded-md ${className}`} style={{ background: `radial-gradient(circle at 50% 55%, ${cash.color}55, #0f1017 72%)` }}>
@@ -30,44 +28,51 @@ export function CashCard({ cash, className = "h-24" }: { cash: CashOutcome; clas
   );
 }
 
-export const reelColor = (r: CaseRoll) => (r.kind === "cash" ? r.cash.color : r.skin.goldTier ? "#f6d477" : rarityHex(r.skin.rarity));
+export const reelColor = rollColor;
 export const reelLabel = (r: CaseRoll) => (r.kind === "cash" ? `${r.cash.label} · ${formatMoney(r.cash.amount)}` : `${r.skin.weapon} | ${r.skin.name}`);
 
-export function Roulette({ strip, stopOffset, durationMs, onDone }: { strip: CaseRoll[]; stopOffset: number; durationMs: number; onDone: () => void }) {
-  const distance = WINNER_INDEX * (CARD_WIDTH + CARD_GAP) + stopOffset;
+/**
+ * Horizontal roulette. The strip is padded so card 0 starts centred under the marker; moving it by
+ * WINNER_INDEX * (width + gap) centres the winner, and the stop jitter always stays inside that same card,
+ * so the card under the marker is always the awarded result. Knives and gloves show as the yellow
+ * "exclusive item" card; with `revealWinner` the winning card turns into the real item once stopped.
+ */
+export function Roulette({ strip, stop, durationMs, onDone, size = "lg", muted = false, revealWinner = false, accent = "#ffa31a" }: {
+  strip: CaseRoll[]; stop: number; durationMs: number; onDone: () => void; size?: "lg" | "sm"; muted?: boolean; revealWinner?: boolean; accent?: string;
+}) {
+  const { w, h, gap } = SIZES[size];
+  const distance = WINNER_INDEX * (w + gap) + stop * (w / 2 - 14);
   const lastCard = useRef(0);
   const [stopped, setStopped] = useState(false);
-  // One tick each time a new card crosses the marker.
   const onUpdate = (latest: { x?: number | string }) => {
-    const card = Math.floor((-Number(latest.x ?? 0) + CARD_WIDTH / 2) / (CARD_WIDTH + CARD_GAP));
+    if (muted) return;
+    const card = Math.floor((-Number(latest.x ?? 0) + w / 2) / (w + gap));
     if (card !== lastCard.current) { lastCard.current = card; sfx.tick(); }
   };
+  const winColor = rollColor(strip[WINNER_INDEX]);
   return (
-    <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#0b0c12] py-3" aria-hidden="true">
-      <div className="pointer-events-none absolute inset-y-0 left-0 z-20 w-16 bg-gradient-to-r from-[#0b0c12] to-transparent sm:w-28" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-16 bg-gradient-to-l from-[#0b0c12] to-transparent sm:w-28" />
-      <div data-roulette-marker className="absolute inset-y-0 left-1/2 z-30 w-[3px] -translate-x-1/2 bg-[#ffa31a] shadow-[0_0_18px_4px_rgba(255,163,26,.5)]" />
-      <div className="absolute left-1/2 top-0 z-30 h-0 w-0 -translate-x-1/2 border-x-[9px] border-t-[11px] border-x-transparent border-t-[#ffa31a]" />
-      <div className="absolute bottom-0 left-1/2 z-30 h-0 w-0 -translate-x-1/2 border-x-[9px] border-b-[11px] border-x-transparent border-b-[#ffa31a]" />
+    <div className={`relative overflow-hidden rounded-2xl border border-white/[.07] bg-[#0b0c12] ${size === "lg" ? "py-4" : "py-2.5"}`} aria-hidden="true">
+      <div className="pointer-events-none absolute inset-0 opacity-60" style={{ background: "repeating-linear-gradient(90deg, transparent 0 60px, rgba(255,255,255,.015) 60px 61px)" }} />
+      <div className="pointer-events-none absolute inset-y-0 left-0 z-20 w-12 bg-gradient-to-r from-[#0b0c12] to-transparent sm:w-32" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-12 bg-gradient-to-l from-[#0b0c12] to-transparent sm:w-32" />
+      <div className="absolute inset-y-0 left-1/2 z-30 w-[2px] -translate-x-1/2" style={{ background: stopped ? winColor : accent, boxShadow: `0 0 16px 3px ${stopped ? winColor : accent}88` }} />
+      <div className="absolute left-1/2 top-0 z-30 h-0 w-0 -translate-x-1/2 border-x-[10px] border-t-[12px] border-x-transparent" style={{ borderTopColor: stopped ? winColor : accent }} />
+      <div className="absolute bottom-0 left-1/2 z-30 h-0 w-0 -translate-x-1/2 border-x-[10px] border-b-[12px] border-x-transparent" style={{ borderBottomColor: stopped ? winColor : accent }} />
+      {stopped && <div className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-[140%] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40 blur-3xl" style={{ width: w * 1.6, background: winColor }} />}
       <motion.div
-        className="flex w-max"
-        style={{ gap: CARD_GAP, paddingLeft: `calc(50% - ${CARD_WIDTH / 2}px)` }}
+        className="relative flex w-max"
+        style={{ gap, paddingLeft: `calc(50% - ${w / 2}px)` }}
         initial={{ x: 0 }}
         animate={{ x: -distance }}
         transition={{ duration: durationMs / 1000, ease: [0.12, 0.8, 0.14, 1] }}
         onUpdate={onUpdate}
         onAnimationComplete={() => { setStopped(true); onDone(); }}
       >
-        {strip.map((entry, index) => {
-          const color = reelColor(entry);
-          return (
-            <div key={index} data-roulette-card data-name={reelLabel(entry)} className={`shrink-0 rounded-lg border bg-[#191b26] p-1.5 transition-transform duration-300 ${stopped && index === WINNER_INDEX ? "winner-flash scale-105 border-white/40" : "border-white/[.07]"} ${stopped && index !== WINNER_INDEX ? "opacity-40" : ""}`} style={{ width: CARD_WIDTH, boxShadow: `inset 0 -3px 0 ${color}`, ["--win" as string]: color }}>
-              {entry.kind === "item" ? <ItemThumb skin={entry.skin} className="h-24 w-full" /> : <CashCard cash={entry.cash} />}
-              <div className="mt-1.5 truncate px-0.5 text-xs font-semibold text-white/80">{entry.kind === "item" ? entry.skin.weapon : "Demo balance"}</div>
-              <div className="truncate px-0.5 pb-1 text-xs text-white/50">{entry.kind === "item" ? entry.skin.name : entry.cash.label}</div>
-            </div>
-          );
-        })}
+        {strip.map((entry, index) => (
+          <div key={index} data-roulette-card data-name={reelLabel(entry)}>
+            <DropCard entry={entry} width={w} height={h} compact={size === "sm"} state={stopped ? (index === WINNER_INDEX ? "win" : "dim") : "idle"} hideGold={!(revealWinner && stopped && index === WINNER_INDEX)} />
+          </div>
+        ))}
       </motion.div>
     </div>
   );

@@ -7,7 +7,8 @@ import { ArrowLeft, Coins, Info, Layers, X, Zap } from "lucide-react";
 import { useDemo } from "@/components/demo-store";
 import { confetti, sfx } from "@/components/fx";
 import { PriceNote, Usd, priceTitle } from "@/components/price";
-import { CARD_WIDTH, CashCard, Roulette, STRIP_LENGTH, WINNER_INDEX, reelColor } from "@/components/roulette";
+import { CashCard, Roulette, STRIP_LENGTH, WINNER_INDEX, randomStop, reelColor } from "@/components/roulette";
+import { GoldReveal } from "@/components/drop-card";
 import { ItemThumb, SkinArt, rarityHex } from "@/components/skin-art";
 import { useRotation } from "@/components/use-now";
 import { cases } from "@/lib/data/catalog";
@@ -20,7 +21,7 @@ import { caseValueRange, coinsToUsd, formatMoney, formatUsd, itemValue } from "@
 import { EVENT_XP_MULTIPLIER } from "@/lib/progression";
 import type { Skin } from "@/types/catalog";
 
-type Phase = { kind: "idle" } | { kind: "spinning"; strip: CaseRoll[]; offset: number; result: CaseRoll } | { kind: "result"; result: CaseRoll; resolved: null | "kept" | "sold"; balanceBefore: number };
+type Phase = { kind: "idle" } | { kind: "spinning"; strip: CaseRoll[]; stop: number; result: CaseRoll } | { kind: "gold"; result: CaseRoll & { kind: "item" } } | { kind: "result"; result: CaseRoll; resolved: null | "kept" | "sold"; balanceBefore: number };
 const rollRank = (r: CaseRoll) => (r.kind === "cash" ? (r.cash.kind === "bonus" ? 3 : 1) : tierRank[tierOf(r.skin) ?? "Mil-Spec"]);
 
 export function CaseView({ id }: { id: string }) {
@@ -54,7 +55,7 @@ export function CaseView({ id }: { id: string }) {
     pendingRef.current = true;
     // The outcome is already decided; filler cards are drawn with the same odds and never change it.
     const strip = Array.from({ length: STRIP_LENGTH }, (_, i) => (i === WINNER_INDEX ? res.roll : rollCase(item)));
-    setPhase({ kind: "spinning", strip, offset: Math.round((Math.random() * 2 - 1) * (CARD_WIDTH / 2 - 16)), result: res.roll });
+    setPhase({ kind: "spinning", strip, stop: randomStop(), result: res.roll });
     window.setTimeout(() => document.getElementById("opening-stage")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
   }, [item, openCase, state.coins]);
 
@@ -91,8 +92,10 @@ export function CaseView({ id }: { id: string }) {
           <div id="opening-stage" className="scroll-mt-24 my-5 flex min-h-[230px] items-center justify-center">
             {phase.kind === "spinning" ? (
               <div className="w-full">
-                <Roulette strip={phase.strip} stopOffset={phase.offset} durationMs={duration} onDone={() => {
+                <Roulette strip={phase.strip} stop={phase.stop} durationMs={duration} accent={event?.accent} onDone={() => {
                   const result = phase.result;
+                  // Knives and gloves get the yellow exclusive reveal before the result window.
+                  if (result.kind === "item" && result.skin.goldTier && !reduceMotion) { window.setTimeout(() => setPhase({ kind: "gold", result }), 450); return; }
                   const rank = rollRank(result);
                   sfx.reveal(rank);
                   if (result.kind === "cash") { if (result.cash.kind !== "partial") sfx.coin(); if (result.cash.kind === "bonus") confetti(["#ffa31a", "#ffd27a", "#ffffff"]); }
@@ -176,6 +179,9 @@ export function CaseView({ id }: { id: string }) {
         </div>
       </section>
 
+      <AnimatePresence>
+        {phase.kind === "gold" && <GoldReveal key="gold" skin={phase.result.skin} onDone={() => setPhase({ kind: "result", result: phase.result, resolved: null, balanceBefore: balanceRef.current })} />}
+      </AnimatePresence>
       <AnimatePresence>
         {phase.kind === "result" && (
           <ResultDialog

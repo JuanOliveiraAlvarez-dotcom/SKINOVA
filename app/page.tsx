@@ -98,8 +98,8 @@ export default function Home() {
       {/* Toolbar */}
       <div className="rounded-xl border border-white/[.06] bg-[#12131b] p-2">
         <div className="flex flex-wrap items-center gap-2">
-          <nav className="flex gap-1" aria-label="Case sections">
-            {jump.map((j) => <a key={j.id} href={`#${j.id}`} onClick={() => { setQuery(""); setType("all"); }} className="rounded-lg px-3 py-1.5 text-xs font-bold uppercase tracking-[.08em] text-white/55 hover:bg-white/[.05] hover:text-white">{j.label}</a>)}
+          <nav className="no-scrollbar flex w-full gap-1 overflow-x-auto sm:w-auto" aria-label="Case sections">
+            {jump.map((j) => <a key={j.id} href={`#${j.id}`} onClick={() => { setQuery(""); setType("all"); }} className="shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold uppercase tracking-[.08em] text-white/55 hover:bg-white/[.05] hover:text-white">{j.label}</a>)}
           </nav>
           <label className="relative ml-auto w-full sm:w-64">
             <span className="sr-only">Search cases</span>
@@ -152,7 +152,7 @@ export default function Home() {
         <SectionTitle id="top-drops" title="Top drops · 24 h" note={<>From simulated players <BotBadge /> · <Link href="/ranking" className="text-[#ffa31a] hover:underline">Ranking <ArrowRight size={11} className="inline" /></Link></>} />
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {topDrops.map((e) => {
-            const color = e.skin.goldTier ? "#f6d477" : rarityHex(e.skin.rarity);
+            const color = e.skin.goldTier ? "#ffd23f" : rarityHex(e.skin.rarity);
             return (
               <Link key={e.key} href={`/case/${e.caseItem.id}`} className="flex items-center gap-3 rounded-xl border border-white/[.06] bg-[#151720] p-2 transition hover:border-white/20" style={{ boxShadow: `inset 3px 0 0 ${color}` }}>
                 <ItemThumb skin={e.skin} className="h-12 w-14" />

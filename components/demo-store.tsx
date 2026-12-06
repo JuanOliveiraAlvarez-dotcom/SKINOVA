@@ -369,7 +369,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       for (const round of result.drops) next = obtained(next, skinById.get(round[0])!);
       if (won) next = addItems(next, result.drops.flatMap((round, r) => round.map((skinId) => ({ skinId, caseId: caseIds[r], source: "battle" as const }))));
       return addXp(next, result.drops.reduce((a, round) => a + xpForDrop[tierOf(skinById.get(round[0])!) ?? "Mil-Spec"], 0), notes);
-    }, revealDelayMs);
+    }, revealDelayMs > 0 ? revealDelayMs + result.drops.filter((round) => round.some((id) => skinById.get(id)?.goldTier)).length * 3600 : 0);
     return result;
   }, [commit]);
 
