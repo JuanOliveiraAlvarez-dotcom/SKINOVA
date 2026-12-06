@@ -33,7 +33,7 @@ function PlayerDots({ n, filled = 1 }: { n: number; filled?: number }) {
 }
 
 export default function BattlesPage() {
-  const { state, hydrated, battle } = useDemo();
+  const { state, hydrated, battle, settleReveal } = useDemo();
   const now = useNow(5000);
   const [view, setView] = useState<View>({ kind: "setup" });
   const [picked, setPicked] = useState<Record<string, number>>({});
@@ -90,6 +90,7 @@ export default function BattlesPage() {
           key={view.key}
           result={r}
           fast={fast}
+          onFinished={() => { if (r.revealId) settleReveal(r.revealId); }}
           onNew={() => setView({ kind: "setup" })}
           onRecreate={() => start(r.caseIds, r.players.length - 1, r.mode, r.borrow ?? 0)}
           recreateLabel={`Recreate · ${formatMoney(again)}`}

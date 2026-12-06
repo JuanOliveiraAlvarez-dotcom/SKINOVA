@@ -11,7 +11,7 @@ import { BOOST, DEFUSE, UpgradeWheel, WIN, type WheelSpin } from "@/components/u
 import { formatMoney, itemValue } from "@/lib/economy";
 import {
   MAX_UPGRADE_CHANCE, MAX_UPGRADE_INPUTS, UPGRADE_BOOST_MULT, UPGRADE_BOOST_ZONE, UPGRADE_DEFUSE_BACK, UPGRADE_DEFUSE_ZONE, UPGRADE_EDGE,
-  boostedChance, upgradeChance, upgradeTargets
+  UPGRADE_STREAK_CHANCE, UPGRADE_STREAK_WIN, STREAK_EXPECTED_WINS, boostedChance, defuseKitBack, inWinZone, streakWinValue, upgradeChance, upgradeTargets, upgradeZones
 } from "@/lib/trade";
 import type { Skin } from "@/types/catalog";
 
@@ -138,7 +138,7 @@ export function Upgrader() {
     if ("error" in res) { setError(res.error); return; }
     setStaked({ items: selected, value: inputValue });
     setInputs([]);
-    setSpin({ ...res, done: false });
+    setSpin({ ...res, done: false, step: -1 });
   };
   // Leaving the page mid-spin still pays the prize (the store also settles it on reload).
   const spinRef = useRef<WheelSpin | null>(null);
@@ -147,6 +147,18 @@ export function Upgrader() {
   settleRef.current = settleReveal;
   // Empty deps: runs only on unmount (settleReveal is a new function on every render).
   useEffect(() => () => { const s = spinRef.current; if (s && !s.done) settleRef.current(s.revealId); }, []);
+
+  /** One wheel animation ended. A Defuse landing chains the automatic 50 % spins, the rest finish the upgrade. */
+  const advance = () => {
+    if (!spin || spin.done) return;
+    if (spin.outcome === "defuse" && spin.step + 1 < spin.streak.length) {
+      if (spin.step < 0) { sfx.coin(); confetti([DEFUSE, "#fff1a8", "#ffffff"], 50); }
+      else sfx.reveal(2); // a streak win: spin again
+      setSpin({ ...spin, step: spin.step + 1 });
+      return;
+    }
+    finish();
+  };
 
   /** The wheel stopped (or was skipped): pay the prize now, so the result, collection and balance agree. */
   const finish = () => {
@@ -175,9 +187,10 @@ export function Upgrader() {
   const tColor = shownTarget ? rarityColor(shownTarget) : WIN;
   const mult = target && inputValue ? target.value / inputValue : 0;
   // What can happen, shown before confirming. Zones: [0, win) win · then Boost · then Defuse · rest loses.
-  const defuseBack = Math.max(1, Math.round(inputValue * UPGRADE_DEFUSE_BACK));
+  const defuseBack = defuseKitBack(inputValue);
+  const perStreakWin = streakWinValue(inputValue);
   const loseChance = Math.max(0, 100 - chance - UPGRADE_BOOST_ZONE - UPGRADE_DEFUSE_ZONE);
-  const expectedBack = target ? (chance / 100) * target.value + (UPGRADE_DEFUSE_ZONE / 100) * defuseBack : 0;
+  const expectedBack = target ? (chance / 100) * target.value + (UPGRADE_DEFUSE_ZONE / 100) * (defuseBack + STREAK_EXPECTED_WINS * perStreakWin) : 0;
   const notEnough = selected.length > 0 && targets.length === 0;
   const left = spin && staked ? staked.items : selected;
   const leftValue = spin && staked ? staked.value : inputValue;
@@ -235,13 +248,13 @@ export function Upgrader() {
           <div className="col-span-2 flex flex-col items-center lg:col-span-1">
             {boost && !spin && <motion.span animate={{ scale: [1, 1.06, 1] }} transition={{ repeat: Infinity, duration: 1.6 }} className="mb-2 flex items-center gap-1 rounded-full bg-[#4e9dff]/15 px-2.5 py-1 text-[11px] font-black uppercase text-[#4e9dff] ring-1 ring-[#4e9dff]/40"><Zap size={12} className="fill-[#4e9dff]" /> Boost ×{UPGRADE_BOOST_MULT} active</motion.span>}
             <div className="w-full max-w-[340px]">
-              <UpgradeWheel chance={shownChance} target={shownTarget} spin={spin} onDone={finish} />
+              <UpgradeWheel chance={shownChance} target={shownTarget} spin={spin} onDone={advance} />
             </div>
             {spinning && <button type="button" onClick={finish} className="mt-2 inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.14em] text-white/50 hover:bg-white/5 hover:text-white"><FastForward size={13} /> Skip animation</button>}
             <div className="mt-3 flex flex-wrap justify-center gap-1.5 text-[10px] font-black uppercase tracking-wide">
               <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: WIN }}><span className="h-2 w-2 rounded-full" style={{ background: WIN }} />Win {shownChance > 0 ? `${shownChance.toFixed(2)}%` : "—"}</span>
               <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: BOOST }} title={`Next upgrade ×${UPGRADE_BOOST_MULT} chance`}><span className="h-2 w-2 rounded-full" style={{ background: BOOST }} />Boost {UPGRADE_BOOST_ZONE}%</span>
-              <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: DEFUSE }} title={`${UPGRADE_DEFUSE_BACK * 100}% of your items back`}><span className="h-2 w-2 rounded-full" style={{ background: DEFUSE }} />Defuse {UPGRADE_DEFUSE_ZONE}%</span>
+              <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: DEFUSE }} title={`Bottom zone: ${UPGRADE_DEFUSE_BACK * 100}% back, then automatic 50% spins (+${UPGRADE_STREAK_WIN * 100}% of the stake per win) until the first miss`}><span className="h-2 w-2 rounded-full" style={{ background: DEFUSE }} />Defuse {UPGRADE_DEFUSE_ZONE}%</span>
             </div>
           </div>
         </div>
@@ -253,11 +266,12 @@ export function Upgrader() {
               <motion.div key="result" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-center">
                 {spin.outcome === "win" && <><div className="display text-3xl font-black" style={{ color: WIN }}>Upgrade won!</div><p className="text-sm text-white/55">{spin.target.weapon} | {spin.target.name} · {formatMoney(itemValue(spin.target.id))} — added to your collection.</p></>}
                 {spin.outcome === "boost" && <><div className="display text-3xl font-black" style={{ color: BOOST }}>Boost!</div><p className="text-sm text-white/55">The items are gone, but your next upgrade gets ×{UPGRADE_BOOST_MULT} chance (max {MAX_UPGRADE_CHANCE}%).</p></>}
-                {spin.outcome === "defuse" && <><div className="display text-3xl font-black" style={{ color: DEFUSE }}>Defuse kit!</div><p className="text-sm text-white/55">The upgrade missed, but the kit saved {formatMoney(spin.defuseAmount)} — added to your demo balance.</p></>}
+                {spin.outcome === "defuse" && <><div className="display text-3xl font-black" style={{ color: DEFUSE }}>Defuse kit!</div><p className="text-sm text-white/55">The needle hit the bottom zone: {formatMoney(defuseKitBack(spin.inputValue))} back, plus {spin.streak.filter((p) => inWinZone(p, UPGRADE_STREAK_CHANCE)).length} win(s) in the automatic 50% spins at {formatMoney(streakWinValue(spin.inputValue))} each — {formatMoney(spin.defuseAmount)} added to your demo balance.</p></>}
                 {spin.outcome === "lose" && <><div className="display text-3xl font-black text-white/85">Not this time</div><p className="text-sm text-white/50">The needle stopped at {spin.roll.toFixed(2)} — outside every zone. The items used were lost.</p></>}
                 {spin.boosted && <p className="mt-1 text-[11px] text-[#4e9dff]">This spin used your Boost.</p>}
                 <p className="mx-auto mt-2 max-w-md rounded-lg bg-black/30 px-3 py-1.5 text-[11px] tabular-nums text-white/50">
-                  Roll <b className="text-white">{spin.roll.toFixed(2)}</b> · win 0–{spin.chance.toFixed(2)} · boost {spin.chance.toFixed(2)}–{(spin.chance + UPGRADE_BOOST_ZONE).toFixed(2)} · defuse {(spin.chance + UPGRADE_BOOST_ZONE).toFixed(2)}–{(spin.chance + UPGRADE_BOOST_ZONE + UPGRADE_DEFUSE_ZONE).toFixed(2)} · lose above
+                  {(() => { const z = upgradeZones(spin.chance); return <>Roll <b className="text-white">{spin.roll.toFixed(2)}</b> · win {z.winFrom.toFixed(2)}–100 and 0–{z.winTo.toFixed(2)} · boost {z.boostFrom.toFixed(2)}–{z.boostTo.toFixed(2)} · defuse {z.defuseFrom}–{z.defuseTo} · lose elsewhere</>; })()}
+                  {spin.streak.length > 0 && <><br />50% spins (win from 75 or below 25): {spin.streak.map((p, i) => <span key={i} className={inWinZone(p, UPGRADE_STREAK_CHANCE) ? "text-[#ffd23f]" : "text-red-300"}>{i ? ", " : ""}{p.toFixed(2)}{inWinZone(p, UPGRADE_STREAK_CHANCE) ? " ✓" : " ✗"}</span>)}</>}
                 </p>
                 <button type="button" onClick={() => { setSpin(null); setStaked(null); }} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-white/15 px-5 py-2.5 text-sm font-black uppercase tracking-wide hover:border-white/40"><RotateCcw size={15} /> New upgrade</button>
               </motion.div>
@@ -281,7 +295,7 @@ export function Upgrader() {
                       {[
                         { c: WIN, label: "Win", p: chance, note: `${formatMoney(target.value)} item` },
                         { c: BOOST, label: "Boost", p: UPGRADE_BOOST_ZONE, note: `next ×${UPGRADE_BOOST_MULT} chance` },
-                        { c: DEFUSE, label: "Defuse kit", p: UPGRADE_DEFUSE_ZONE, note: `+${formatMoney(defuseBack)} back` },
+                        { c: DEFUSE, label: "Defuse kit", p: UPGRADE_DEFUSE_ZONE, note: `+${formatMoney(defuseBack)} + 50% auto spins` },
                         { c: "#ff6b6b", label: "Lose", p: loseChance, note: "items are used" }
                       ].map((o) => (
                         <div key={o.label} className="rounded-lg bg-white/[.03] px-2 py-1.5" style={{ boxShadow: `inset 0 2px 0 ${o.c}` }}>
@@ -346,7 +360,7 @@ export function Upgrader() {
         </section>
       </div>
 
-      <p className="flex items-start gap-1.5 text-xs text-white/45"><Info size={13} className="mt-0.5 shrink-0" />Win chance = your value ÷ target value × {UPGRADE_EDGE} (max {MAX_UPGRADE_CHANCE}%). Right after the green zone sit two bonus zones in the losing part — Boost ({UPGRADE_BOOST_ZONE}%) and Defuse kit ({UPGRADE_DEFUSE_ZONE}%) — so they never lower your win chance. On average you get back about 91–92% of what you put in. Demo dollars only.</p>
+      <p className="flex items-start gap-1.5 text-xs text-white/45"><Info size={13} className="mt-0.5 shrink-0" />Win chance = your value ÷ target value × {UPGRADE_EDGE} (max {MAX_UPGRADE_CHANCE}%). The green zone is centred at the top; the bonus zones sit in the losing part so they never lower your win chance: Boost ({UPGRADE_BOOST_ZONE}%, right after the green zone) and the striped Defuse zone at the bottom ({UPGRADE_DEFUSE_ZONE}%) — {UPGRADE_DEFUSE_BACK * 100}% back, then automatic 50% spins that add {UPGRADE_STREAK_WIN * 100}% of your stake per win until the first miss. On average you get back about 93–94% of what you put in. Demo dollars only.</p>
     </div>
   );
 }

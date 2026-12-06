@@ -34,8 +34,10 @@ function buildStrip(caseId: string, drop: Skin): CaseRoll[] {
  * player's column spins a second, gold-only reel in place — several golds in a round spin side by side.
  * The result is fixed before the first spin; the animation only reveals it.
  */
-export function BattleArena({ result, spectator = false, fast = false, startAtRound = 0, onRecreate, onNew, recreateLabel, recreateDisabled }: {
+export function BattleArena({ result, spectator = false, fast = false, startAtRound = 0, onRecreate, onNew, recreateLabel, recreateDisabled, onFinished }: {
   result: BattleResult; spectator?: boolean; fast?: boolean; startAtRound?: number;
+  /** Called once the winner is on screen (or on Skip / leaving): pays the pending prize. */
+  onFinished?: () => void;
   onRecreate?: () => void; onNew: () => void; recreateLabel?: string; recreateDisabled?: boolean;
 }) {
   const reduce = useReducedMotion();
@@ -47,6 +49,11 @@ export function BattleArena({ result, spectator = false, fast = false, startAtRo
   const [goldRound, setGoldRound] = useState(-1); // round whose gold reels are spinning
   const goldLeft = useRef(0);
   const finished = revealed >= rounds;
+  const finishedRef = useRef(onFinished);
+  finishedRef.current = onFinished;
+  // The prize lands with the winner reveal, never before. Leaving mid-battle also settles it.
+  useEffect(() => { if (finished && !spectator) finishedRef.current?.(); }, [finished, spectator]);
+  useEffect(() => () => { if (!spectator) finishedRef.current?.(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const runId = useRef(Math.random().toString(36).slice(2));
   const stops = useMemo(() => result.drops.map(() => result.players.map(() => randomStop())), [result]);
   const strips = useMemo(() => (round < rounds ? result.players.map((_, p) => buildStrip(result.caseIds[round], skinById.get(result.drops[round][p])!)) : []), [round, rounds, result]);

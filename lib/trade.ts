@@ -62,28 +62,65 @@ export function upgradeChance(input: number, target: number) {
 }
 
 /**
- * Bonus zones sit on the wheel right after the win zone, inside the losing part, so they never take
- * anything away from the win chance. One roll in [0, 100) decides everything:
- *   [0, chance)                     win the target
- *   [chance, +BOOST)                Boost: your next upgrade gets ×1.2 chance (still capped at 75 %)
- *   [.., +DEFUSE)                   Defuse kit: 25 % of what you put in comes back as demo balance
- *   rest                            lose
- * Long-run return stays below 100 % (about 91–92 % of what you put in).
+ * Wheel layout. One roll in [0, 100) is the needle position (0 = 12 o'clock, clockwise):
+ *   win      centred on 12 o'clock: [100 - chance/2, 100) and [0, chance/2)
+ *   Boost    right after the win zone: [chance/2, chance/2 + 3) → next upgrade gets ×1.2 chance
+ *   Defuse   small fixed zone at 6 o'clock: [48, 52) → 25 % of the stake back, then automatic 50 % spins:
+ *            each win adds 50 % of the stake, the streak ends at the first miss (at most 10 wins)
+ *   rest     lose
+ * The zones never overlap (chance ≤ 75 → win + Boost end by 40.5). Long-run return ≈ 93–94 % of the stake.
  */
 /** Wheel spin length; the prize is credited when it ends. */
 export const UPGRADE_SPIN_MS = 3400;
+/** Length of each automatic Defuse streak spin. */
+export const UPGRADE_STREAK_SPIN_MS = 1500;
 export const UPGRADE_BOOST_ZONE = 3;
 export const UPGRADE_DEFUSE_ZONE = 4;
+/** Centre of the Defuse zone: the bottom of the wheel. */
+export const UPGRADE_DEFUSE_AT = 50;
 export const UPGRADE_BOOST_MULT = 1.2;
 export const UPGRADE_DEFUSE_BACK = 0.25;
+export const UPGRADE_STREAK_CHANCE = 50;
+export const UPGRADE_STREAK_WIN = 0.5;
+export const UPGRADE_STREAK_MAX = 10;
 export type UpgradeOutcome = "win" | "boost" | "defuse" | "lose";
 
-export function upgradeOutcome(roll: number, chance: number): UpgradeOutcome {
-  if (roll < chance) return "win";
-  if (roll < chance + UPGRADE_BOOST_ZONE) return "boost";
-  if (roll < chance + UPGRADE_BOOST_ZONE + UPGRADE_DEFUSE_ZONE) return "defuse";
+export const inWinZone = (pos: number, chance: number) => pos < chance / 2 || pos >= 100 - chance / 2;
+
+export function upgradeZones(chance: number) {
+  return {
+    winFrom: 100 - chance / 2, winTo: chance / 2,
+    boostFrom: chance / 2, boostTo: chance / 2 + UPGRADE_BOOST_ZONE,
+    defuseFrom: UPGRADE_DEFUSE_AT - UPGRADE_DEFUSE_ZONE / 2, defuseTo: UPGRADE_DEFUSE_AT + UPGRADE_DEFUSE_ZONE / 2
+  };
+}
+
+export function upgradeOutcome(pos: number, chance: number): UpgradeOutcome {
+  const z = upgradeZones(chance);
+  if (inWinZone(pos, chance)) return "win";
+  if (pos >= z.boostFrom && pos < z.boostTo) return "boost";
+  if (pos >= z.defuseFrom && pos < z.defuseTo) return "defuse";
   return "lose";
 }
+
+/** Needle positions of the automatic 50 % spins after a Defuse: wins until the first miss (or the cap). */
+export function defuseStreak(rng: () => number = Math.random): number[] {
+  const out: number[] = [];
+  let wins = 0;
+  for (;;) {
+    const pos = rng() * 100;
+    out.push(pos);
+    if (!inWinZone(pos, UPGRADE_STREAK_CHANCE)) break;
+    if (++wins >= UPGRADE_STREAK_MAX) break;
+  }
+  return out;
+}
+export const streakWins = (streak: number[]) => streak.filter((p) => inWinZone(p, UPGRADE_STREAK_CHANCE)).length;
+export const defuseKitBack = (input: number) => Math.max(1, Math.round(input * UPGRADE_DEFUSE_BACK));
+export const streakWinValue = (input: number) => Math.max(1, Math.round(input * UPGRADE_STREAK_WIN));
+export const defusePayout = (input: number, wins: number) => defuseKitBack(input) + wins * streakWinValue(input);
+/** Average number of streak wins (geometric at 50 %, capped). */
+export const STREAK_EXPECTED_WINS = Array.from({ length: UPGRADE_STREAK_MAX }, (_, k) => (UPGRADE_STREAK_CHANCE / 100) ** (k + 1)).reduce((a, x) => a + x, 0);
 
 export function boostedChance(chance: number) {
   return Math.min(MAX_UPGRADE_CHANCE, chance * UPGRADE_BOOST_MULT);
@@ -117,6 +154,8 @@ export type BattleResult = {
   drops: string[][]; // drops[round][player] = skin id
   totals: number[];
   winner: number;
+  /** Pending prize id: paid when the arena reveals the winner (or on reload). */
+  revealId?: string;
   /** Share of your entry that was borrowed (0 = full entry, items go to the winner). */
   borrow?: number;
 };

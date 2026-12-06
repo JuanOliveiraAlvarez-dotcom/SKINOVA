@@ -12,7 +12,7 @@ import {
   isYesterday, levelCoinReward, levelFromXp, levelItemRewards, missions, xpForDrop, type MissionId
 } from "@/lib/progression";
 import {
-  BATTLE_MAX_ROUNDS, CONTRACT_SIZE, MAX_UPGRADE_INPUTS, contractTier, rollContract, simulateBattle, upgradeChance, type BattleMode, type BattleResult, BATTLE_BORROW_STEPS, battleStake, UPGRADE_DEFUSE_BACK, UPGRADE_SPIN_MS, boostedChance, upgradeOutcome, type UpgradeOutcome } from "@/lib/trade";
+  BATTLE_MAX_ROUNDS, CONTRACT_SIZE, MAX_UPGRADE_INPUTS, contractTier, rollContract, simulateBattle, upgradeChance, type BattleMode, type BattleResult, BATTLE_BORROW_STEPS, battleStake, UPGRADE_SPIN_MS, UPGRADE_STREAK_SPIN_MS, defuseStreak, defusePayout, streakWins, boostedChance, upgradeOutcome, type UpgradeOutcome } from "@/lib/trade";
 import type { CaseItem, Skin } from "@/types/catalog";
 
 const STORAGE_KEY = "skinova-demo-profile-v1";
@@ -54,6 +54,7 @@ export type DemoState = {
 /** A result that is already decided and paid for, waiting for its animation to reveal it. */
 export type PendingReveal =
   | { id: string; kind: "upgrade"; outcome: UpgradeOutcome; targetId: string; defuseAmount: number }
+  | { id: string; kind: "battle"; won: boolean; seen: string[]; items: { skinId: string; caseId: string }[]; coins: number; coinsLabel: string; xp: number }
   | { id: string; kind: "bonus"; caseName: string; cost: number; profit: number; result: "profit" | "skin" | "jackpot" | "miss"; skinId?: string };
 
 export type Toast = { id: number; text: string; tone: "info" | "gold" | "reward" };
@@ -139,8 +140,16 @@ function applyReveal(s: DemoState, id: string, notes: string[]): DemoState {
     if (r.outcome === "boost") next = { ...next, upgradeBoost: true };
     next = bump(stat(next, { upgrades: next.stats.upgrades + 1, upgradesWon: next.stats.upgradesWon + (won ? 1 : 0) }), "trade-1");
     if (won && skinById.has(r.targetId)) next = addItems(next, [{ skinId: r.targetId, caseId: null, source: "upgrade" }]);
-    if (r.defuseAmount > 0) next = addCoins(next, r.defuseAmount, "Defuse kit bonus (upgrader)");
+    if (r.defuseAmount > 0) next = addCoins(next, r.defuseAmount, "Defuse kit + 50% streak (upgrader)");
     return addXp(next, 15, notes);
+  }
+  if (r.kind === "battle") {
+    next = stat(next, { battlesWon: next.stats.battlesWon + (r.won ? 1 : 0) });
+    for (const id of r.seen) { const sk = skinById.get(id); if (sk) next = obtained(next, sk); }
+    const items = r.items.filter((i) => skinById.has(i.skinId)).map((i) => ({ ...i, source: "battle" as const }));
+    if (items.length) next = addItems(next, items);
+    if (r.coins > 0) next = addCoins(next, r.coins, r.coinsLabel);
+    return addXp(next, r.xp, notes);
   }
   if (r.result === "profit") return addCoins(next, r.cost + r.profit, `${r.caseName} payout (+${formatMoney(r.profit)})`);
   if ((r.result === "skin" || r.result === "jackpot") && r.skinId && skinById.has(r.skinId)) return addItems(next, [{ skinId: r.skinId, caseId: null, source: "case" }]);
@@ -229,7 +238,7 @@ function load(): DemoState {
 type OpenResult = { roll: CaseRoll; uid: string } | { error: string };
 export type BonusOutcome = { kind: "profit"; profit: number } | { kind: "skin" | "jackpot"; skin: Skin } | { kind: "miss" };
 export type BonusCaseResult = (BonusOutcome & { revealId: string }) | { error: string };
-export type UpgradeResult = { won: boolean; chance: number; roll: number; target: Skin; outcome: UpgradeOutcome; boosted: boolean; defuseAmount: number; revealId: string; inputValue: number } | { error: string };
+export type UpgradeResult = { won: boolean; chance: number; roll: number; target: Skin; outcome: UpgradeOutcome; boosted: boolean; defuseAmount: number; revealId: string; inputValue: number; streak: number[] } | { error: string };
 export type ContractResult = { skin: Skin } | { error: string };
 export type BattleOutcome = BattleResult | { error: string };
 
@@ -366,7 +375,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const roll = Math.random() * 100;
     const outcome = upgradeOutcome(roll, chance);
     const won = outcome === "win";
-    const defuseAmount = outcome === "defuse" ? Math.max(1, Math.round(inputValue * UPGRADE_DEFUSE_BACK)) : 0;
+    // Defuse: the automatic 50 % streak is decided now too, so the whole sequence is fixed before the wheel moves.
+    const streak = outcome === "defuse" ? defuseStreak() : [];
+    const defuseAmount = outcome === "defuse" ? defusePayout(inputValue, streakWins(streak)) : 0;
     // The items go now and the prize waits in `reveals`: the wheel calls settleReveal when it stops, so the
     // balance and collection change at the exact moment the result is shown (or on reload, never lost).
     const revealId = uid();
@@ -376,8 +387,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       upgradeBoost: false,
       reveals: [...(cur.reveals ?? []), { id: revealId, kind: "upgrade", outcome, targetId, defuseAmount }]
     }));
-    window.setTimeout(() => commit((cur, notes) => applyReveal(cur, revealId, notes)), UPGRADE_SPIN_MS + 10_000);
-    return { won, chance, roll, target, outcome, boosted, defuseAmount, revealId, inputValue };
+    window.setTimeout(() => commit((cur, notes) => applyReveal(cur, revealId, notes)), UPGRADE_SPIN_MS + streak.length * (UPGRADE_STREAK_SPIN_MS + 1000) + 10_000);
+    return { won, chance, roll, target, outcome, boosted, defuseAmount, revealId, inputValue, streak };
   }, [commit]);
 
   const contract = useCallback((itemUids: string[]): ContractResult => {
@@ -405,17 +416,27 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     if (s.pending) return { error: "Resolve your current drop first." };
     const result = { ...simulateBattle(caseIds, bots, s.name, Math.random, mode), borrow };
     const won = result.winner === 0;
-    commit((cur, notes) => {
+    // Only the entry is paid now. Items, pot and XP wait in `reveals` until the arena shows the winner.
+    const revealId = uid();
+    const reveal: PendingReveal = {
+      id: revealId, kind: "battle", won,
+      seen: result.drops.map((round) => round[0]),
+      items: won && borrow === 0 ? result.drops.flatMap((round, r) => round.map((skinId) => ({ skinId, caseId: caseIds[r] }))) : [],
+      coins: won && borrow > 0 ? battleStake(result.totals.reduce((a, t) => a + t, 0), borrow) : 0,
+      coinsLabel: `Battle win (${Math.round((1 - borrow) * 100)}% of the pot)`,
+      xp: result.drops.reduce((a, round) => a + xpForDrop[tierOf(skinById.get(round[0])!) ?? "Mil-Spec"], 0)
+    };
+    commit((cur) => {
       let next = addCoins(cur, -cost, `Case battle (${list.length} case${list.length > 1 ? "s" : ""} vs ${bots} bot${bots > 1 ? "s" : ""}${borrow ? `, ${Math.round(borrow * 100)}% borrowed` : ""})`, false);
-      next = bump(stat(next, { battles: next.stats.battles + 1, battlesWon: next.stats.battlesWon + (won ? 1 : 0), spent: next.stats.spent + cost, opened: next.stats.opened + list.length }), "battle-1");
+      next = bump(stat(next, { battles: next.stats.battles + 1, spent: next.stats.spent + cost, opened: next.stats.opened + list.length }), "battle-1");
       next = bump(next, "open-3", list.length);
       if (list.some((c) => c.eventId)) next = bump(next, "open-event");
-      for (const round of result.drops) next = obtained(next, skinById.get(round[0])!);
-      if (won && borrow === 0) next = addItems(next, result.drops.flatMap((round, r) => round.map((skinId) => ({ skinId, caseId: caseIds[r], source: "battle" as const }))));
-      if (won && borrow > 0) next = addCoins(next, battleStake(result.totals.reduce((a, t) => a + t, 0), borrow), `Battle win (${Math.round((1 - borrow) * 100)}% of the pot)`);
-      return addXp(next, result.drops.reduce((a, round) => a + xpForDrop[tierOf(skinById.get(round[0])!) ?? "Mil-Spec"], 0), notes);
-    }, revealDelayMs > 0 ? revealDelayMs + result.drops.filter((round) => round.some((id) => skinById.get(id)?.goldTier)).length * 7600 : 0);
-    return result;
+      return { ...next, reveals: [...(next.reveals ?? []), reveal] };
+    });
+    // Safety net: if the arena never reports the end (tab hidden, page left), the prize still lands.
+    const goldRounds = result.drops.filter((round) => round.some((id) => skinById.get(id)?.goldTier)).length;
+    window.setTimeout(() => commit((cur, notes) => applyReveal(cur, revealId, notes)), revealDelayMs + goldRounds * 7600 + 15_000);
+    return { ...result, revealId };
   }, [commit]);
 
   const api = useMemo<DemoApi>(() => ({
