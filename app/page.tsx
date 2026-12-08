@@ -145,7 +145,8 @@ const modes = [
   { href: "/upgrade#contracts", title: "Contracts", note: "10 skins in, 1 higher rarity out", icon: FileSignature, color: "#a670ff" },
   { href: "/rewards", title: "Free rewards", note: "Daily bonus, missions and levels", icon: Gift, color: "#ffa31a" },
   { href: "#bonus-cases", title: "Bonus cases", note: "68% bonus hit · rare CS2 item jackpots", icon: CircleDollarSign, color: "#56d5c7" },
-  { href: "/arcade", title: "Arcade", note: "Target rush · free reflex minigame", icon: Crosshair, color: "#f6d477" }
+  { href: "/arcade", title: "Arcade", note: "Target rush · free reflex minigame", icon: Crosshair, color: "#f6d477" },
+  { href: "/pass", title: "Battle pass", note: "Free season pass · 30 tiers of rewards", icon: Crown, color: "#c9a7ff" }
 ];
 
 /** Why SKINOVA can be trusted, in four facts, plus the account invitation for guests. */
@@ -272,7 +273,7 @@ export default function Home() {
       <TrustStrip />
 
       {/* Game modes */}
-      <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label={tx("Game modes")}>
+      <section className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7" aria-label={tx("Game modes")}>
         {modes.map(({ href, title, note, icon: Icon, color }) => (
           <Link key={title} href={href} onClick={href.startsWith("#") ? (e) => { e.preventDefault(); jump(hashTab[href.slice(1)]); } : undefined} className="group relative overflow-hidden rounded-xl border border-white/[.06] bg-[#151720] p-4 transition hover:-translate-y-0.5 hover:border-white/15">
             <span className="absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-25 blur-2xl transition group-hover:opacity-50" style={{ background: color }} />

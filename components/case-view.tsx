@@ -45,6 +45,7 @@ export function CaseView({ id }: { id: string }) {
   const live = !!item.eventId && rotation.live.includes(item.eventId);
   const totalCost = item.coinCost * count;
   const affordable = state.coins >= totalCost;
+  const freeLeft = hydrated ? state.freeCases?.[item.id] ?? 0 : 0;
   const range = caseValueRange(item);
   const ev = odds.expectedValue;
   const balanceRef = useRef(0);
@@ -81,11 +82,11 @@ export function CaseView({ id }: { id: string }) {
     window.setTimeout(() => document.getElementById("opening-stage")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
   }, [item, count, openMany, totalCost]);
 
-  const start = useCallback(() => {
-    if (count > 1) { startMulti(); return; }
+  const start = useCallback((free = false) => {
+    if (count > 1 && !free) { startMulti(); return; }
     setError(null);
-    balanceRef.current = state.coins - item.coinCost;
-    const res = openCase(item);
+    balanceRef.current = state.coins - (free ? 0 : item.coinCost);
+    const res = openCase(item, free);
     if ("error" in res) { setError(res.error); return; }
     pendingRef.current = true;
     // The outcome is already decided; filler cards are drawn with the same odds and never change it.
@@ -185,7 +186,12 @@ export function CaseView({ id }: { id: string }) {
               ))}
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <button type="button" onClick={start} disabled={!hydrated || busy || !affordable} className="min-w-[240px] rounded-xl bg-[#ffa31a] px-8 py-4 text-base font-black uppercase tracking-[.06em] text-[#1a1206] shadow-[0_10px_30px_-8px_rgba(255,163,26,.7)] transition hover:bg-[#ffb84d] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none">
+              {freeLeft > 0 && (
+                <button type="button" onClick={() => start(true)} disabled={!hydrated || busy} className="min-w-[240px] rounded-xl border-2 border-[#3fd18c] bg-[#3fd18c]/15 px-8 py-4 text-base font-black uppercase tracking-[.06em] text-[#7ff0b8] transition hover:bg-[#3fd18c]/25 disabled:opacity-40">
+                  {tx("Open free · battle pass ({0})", [freeLeft])}
+                </button>
+              )}
+              <button type="button" onClick={() => start()} disabled={!hydrated || busy || !affordable} className="min-w-[240px] rounded-xl bg-[#ffa31a] px-8 py-4 text-base font-black uppercase tracking-[.06em] text-[#1a1206] shadow-[0_10px_30px_-8px_rgba(255,163,26,.7)] transition hover:bg-[#ffb84d] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none">
                 {busy ? tx("Opening…") : count > 1 ? tx("Open ×{0} for {1}", [count, formatMoney(totalCost)]) : tx("Open for {0}", [formatMoney(item.coinCost)])}
               </button>
               <button type="button" onClick={() => setFast(!fast)} aria-pressed={fast} className={`flex items-center gap-1.5 rounded-xl border px-4 py-4 text-sm font-bold uppercase tracking-wide transition ${fast ? "border-[#ffa31a]/60 bg-[#ffa31a]/10 text-[#ffc670]" : "border-white/10 text-white/55 hover:border-white/25"}`}><Zap size={15} />{tx("Fast")}</button>

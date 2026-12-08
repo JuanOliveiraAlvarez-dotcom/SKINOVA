@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpCircle, Box, Crosshair, Gift, Layers, LogIn, Plus, Swords, Trophy, User, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowUpCircle, Box, ChevronDown, Crown, Crosshair, Gift, Layers, LogIn, Plus, Swords, Trophy, User, Volume2, VolumeX, X } from "lucide-react";
 import { useAccount } from "@/components/account";
 import { onSoundChange, setSoundEnabled, sfx, soundEnabled } from "@/components/fx";
 import { formatMoney } from "@/lib/economy";
@@ -14,16 +14,52 @@ import { recentBotActivity, BOT_SLOT_MS } from "@/lib/demo-activity";
 import { skinById, caseById } from "@/components/demo-store";
 import { LangSwitch, useT } from "@/components/i18n";
 
+/** primary: always in the top bar on desktop; the rest go into "More" until the screen is wide enough. */
 export const nav = [
-  { href: "/", label: "Cases", icon: Box, mobile: true },
-  { href: "/battles", label: "Battles", icon: Swords, mobile: true },
-  { href: "/upgrade", label: "Upgrade", icon: ArrowUpCircle, mobile: true },
-  { href: "/collection", label: "Collection", icon: Layers, mobile: true },
-  { href: "/rewards", label: "Rewards", icon: Gift, mobile: false },
-  { href: "/arcade", label: "Arcade", icon: Crosshair, mobile: false },
-  { href: "/ranking", label: "Ranking", icon: Trophy, mobile: false },
-  { href: "/profile", label: "Profile", icon: User, mobile: true }
+  { href: "/", label: "Cases", icon: Box, mobile: true, primary: true },
+  { href: "/battles", label: "Battles", icon: Swords, mobile: true, primary: true },
+  { href: "/upgrade", label: "Upgrade", icon: ArrowUpCircle, mobile: true, primary: true },
+  { href: "/pass", label: "Pass", icon: Crown, mobile: false, primary: true },
+  { href: "/collection", label: "Collection", icon: Layers, mobile: true, primary: true },
+  { href: "/rewards", label: "Rewards", icon: Gift, mobile: false, primary: false },
+  { href: "/arcade", label: "Arcade", icon: Crosshair, mobile: false, primary: false },
+  { href: "/ranking", label: "Ranking", icon: Trophy, mobile: false, primary: false },
+  { href: "/profile", label: "Profile", icon: User, mobile: true, primary: false }
 ];
+
+/** Dropdown with the secondary sections, shown on desktops narrower than 2xl. */
+function MoreMenu({ path }: { path: string }) {
+  const tx = useT();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { setOpen(false); }, [path]);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", close); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const items = nav.filter((n) => !n.primary);
+  const on = items.some((n) => isActive(path, n.href));
+  return (
+    <div ref={box} className="relative flex 2xl:hidden">
+      <button type="button" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)} className={`relative flex items-center gap-1.5 px-2 text-[12px] xl:px-3 font-bold uppercase tracking-[.08em] transition ${on || open ? "text-white" : "text-white/50 hover:text-white"}`}>
+        {tx("More")}<ChevronDown size={14} className={`transition ${open ? "rotate-180" : ""}`} />
+        {on && <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-t bg-[#ffa31a] shadow-[0_0_12px_#ffa31a]" />}
+      </button>
+      {open && (
+        <div role="menu" className="absolute left-0 top-full z-50 mt-1 w-56 overflow-hidden rounded-xl border border-white/10 bg-[#151720] p-1.5 shadow-2xl">
+          {items.map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href} role="menuitem" aria-current={isActive(path, href) ? "page" : undefined} className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-bold transition ${isActive(path, href) ? "bg-[#ffa31a]/10 text-[#ffc670]" : "text-white/70 hover:bg-white/[.05] hover:text-white"}`}>
+              <Icon size={16} />{tx(label)}
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function Logo() {
   const tx = useT();
@@ -60,7 +96,7 @@ function AccountButton() {
   if (!user) {
     return (
       <Link href="/account" className="flex h-10 items-center gap-2 rounded-lg border border-[#ffa31a]/40 px-3 text-sm font-bold text-[#ffa31a] transition hover:bg-[#ffa31a]/10" aria-label={tx("Sign in or create an account")}>
-        <LogIn size={16} /><span className="hidden sm:inline">{tx("Sign in")}</span>
+        <LogIn size={16} /><span className="hidden sm:inline lg:hidden xl:inline">{tx("Sign in")}</span>
       </Link>
     );
   }
@@ -79,22 +115,23 @@ export function TopBar() {
   const pct = Math.round((level.into / level.needed) * 100);
   return (
     <header className="sticky top-0 z-40 border-b border-white/[.06] bg-[#0d0e14]/95 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-[1500px] items-center gap-3 px-4 lg:px-6">
+      <div className="mx-auto flex h-16 max-w-[1500px] items-center gap-2 px-3 sm:gap-3 sm:px-4 lg:px-6">
         <Logo />
         <nav className="ml-4 hidden h-full items-stretch lg:flex" aria-label={tx("Main")}>
-          {nav.map(({ href, label, icon: Icon }) => {
+          {nav.map(({ href, label, icon: Icon, primary }) => {
             const on = isActive(path, href);
             return (
-              <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`relative flex items-center gap-2 px-3 text-[12px] font-bold uppercase tracking-[.08em] transition ${on ? "text-white" : "text-white/50 hover:text-white"}`}>
+              <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`relative ${primary ? "flex" : "hidden 2xl:flex"} items-center gap-2 px-2 text-[12px] xl:px-3 font-bold uppercase tracking-[.08em] transition ${on ? "text-white" : "text-white/50 hover:text-white"}`}>
                 <Icon size={16} className={on ? "text-[#ffa31a]" : ""} /> {tx(label)}
                 {on && <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-t bg-[#ffa31a] shadow-[0_0_12px_#ffa31a]" />}
               </Link>
             );
           })}
+          <MoreMenu path={path} />
         </nav>
-        <div className="ml-auto flex items-center gap-2">
-          <LangSwitch className="hidden sm:flex" />
-          <span className="hidden sm:block"><SoundToggle /></span>
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+          <LangSwitch className="hidden sm:flex lg:hidden xl:flex" />
+          <span className="hidden sm:block lg:hidden xl:block"><SoundToggle /></span>
           <AccountButton />
           <div className="flex h-10 items-stretch overflow-hidden rounded-lg border border-white/10 bg-[#151720]">
             <Link href="/profile" className="flex flex-col justify-center px-3 text-right" title={tx("Fictional demo-dollar balance — no cash value")}>
@@ -105,7 +142,7 @@ export function TopBar() {
           </div>
           <Link href="/profile" className="relative grid h-10 w-10 place-items-center rounded-lg border border-white/10 bg-gradient-to-br from-[#262a3c] to-[#151720] transition hover:border-white/25" aria-label={tx("Your profile, level {0}", [hydrated ? level.level : ""])}>
             <User size={18} className="text-white/70" />
-            <span className="absolute -bottom-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-md bg-[#ffa31a] px-1 text-[10px] font-black text-[#1a1206]">{hydrated ? level.level : "–"}</span>
+            <span className="absolute -bottom-1.5 -right-1 grid h-5 min-w-5 place-items-center rounded-md bg-[#ffa31a] px-1 text-[10px] font-black text-[#1a1206]">{hydrated ? level.level : "–"}</span>
             <span className="absolute inset-x-1 bottom-0.5 h-0.5 overflow-hidden rounded-full bg-white/10"><span className="block h-full bg-[#ffa31a]" style={{ width: `${pct}%` }} /></span>
           </Link>
         </div>
@@ -201,7 +238,7 @@ export function Toasts() {
 
 const footerLinks: [string, [string, string][]][] = [
   ["Play", [["/", "Cases"], ["/battles", "Battles"], ["/upgrade", "Upgrade"], ["/arcade", "Arcade"], ["/compare", "Compare cases"]]],
-  ["Community", [["/ranking", "Ranking"], ["/rewards", "Rewards"], ["/collection", "Collection"], ["/account", "Account"]]],
+  ["Community", [["/ranking", "Ranking"], ["/pass", "Battle pass"], ["/rewards", "Rewards"], ["/collection", "Collection"], ["/account", "Account"]]],
   ["Company", [["/how-it-works", "How it works"], ["/privacy", "Privacy policy"], ["/terms", "Terms of use"]]]
 ];
 
