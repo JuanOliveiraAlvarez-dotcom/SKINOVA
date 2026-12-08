@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { Barlow_Condensed, DM_Sans } from "next/font/google";
 import "./globals.css";
 import { DemoProvider } from "@/components/demo-store";
 import { ActivityTicker, MobileNav, SiteFooter, Toasts, TopBar } from "@/components/site-chrome";
 import { LangProvider, T } from "@/components/i18n";
+import { AccountProvider, AccountSync } from "@/components/account";
 
 export const metadata: Metadata = {
   title: "SKINOVA — Simulador gratuito de cajas de CS2",
@@ -11,14 +13,19 @@ export const metadata: Metadata = {
   applicationName: "SKINOVA"
 };
 
+const display = Barlow_Condensed({ subsets: ["latin"], weight: ["500", "600", "700", "800", "900"], variable: "--font-display", display: "swap" });
+const sans = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-sans", display: "swap" });
+
 export const viewport: Viewport = { themeColor: "#0d0e14", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es">
+    <html lang="es" className={`${display.variable} ${sans.variable}`}>
       <body>
         <LangProvider>
         <DemoProvider>
+        <AccountProvider>
+          <AccountSync />
           <div className="bg-[#ffa31a]/[.07] px-4 py-1 text-center text-[11px] text-white/50"><T>{"Independent CS2 simulator · Demo dollars only — no purchases, withdrawals or real value · not affiliated with Valve ·"}</T>{" "}
             <Link href="/how-it-works" className="font-semibold text-[#ffa31a] hover:underline"><T>{"How it works"}</T></Link>
           </div>
@@ -28,6 +35,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <SiteFooter />
           <MobileNav />
           <Toasts />
+        </AccountProvider>
         </DemoProvider>
         </LangProvider>
       </body>

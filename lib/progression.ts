@@ -41,7 +41,7 @@ export const levelItemRewards: Record<number, string> = {
 export const CHECK_IN_BASE = 300;
 export const checkInReward = (streak: number) => CHECK_IN_BASE + 100 * Math.min(streak, 7);
 
-export type MissionId = "open-3" | "open-event" | "restricted-plus" | "keep-5" | "sell-1" | "trade-1" | "battle-1" | "multi-open" | "bonus-1" | "spend-20";
+export type MissionId = "open-3" | "open-event" | "restricted-plus" | "keep-5" | "sell-1" | "trade-1" | "battle-1" | "multi-open" | "bonus-1" | "spend-20" | "aim-1";
 export const missions: { id: MissionId; title: string; goal: number; reward: number }[] = [
   { id: "open-3", title: "Open 3 cases", goal: 3, reward: 300 },
   { id: "open-event", title: "Open 1 event case", goal: 1, reward: 400 },
@@ -52,7 +52,8 @@ export const missions: { id: MissionId; title: string; goal: number; reward: num
   { id: "battle-1", title: "Play 1 case battle", goal: 1, reward: 400 },
   { id: "multi-open", title: "Open several cases at once (×2 or more)", goal: 1, reward: 300 },
   { id: "bonus-1", title: "Open 1 bonus case", goal: 1, reward: 250 },
-  { id: "spend-20", title: "Open cases worth $20 in total", goal: 2000, reward: 600 }
+  { id: "spend-20", title: "Open cases worth $20 in total", goal: 2000, reward: 600 },
+  { id: "aim-1", title: "Play a round of Target rush", goal: 1, reward: 200 }
 ];
 
 /** Limited bonus: one free refill per day, only when the balance cannot open the cheapest case. */
