@@ -19,7 +19,7 @@ type View =
   | { kind: "watch"; battle: BotBattle; startAtRound: number; key: number };
 
 const modes: { id: BattleMode; title: string; note: string; icon: typeof Swords; color: string }[] = [
-  { id: "classic", title: "Classic", note: "Highest total value takes every item", icon: Swords, color: "#ffa31a" },
+  { id: "classic", title: "Classic", note: "Highest total value takes every item", icon: Swords, color: "#e8ad3e" },
   { id: "crazy", title: "Crazy", note: "Lowest total value takes every item", icon: Skull, color: "#ff4d6d" }
 ];
 
@@ -27,7 +27,7 @@ function PlayerDots({ n, filled = 1 }: { n: number; filled?: number }) {
   return (
     <span className="flex items-center gap-0.5">
       {Array.from({ length: n }, (_, i) => (
-        <span key={i} className={`grid h-5 w-5 place-items-center rounded ${i < filled ? "bg-[#ffa31a] text-[#1a1206]" : "bg-white/10 text-white/50"}`}>{i < filled ? <User size={11} /> : <Bot size={11} />}</span>
+        <span key={i} className={`grid h-5 w-5 place-items-center rounded ${i < filled ? "bg-[#e8ad3e] text-[#1a1306]" : "bg-white/10 text-white/50"}`}>{i < filled ? <User size={11} /> : <Bot size={11} />}</span>
       ))}
     </span>
   );
@@ -122,16 +122,16 @@ export default function BattlesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="display flex items-center gap-2 text-5xl font-black"><Swords className="text-[#ffa31a]" size={36} />{tx(" Case battles")}</h1>
+          <h1 className="display flex items-center gap-2 text-5xl font-black"><Swords className="text-[#e8ad3e]" size={36} />{tx(" Case battles")}</h1>
           <p className="mt-1 text-sm text-white/55">{tx("Open the same cases as your opponents — the winner takes every item. Opponents are simulated bots ")}<BotBadge />{tx(", never real players.")}</p>
         </div>
-        <button type="button" onClick={() => setFast(!fast)} aria-pressed={fast} className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold uppercase tracking-wide ${fast ? "border-[#ffa31a]/60 bg-[#ffa31a]/10 text-[#ffc670]" : "border-white/10 text-white/55"}`}><Zap size={14} />{tx(" Fast reels")}</button>
+        <button type="button" onClick={() => setFast(!fast)} aria-pressed={fast} className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold uppercase tracking-wide ${fast ? "border-[#e8ad3e]/60 bg-[#e8ad3e]/10 text-[#f5cf80]" : "border-white/10 text-white/55"}`}><Zap size={14} />{tx(" Fast reels")}</button>
       </div>
 
       {/* Lobby */}
       <section aria-labelledby="lobby-title">
         <div className="mb-2 flex items-center gap-2">
-          <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#ffa31a] opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-[#ffa31a]" /></span>
+          <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#e8ad3e] opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-[#e8ad3e]" /></span>
           <h2 id="lobby-title" className="text-sm font-black uppercase tracking-[.12em]">{tx("Battle lobby")}</h2>
           <span className="text-xs text-white/40">{tx("Simulated battles between bots · watch any of them for free")}</span>
         </div>
@@ -140,9 +140,9 @@ export default function BattlesPage() {
             const live = now !== null && now < b.endsAt;
             const r = b.result;
             return (
-              <div key={b.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-white/[.06] bg-[#12131b] px-3 py-2">
+              <div key={b.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-white/[.06] bg-[#0f1913] px-3 py-2">
                 <div className="flex w-24 shrink-0 items-center gap-1.5">
-                  {r.mode === "crazy" ? <Skull size={15} className="text-[#ff4d6d]" /> : <Swords size={15} className="text-[#ffa31a]" />}
+                  {r.mode === "crazy" ? <Skull size={15} className="text-[#ff4d6d]" /> : <Swords size={15} className="text-[#e8ad3e]" />}
                   <span className={`rounded px-1.5 py-0.5 text-[10px] font-black uppercase ${live ? "bg-[#3fd18c]/15 text-[#3fd18c]" : "bg-white/[.06] text-white/45"}`}>{live ? tx("Live") : tx("Ended")}</span>
                 </div>
                 <div className="order-last flex min-w-0 basis-full gap-1 overflow-hidden sm:order-none sm:basis-0 sm:flex-1">
@@ -153,7 +153,7 @@ export default function BattlesPage() {
                 </div>
                 <div className="flex items-center gap-1.5 text-xs text-white/55"><Users size={14} />{r.players.map(() => "1").join("v")}<BotBadge /></div>
                 <div className="ml-auto w-20 text-right text-sm font-black tabular-nums sm:ml-0">{formatMoney(b.cost)}</div>
-                <button type="button" onClick={() => watch(b)} className="flex items-center gap-1 rounded-lg border border-white/15 px-3 py-1.5 text-xs font-bold uppercase hover:border-[#ffa31a]/60 hover:text-[#ffc670]"><Eye size={13} />{tx(" Watch")}</button>
+                <button type="button" onClick={() => watch(b)} className="flex items-center gap-1 rounded-lg border border-white/15 px-3 py-1.5 text-xs font-bold uppercase hover:border-[#e8ad3e]/60 hover:text-[#f5cf80]"><Eye size={13} />{tx(" Watch")}</button>
               </div>
             );
           })}
@@ -163,7 +163,7 @@ export default function BattlesPage() {
 
       {/* Create */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <section className="rounded-2xl border border-white/[.07] bg-[#12131b] p-4">
+        <section className="rounded-2xl border border-white/[.07] bg-[#0f1913] p-4">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-black uppercase tracking-[.1em]">{tx("Add cases")}</h2>
             <span className="text-xs text-white/40">{rounds}/{BATTLE_MAX_ROUNDS}{tx(" rounds")}</span>
@@ -177,8 +177,8 @@ export default function BattlesPage() {
             {list.map((c) => {
               const n = picked[c.id] ?? 0;
               return (
-                <div key={c.id} className={`group relative rounded-xl border p-2 text-center transition ${n ? "border-[#ffa31a]/60 bg-[#ffa31a]/[.06]" : "border-white/[.06] bg-black/20 hover:border-white/20"}`}>
-                  {n > 0 && <span className="absolute right-2 top-2 grid h-6 min-w-6 place-items-center rounded-md bg-[#ffa31a] px-1 text-xs font-black text-[#1a1206]">×{n}</span>}
+                <div key={c.id} className={`group relative rounded-xl border p-2 text-center transition ${n ? "border-[#e8ad3e]/60 bg-[#e8ad3e]/[.06]" : "border-white/[.06] bg-black/20 hover:border-white/20"}`}>
+                  {n > 0 && <span className="absolute right-2 top-2 grid h-6 min-w-6 place-items-center rounded-md bg-[#e8ad3e] px-1 text-xs font-black text-[#1a1306]">×{n}</span>}
                   <button type="button" onClick={() => add(c.id, 1)} disabled={rounds >= BATTLE_MAX_ROUNDS} className="block w-full disabled:cursor-not-allowed" aria-label={tx("Add {0}", [c.name])}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- local case art */}
                     <img src={c.image} alt="" className="mx-auto h-20 w-auto max-w-full object-contain transition group-hover:scale-105" />
@@ -186,7 +186,7 @@ export default function BattlesPage() {
                   </button>
                   <div className="mt-1.5 flex items-center justify-between gap-1">
                     <button type="button" onClick={() => add(c.id, -1)} disabled={!n} aria-label={tx("Remove one {0}", [c.name])} className="grid h-7 w-7 place-items-center rounded-md bg-white/[.06] text-white/70 disabled:opacity-30"><Minus size={13} /></button>
-                    <span className="text-xs font-black tabular-nums text-[#ffc670]">{formatMoney(c.coinCost)}</span>
+                    <span className="text-xs font-black tabular-nums text-[#f5cf80]">{formatMoney(c.coinCost)}</span>
                     <button type="button" onClick={() => add(c.id, 1)} disabled={rounds >= BATTLE_MAX_ROUNDS} aria-label={tx("Add one {0}", [c.name])} className="grid h-7 w-7 place-items-center rounded-md bg-white/[.06] text-white/70 disabled:opacity-30"><Plus size={13} /></button>
                   </div>
                 </div>
@@ -195,7 +195,7 @@ export default function BattlesPage() {
           </div>
         </section>
 
-        <section className="space-y-4 rounded-2xl border border-white/[.07] bg-[#12131b] p-4 lg:sticky lg:top-20 lg:self-start">
+        <section className="space-y-4 rounded-2xl border border-white/[.07] bg-[#0f1913] p-4 lg:sticky lg:top-20 lg:self-start">
           <div>
             <h2 className="mb-2 text-sm font-black uppercase tracking-[.1em]">{tx("Mode")}</h2>
             <div className="grid grid-cols-2 gap-2">
@@ -212,7 +212,7 @@ export default function BattlesPage() {
             <h2 className="mb-2 text-sm font-black uppercase tracking-[.1em]">{tx("Players")}</h2>
             <div className="grid grid-cols-3 gap-2">
               {[2, 3, 4].map((n) => (
-                <button key={n} type="button" onClick={() => setPlayers(n)} aria-pressed={players === n} className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 transition ${players === n ? "border-[#ffa31a] bg-[#ffa31a]/[.07]" : "border-white/[.07] hover:border-white/20"}`}>
+                <button key={n} type="button" onClick={() => setPlayers(n)} aria-pressed={players === n} className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 transition ${players === n ? "border-[#e8ad3e] bg-[#e8ad3e]/[.07]" : "border-white/[.07] hover:border-white/20"}`}>
                   <span className="text-sm font-black">{Array(n).fill("1").join("v")}</span>
                   <PlayerDots n={n} />
                 </button>
@@ -226,7 +226,7 @@ export default function BattlesPage() {
               <ol className="flex flex-wrap gap-1.5">
                 {groups.map(([id, count]) => (
                   <li key={id} className="group relative rounded-lg border border-white/[.07] bg-black/25 p-1">
-                    {count > 1 && <span className="absolute -right-1.5 -top-1.5 z-10 rounded-full bg-[#ffa31a] px-1.5 text-[10px] font-black text-[#1a1206]">×{count}</span>}
+                    {count > 1 && <span className="absolute -right-1.5 -top-1.5 z-10 rounded-full bg-[#e8ad3e] px-1.5 text-[10px] font-black text-[#1a1306]">×{count}</span>}
                     {/* eslint-disable-next-line @next/next/no-img-element -- local case art */}
                     <img src={caseById.get(id)!.image} alt={caseById.get(id)!.name} className="h-10 w-10 object-contain" />
                     <button type="button" onClick={() => add(id, -1)} aria-label={tx("Remove one {0}", [caseById.get(id)!.name])} className="absolute inset-0 grid place-items-center rounded-lg bg-black/70 text-white opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"><Minus size={14} /></button>
@@ -255,7 +255,7 @@ export default function BattlesPage() {
             <div className="flex justify-between text-sm"><span className="text-white/55">{tx("Total pot (avg.)")}</span><span className="font-bold tabular-nums text-white/75">{players}{tx(" × your cases")}</span></div>
             <div className="flex justify-between text-sm"><span className="text-white/55">{tx("Balance")}</span><span className="font-bold tabular-nums">{hydrated ? formatMoney(state.coins) : "—"}</span></div>
           </div>
-          <button type="button" onClick={() => start()} disabled={!hydrated || rounds === 0 || state.coins < cost} className="w-full rounded-xl bg-[#ffa31a] px-4 py-3.5 text-base font-black uppercase tracking-[.06em] text-[#1a1206] shadow-[0_10px_30px_-10px_rgba(255,163,26,.8)] hover:bg-[#ffb84d] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none">{tx("Create battle · ")}{formatMoney(cost)}
+          <button type="button" onClick={() => start()} disabled={!hydrated || rounds === 0 || state.coins < cost} className="w-full rounded-xl bg-[#e8ad3e] px-4 py-3.5 text-base font-black uppercase tracking-[.06em] text-[#1a1306] shadow-[0_10px_30px_-10px_rgba(232,173,62,.8)] hover:bg-[#f2c264] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none">{tx("Create battle · ")}{formatMoney(cost)}
           </button>
           {hydrated && cost > state.coins && <p className="text-sm text-amber-200/80">{tx("Not enough demo balance (balance ")}{formatMoney(state.coins)}).</p>}
           {error && <p className="text-sm text-red-300">{tx(error)}</p>}

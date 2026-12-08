@@ -30,7 +30,7 @@ function Overview({ items, favourites, tier, onTier }: { items: { uid: string; s
   const counts = tiers.map((t) => ({ ...t, n: items.filter((i) => tierOf(i.skin) === t.tier).length }));
   const counted = counts.reduce((a, c) => a + c.n, 0) || 1;
   const stat = (icon: React.ReactNode, label: string, value: React.ReactNode, note?: React.ReactNode) => (
-    <div className="rounded-xl border border-white/10 bg-[#171923] p-4">
+    <div className="rounded-xl border border-white/10 bg-[#14201a] p-4">
       <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/45">{icon}{label}</div>
       <div className="mt-1 text-2xl font-black tabular-nums">{value}</div>
       {note && <div className="text-xs text-white/45">{note}</div>}
@@ -46,14 +46,14 @@ function Overview({ items, favourites, tier, onTier }: { items: { uid: string; s
       </div>
 
       {top.length > 0 && (
-        <section className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#1d1a2b] via-[#171923] to-[#171923] p-4">
+        <section className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#1d1a2b] via-[#14201a] to-[#14201a] p-4">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-black uppercase tracking-wider text-white/70"><Crown size={15} className="text-[#f6d477]" />{tx("Showcase")}</h2>
           <div className="grid gap-3 sm:grid-cols-3">
             {top.map((i, n) => {
               const t = tierOf(i.skin);
               const color = t ? tierColor(t) : "#8b93a7";
               return (
-                <div key={i.uid} className="relative overflow-hidden rounded-xl border bg-[#12141c] p-3" style={{ borderColor: `${color}55`, boxShadow: `0 0 30px -12px ${color}` }}>
+                <div key={i.uid} className="relative overflow-hidden rounded-xl border bg-[#0f1a14] p-3" style={{ borderColor: `${color}55`, boxShadow: `0 0 30px -12px ${color}` }}>
                   <span className="absolute left-3 top-2 display text-3xl font-black text-white/15">#{n + 1}</span>
                   <span className="absolute inset-x-0 bottom-0 h-[3px]" style={{ background: color }} />
                   <div className="grid place-items-center py-1"><ItemThumb skin={i.skin} className="h-24 w-36" /></div>
@@ -67,7 +67,7 @@ function Overview({ items, favourites, tier, onTier }: { items: { uid: string; s
         </section>
       )}
 
-      <section className="rounded-2xl border border-white/10 bg-[#171923] p-4">
+      <section className="rounded-2xl border border-white/10 bg-[#14201a] p-4">
         <div className="mb-2 flex items-center justify-between text-sm"><span className="font-black">{tx("Rarity mix")}</span><span className="text-xs text-white/45">{tx("Tap a rarity to filter")}</span></div>
         <div className="flex h-3 overflow-hidden rounded-full bg-white/5">
           {counts.filter((c) => c.n).map((c) => <span key={c.tier} style={{ width: `${(c.n / counted) * 100}%`, background: c.color }} title={`${c.label}: ${c.n}`} />)}
@@ -143,12 +143,12 @@ export default function CollectionPage() {
           <h1 className="display text-4xl font-black">{tx("Collection")}</h1>
           <p className="text-sm text-white/55">{tx("Keep your best drops, sell the rest to top up your demo balance, or use them in the upgrader, trade-up contracts and battles.")}</p>
         </div>
-        <div className="rounded-xl border border-white/10 bg-[#171923] px-4 py-2.5 text-right">
+        <div className="rounded-xl border border-white/10 bg-[#14201a] px-4 py-2.5 text-right">
           <div className="text-xs text-white/45">{tx("Collection value")}</div>
           <div className="text-xl font-black">{hydrated ? <CoinsWithUsd coins={value} /> : "—"}</div>
         </div>
       </div>
-      <div className="flex gap-1 rounded-xl border border-white/10 bg-[#171923] p-1" role="tablist">
+      <div className="flex gap-1 rounded-xl border border-white/10 bg-[#14201a] p-1" role="tablist">
         {tabs.map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${tab === id ? "bg-white/[.08] text-white" : "text-white/55 hover:text-white"}`}>{tx(label)}</button>
         ))}
@@ -176,7 +176,7 @@ export default function CollectionPage() {
             <div className="rounded-xl border border-dashed border-white/10 py-12 text-center">
               <p className="font-semibold text-white/70">{state.inventory.length ? (favOnly && !favorites.size ? tx("No favourites yet — tap the star on an item to keep it safe from bulk sells.") : tx("No items match these filters.")) : tx("Your collection is empty.")}</p>
               {!state.inventory.length && <p className="mt-1 text-sm text-white/45">{tx("Every case shows its full contents and odds before you open it.")}</p>}
-              {!state.inventory.length && <Link href="/" className="mt-3 inline-block rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206]">{tx("Open a case")}</Link>}
+              {!state.inventory.length && <Link href="/" className="mt-3 inline-block rounded-lg bg-[#e8ad3e] px-4 py-2 text-sm font-bold text-[#1a1306]">{tx("Open a case")}</Link>}
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
@@ -197,16 +197,16 @@ export default function CollectionPage() {
 
           {selected.length > 0 && (
             <div className="fixed inset-x-0 bottom-16 z-40 px-3 lg:bottom-4">
-              <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-2xl border border-white/15 bg-[#191b26]/95 p-3 shadow-2xl backdrop-blur">
+              <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-2xl border border-white/15 bg-[#16231c]/95 p-3 shadow-2xl backdrop-blur">
                 <div className="mr-auto text-sm"><strong>{selected.length}</strong>{tx(" selected · ")}<CoinsWithUsd coins={selectedValue} className="font-bold" />{keptFavs > 0 && <span className="ml-1 text-xs text-[#ffd23f]">· {keptFavs}{tx(" favourite")}{keptFavs === 1 ? "" : "s"}{tx(" kept")}</span>}</div>
                 {confirm ? (
                   <>
-                    <button type="button" onClick={() => { sellOwned(sellable); sfx.coin(); setSelected([]); setConfirm(false); }} className="rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206]">{tx("Confirm: sell ")}{sellable.length}{tx(" for ")}{formatMoney(selectedValue)}</button>
+                    <button type="button" onClick={() => { sellOwned(sellable); sfx.coin(); setSelected([]); setConfirm(false); }} className="rounded-lg bg-[#e8ad3e] px-4 py-2 text-sm font-bold text-[#1a1306]">{tx("Confirm: sell ")}{sellable.length}{tx(" for ")}{formatMoney(selectedValue)}</button>
                     <button type="button" onClick={() => setConfirm(false)} className="rounded-lg border border-white/15 px-3 py-2 text-sm">{tx("Cancel")}</button>
                   </>
                 ) : (
                   <>
-                    <button type="button" onClick={() => setConfirm(true)} disabled={!sellable.length} className="flex items-center gap-1.5 rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206] disabled:bg-white/10 disabled:text-white/40"><Coins size={15} />{tx(" Sell")}</button>
+                    <button type="button" onClick={() => setConfirm(true)} disabled={!sellable.length} className="flex items-center gap-1.5 rounded-lg bg-[#e8ad3e] px-4 py-2 text-sm font-bold text-[#1a1306] disabled:bg-white/10 disabled:text-white/40"><Coins size={15} />{tx(" Sell")}</button>
                     <Link href={upgradeHref} className="flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold hover:border-white/35" title={selected.length > 5 ? tx("The upgrader takes up to 5 items: the first 5 are used") : undefined}><ArrowUpCircle size={15} /> {single ? tx("Upgrade this") : tx("Upgrade {0}", [Math.min(5, selected.length)])}</Link>
                     {singleCase && <Link href={`/case/${singleCase.id}`} className="flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold hover:border-white/35"><Package size={15} />{tx(" Open ")}{singleCase.name}{tx(" again")}</Link>}
                     <button type="button" onClick={() => setSelected([])} aria-label={tx("Clear selection")} className="rounded-lg p-2 text-white/50 hover:text-white"><X size={16} /></button>
@@ -217,8 +217,8 @@ export default function CollectionPage() {
           )}
           {hydrated && state.inventory.length > 0 && (
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <Link href="/upgrade" className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#171923] p-4 hover:border-white/25"><ArrowUpCircle className="text-[#ffa31a]" /><div><div className="font-semibold">{tx("Upgrader & trade-up contracts")}</div><div className="text-sm text-white/50">{tx("Turn cheap items into better ones.")}</div></div></Link>
-              <Link href="/battles" className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#171923] p-4 hover:border-white/25"><Swords className="text-[#ffa31a]" /><div><div className="font-semibold">{tx("Case battles")}</div><div className="text-sm text-white/50">{tx("Open cases against bots — highest value wins.")}</div></div></Link>
+              <Link href="/upgrade" className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#14201a] p-4 hover:border-white/25"><ArrowUpCircle className="text-[#e8ad3e]" /><div><div className="font-semibold">{tx("Upgrader & trade-up contracts")}</div><div className="text-sm text-white/50">{tx("Turn cheap items into better ones.")}</div></div></Link>
+              <Link href="/battles" className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#14201a] p-4 hover:border-white/25"><Swords className="text-[#e8ad3e]" /><div><div className="font-semibold">{tx("Case battles")}</div><div className="text-sm text-white/50">{tx("Open cases against bots — highest value wins.")}</div></div></Link>
             </div>
           )}
         </section>
@@ -234,11 +234,11 @@ export default function CollectionPage() {
           }).sort((a, b) => a.order - b.order).map(({ set, have, claimed }) => {
             const done = have === set.itemIds.length;
             return (
-              <div key={set.id} className="rounded-xl border bg-[#171923] p-3" style={{ borderColor: `${set.accent}44` }}>
+              <div key={set.id} className="rounded-xl border bg-[#14201a] p-3" style={{ borderColor: `${set.accent}44` }}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div><span className="font-bold">{set.name}</span> <span className="text-sm text-white/50">{have}/{set.itemIds.length}{tx(" · reward ")}{formatMoney(set.reward)}</span></div>
                   <span className="text-xs text-white/45">{claimed ? "" : done ? tx("Complete!") : tx("{0} missing", [set.itemIds.length - have])}</span>
-                  <button type="button" onClick={() => claimSet(set.id)} disabled={!done || claimed} className="rounded-lg bg-[#ffa31a] px-3 py-1.5 text-sm font-bold text-[#1a1206] disabled:bg-white/10 disabled:text-white/40">{claimed ? tx("Claimed") : done ? tx("Claim reward") : tx("Incomplete")}</button>
+                  <button type="button" onClick={() => claimSet(set.id)} disabled={!done || claimed} className="rounded-lg bg-[#e8ad3e] px-3 py-1.5 text-sm font-bold text-[#1a1306] disabled:bg-white/10 disabled:text-white/40">{claimed ? tx("Claimed") : done ? tx("Claim reward") : tx("Incomplete")}</button>
                 </div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/5"><div className="h-full rounded-full transition-[width]" style={{ width: `${(have / set.itemIds.length) * 100}%`, background: claimed ? "#3fd18c" : set.accent }} /></div>
                 <div className="mt-3 flex flex-wrap gap-1.5">

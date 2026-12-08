@@ -25,7 +25,7 @@ const earnRows: [string, number][] = [
 
 /** Small prize wheel icon (basic or gold). */
 export function WheelIcon({ gold, size = 34 }: { gold?: boolean; size?: number }) {
-  const cols = gold ? ["#f6d477", "#b8892a", "#e0a024", "#fff0b8"] : ["#ffa31a", "#3a4157", "#8847ff", "#4b5472"];
+  const cols = gold ? ["#f6d477", "#b8892a", "#e0a024", "#fff0b8"] : ["#e8ad3e", "#3a4157", "#8847ff", "#4b5472"];
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
       {Array.from({ length: 8 }, (_, i) => {
@@ -33,7 +33,7 @@ export function WheelIcon({ gold, size = 34 }: { gold?: boolean; size?: number }
         return <path key={i} d={`M20 20 L${20 + 17 * Math.sin(a0)} ${20 - 17 * Math.cos(a0)} A17 17 0 0 1 ${20 + 17 * Math.sin(a1)} ${20 - 17 * Math.cos(a1)} Z`} fill={cols[i % 4]} />;
       })}
       <circle cx="20" cy="20" r="17" fill="none" stroke={gold ? "#fff0b8" : "#ffd28a"} strokeWidth="2" />
-      <circle cx="20" cy="20" r="4" fill="#12141c" stroke={gold ? "#f6d477" : "#ffa31a"} strokeWidth="2" />
+      <circle cx="20" cy="20" r="4" fill="#0f1a14" stroke={gold ? "#f6d477" : "#e8ad3e"} strokeWidth="2" />
       <path d="M20 0 L24 7 L16 7 Z" fill="#fff" />
     </svg>
   );
@@ -41,8 +41,8 @@ export function WheelIcon({ gold, size = 34 }: { gold?: boolean; size?: number }
 
 function RewardArt({ reward, season }: { reward: PassReward; season: number }) {
   const tx = useT();
-  if (reward.kind === "spin") return <div className="flex flex-col items-center gap-1 text-center"><WheelIcon gold={reward.wheel === "gold"} /><span className="font-black">×{reward.count}</span><span className={`text-[10px] uppercase tracking-wider ${reward.wheel === "gold" ? "text-[#f6d477]" : "text-[#ffa31a]"}`}>{reward.wheel === "gold" ? tx("Gold wheel spin") : tx("Prize wheel spin")}</span></div>;
-  if (reward.kind === "coins") return <div className="flex flex-col items-center gap-1"><Coins size={30} className="text-[#ffa31a]" /><span className="font-black tabular-nums">{formatMoney(reward.amount)}</span><span className="text-[10px] uppercase tracking-wider text-white/40">{tx("Demo balance")}</span></div>;
+  if (reward.kind === "spin") return <div className="flex flex-col items-center gap-1 text-center"><WheelIcon gold={reward.wheel === "gold"} /><span className="font-black">×{reward.count}</span><span className={`text-[10px] uppercase tracking-wider ${reward.wheel === "gold" ? "text-[#f6d477]" : "text-[#e8ad3e]"}`}>{reward.wheel === "gold" ? tx("Gold wheel spin") : tx("Prize wheel spin")}</span></div>;
+  if (reward.kind === "coins") return <div className="flex flex-col items-center gap-1"><Coins size={30} className="text-[#e8ad3e]" /><span className="font-black tabular-nums">{formatMoney(reward.amount)}</span><span className="text-[10px] uppercase tracking-wider text-white/40">{tx("Demo balance")}</span></div>;
   if (reward.kind === "case") {
     const c = caseById.get(reward.caseId);
     return (
@@ -89,7 +89,7 @@ export function BattlePass() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <section className="relative overflow-hidden rounded-2xl border border-[#c9a7ff]/25 bg-gradient-to-br from-[#2a1d48] via-[#171923] to-[#171923] p-5 md:p-7">
+      <section className="relative overflow-hidden rounded-2xl border border-[#c9a7ff]/25 bg-gradient-to-br from-[#2a1d48] via-[#14201a] to-[#14201a] p-5 md:p-7">
         <span className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#a670ff]/25 blur-3xl" />
         <div className="relative flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -104,10 +104,10 @@ export function BattlePass() {
         </div>
         <div className="relative mt-5">
           <div className="mb-1 flex justify-between text-sm"><span className="font-semibold">{done ? tx("Pass complete!") : tx("Next tier: {0}", [reached + 1])}</span><span className="tabular-nums text-white/55">{done ? "" : `${into}/${PASS_XP_PER_TIER} ${tx("pass XP")}`}</span></div>
-          <div className="h-3 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-[#a670ff] to-[#ffa31a] transition-[width]" style={{ width: `${(into / PASS_XP_PER_TIER) * 100}%` }} /></div>
+          <div className="h-3 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-[#a670ff] to-[#e8ad3e] transition-[width]" style={{ width: `${(into / PASS_XP_PER_TIER) * 100}%` }} /></div>
         </div>
         <div className="relative mt-4 flex flex-wrap items-center gap-3">
-          <button type="button" disabled={!claimable.length} onClick={() => claimPass("all")} className="flex items-center gap-2 rounded-xl bg-[#ffa31a] px-6 py-3 font-black text-[#1a1206] transition hover:bg-[#ffb84d] disabled:opacity-40"><Gift size={18} />{claimable.length ? tx("Claim {0} rewards", [claimable.length]) : tx("Nothing to claim yet")}</button>
+          <button type="button" disabled={!claimable.length} onClick={() => claimPass("all")} className="flex items-center gap-2 rounded-xl bg-[#e8ad3e] px-6 py-3 font-black text-[#1a1306] transition hover:bg-[#f2c264] disabled:opacity-40"><Gift size={18} />{claimable.length ? tx("Claim {0} rewards", [claimable.length]) : tx("Nothing to claim yet")}</button>
           <p className="text-sm text-white/50">{tx("Rewards you don't claim are lost when the season ends.")}</p>
           <Link href="/wheel" className="ml-auto flex items-center gap-2 rounded-xl border border-[#f6d477]/40 bg-[#f6d477]/10 px-4 py-2.5 text-sm font-black text-[#f6d477] hover:bg-[#f6d477]/20"><WheelIcon gold size={22} />{tx("Spin the wheels ({0})", [hydrated ? (state.spins?.basic ?? 0) + (state.spins?.gold ?? 0) : 0])}</Link>
         </div>
@@ -122,15 +122,15 @@ export function BattlePass() {
             const ready = tier <= reached && !claimed;
             const big = r.kind === "item" || (r.kind === "spin" && r.wheel === "gold") || tier % 10 === 0;
             return (
-              <li key={tier} className={`relative flex flex-col rounded-xl border p-3 transition ${ready ? "border-[#ffa31a] bg-[#ffa31a]/[.08] shadow-[0_0_24px_-6px_rgba(255,163,26,.6)]" : claimed ? "border-emerald-400/25 bg-emerald-500/[.05]" : big ? "border-[#c9a7ff]/30 bg-[#1c1830]" : "border-white/[.07] bg-[#151720]"}`}>
+              <li key={tier} className={`relative flex flex-col rounded-xl border p-3 transition ${ready ? "border-[#e8ad3e] bg-[#e8ad3e]/[.08] shadow-[0_0_24px_-6px_rgba(232,173,62,.6)]" : claimed ? "border-emerald-400/25 bg-emerald-500/[.05]" : big ? "border-[#c9a7ff]/30 bg-[#1c1830]" : "border-white/[.07] bg-[#111c15]"}`}>
                 <div className="mb-2 flex items-center justify-between text-xs font-black">
-                  <span className={ready ? "text-[#ffa31a]" : "text-white/45"}>{tx("Tier {0}", [tier])}</span>
-                  {claimed ? <Check size={15} className="text-emerald-300" /> : tier > reached ? <Lock size={13} className="text-white/30" /> : <Sparkles size={14} className="text-[#ffa31a]" />}
+                  <span className={ready ? "text-[#e8ad3e]" : "text-white/45"}>{tx("Tier {0}", [tier])}</span>
+                  {claimed ? <Check size={15} className="text-emerald-300" /> : tier > reached ? <Lock size={13} className="text-white/30" /> : <Sparkles size={14} className="text-[#e8ad3e]" />}
                 </div>
                 <div className={`grid min-h-[96px] flex-1 place-items-center ${tier > reached ? "opacity-55" : ""}`}><RewardArt reward={r} season={number} /></div>
                 {r.kind === "item" && <div className="mt-1 text-center text-[11px] text-white/45"><Usd skinId={r.skinId} /></div>}
                 {tier === PASS_TIERS && <div className="mt-1 text-center text-[10px] font-bold uppercase tracking-wider text-[#c9a7ff]">{tx("+ title «{0}»", [tx(passTitles[PASS_TIERS], [number])])}</div>}
-                {ready && <button type="button" onClick={() => claimPass(tier)} className="mt-2 rounded-lg bg-[#ffa31a] py-1.5 text-xs font-black text-[#1a1206] hover:bg-[#ffb84d]">{tx("Claim")}</button>}
+                {ready && <button type="button" onClick={() => claimPass(tier)} className="mt-2 rounded-lg bg-[#e8ad3e] py-1.5 text-xs font-black text-[#1a1306] hover:bg-[#f2c264]">{tx("Claim")}</button>}
               </li>
             );
           })}
@@ -138,15 +138,15 @@ export function BattlePass() {
       </section>
 
       <div className="grid gap-5 lg:grid-cols-3">
-        <section className="rounded-2xl border border-white/10 bg-[#171923] p-5">
-          <h2 className="mb-1 flex items-center gap-2 font-black"><Star size={17} className="text-[#ffa31a]" />{tx("How to earn pass XP")}</h2>
+        <section className="rounded-2xl border border-white/10 bg-[#14201a] p-5">
+          <h2 className="mb-1 flex items-center gap-2 font-black"><Star size={17} className="text-[#e8ad3e]" />{tx("How to earn pass XP")}</h2>
           <p className="mb-3 text-sm text-white/50">{tx("{0} pass XP per tier. Everything you already do counts.", [PASS_XP_PER_TIER])}</p>
           <table className="w-full text-sm"><tbody>
             {earnRows.map(([label, xp]) => <tr key={label} className="border-t border-white/[.06]"><td className="py-2 pr-2">{tx(label)}</td><td className="py-2 text-right font-bold tabular-nums text-[#c9a7ff]">+{xp}</td></tr>)}
           </tbody></table>
         </section>
 
-        <section className="rounded-2xl border border-white/10 bg-[#171923] p-5">
+        <section className="rounded-2xl border border-white/10 bg-[#14201a] p-5">
           <h2 className="mb-1 flex items-center gap-2 font-black"><Package size={17} className="text-[#3fd18c]" />{tx("Your free openings")}</h2>
           <p className="mb-3 text-sm text-white/50">{tx("Use them on the case page: they cost nothing and have the same odds as a normal opening.")}</p>
           {freeCases.length === 0 ? <p className="text-sm text-white/40">{tx("None yet — tiers 4, 9, 14, 19, 24 and 29 give one.")}</p> : (
@@ -167,7 +167,7 @@ export function BattlePass() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-white/10 bg-[#171923] p-5">
+        <section className="rounded-2xl border border-white/10 bg-[#14201a] p-5">
           <h2 className="mb-1 flex items-center gap-2 font-black"><Award size={17} className="text-[#c9a7ff]" />{tx("Your titles")}</h2>
           <p className="mb-3 text-sm text-white/50">{tx("Titles stay forever, even after the season. Pick one to show on your profile.")}</p>
           {titles.length === 0 ? <p className="text-sm text-white/40">{tx("Unlock your first title at tier 5.")}</p> : (

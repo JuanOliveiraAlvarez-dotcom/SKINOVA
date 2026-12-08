@@ -67,7 +67,7 @@ function SectionTitle({ id, title, note }: { id: string; title: string; note?: R
     <div className="mb-5 text-center">
       <div className="flex items-center gap-4">
         <span className="h-px flex-1 bg-gradient-to-r from-transparent via-white/10 to-white/20" />
-        <h2 id={id} className="display flex items-center gap-2 text-3xl font-black tracking-[.02em] md:text-4xl"><span className="h-2 w-2 rotate-45 bg-[#ffa31a]" />{tx(title)}<span className="h-2 w-2 rotate-45 bg-[#ffa31a]" /></h2>
+        <h2 id={id} className="display flex items-center gap-2 text-3xl font-black tracking-[.02em] md:text-4xl"><span className="h-2 w-2 rotate-45 bg-[#e8ad3e]" />{tx(title)}<span className="h-2 w-2 rotate-45 bg-[#e8ad3e]" /></h2>
         <span className="h-px flex-1 bg-gradient-to-l from-transparent via-white/10 to-white/20" />
       </div>
       {note && <p className="mt-1 text-xs font-semibold uppercase tracking-[.12em] text-white/35">{tx(note)}</p>}
@@ -98,7 +98,7 @@ function Ornament({ color, flip = false }: { color: string; flip?: boolean }) {
         <path d="M156 28 C 136 36, 122 36, 106 34" />
       </g>
       <polygon points="156,18 166,28 156,38 146,28" fill={color} />
-      <polygon points="156,23 161,28 156,33 151,28" fill="#0d0e14" />
+      <polygon points="156,23 161,28 156,33 151,28" fill="#0a120d" />
       <circle cx="56" cy="28" r="2.4" fill={color} />
       <circle cx="40" cy="28" r="1.6" fill={color} opacity=".7" />
       <circle cx="28" cy="28" r="1.1" fill={color} opacity=".5" />
@@ -143,7 +143,7 @@ const modes = [
   { href: "/battles", title: "Case battles", note: "Up to 4 players · highest value takes all", icon: Swords, color: "#ff4d6d" },
   { href: "/upgrade", title: "Upgrader", note: "Aim higher · Boost and Defuse kit zones", icon: ArrowUpCircle, color: "#4e9dff" },
   { href: "/upgrade#contracts", title: "Contracts", note: "10 skins in, 1 higher rarity out", icon: FileSignature, color: "#a670ff" },
-  { href: "/rewards", title: "Free rewards", note: "Daily bonus, missions and levels", icon: Gift, color: "#ffa31a" },
+  { href: "/rewards", title: "Free rewards", note: "Daily bonus, missions and levels", icon: Gift, color: "#e8ad3e" },
   { href: "#bonus-cases", title: "Bonus cases", note: "68% bonus hit · rare CS2 item jackpots", icon: CircleDollarSign, color: "#56d5c7" },
   { href: "/arcade", title: "Arcade", note: "Tactical shooter vs bots · win wheel spins", icon: Crosshair, color: "#f6d477" },
   { href: "/pass", title: "Battle pass", note: "Free season pass · 30 tiers of rewards", icon: Crown, color: "#c9a7ff" }
@@ -164,19 +164,19 @@ function TrustStrip() {
       <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-white/[.07] bg-[#12141b] lg:grid-cols-4">
         {facts.map(([Icon, big, small], i) => (
           <div key={small} className={`flex items-center gap-3 p-4 ${i % 2 ? "border-l border-white/[.06]" : ""} ${i > 1 ? "border-t border-white/[.06] lg:border-t-0" : ""} ${i === 2 ? "lg:border-l" : ""}`}>
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#ffa31a]/10 text-[#ffa31a]"><Icon size={19} /></span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#e8ad3e]/10 text-[#e8ad3e]"><Icon size={19} /></span>
             <div className="min-w-0"><div className="font-black tabular-nums">{big}</div><div className="text-xs text-white/45">{small}</div></div>
           </div>
         ))}
       </div>
       {enabled && ready && !user && (
-        <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-[#ffa31a]/25 bg-gradient-to-r from-[#ffa31a]/[.12] via-[#ffa31a]/[.04] to-transparent p-4 md:px-6">
-          <Cloud size={26} className="text-[#ffa31a]" />
+        <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-[#e8ad3e]/25 bg-gradient-to-r from-[#e8ad3e]/[.12] via-[#e8ad3e]/[.04] to-transparent p-4 md:px-6">
+          <Cloud size={26} className="text-[#e8ad3e]" />
           <div className="min-w-0 flex-1">
             <div className="font-black">{tx("Keep your progress safe")}</div>
             <div className="text-sm text-white/55">{tx("Create a free account with your email: play from any device and join the real player ranking.")}</div>
           </div>
-          <Link href="/account" className="rounded-lg bg-[#ffa31a] px-5 py-2.5 text-sm font-black text-[#1a1206] transition hover:bg-[#ffb84d]">{tx("Create free account")}</Link>
+          <Link href="/account" className="rounded-lg bg-[#e8ad3e] px-5 py-2.5 text-sm font-black text-[#1a1306] transition hover:bg-[#f2c264]">{tx("Create free account")}</Link>
         </div>
       )}
     </section>
@@ -275,7 +275,7 @@ export default function Home() {
       {/* Game modes */}
       <section className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7" aria-label={tx("Game modes")}>
         {modes.map(({ href, title, note, icon: Icon, color }) => (
-          <Link key={title} href={href} onClick={href.startsWith("#") ? (e) => { e.preventDefault(); jump(hashTab[href.slice(1)]); } : undefined} className="group relative overflow-hidden rounded-xl border border-white/[.06] bg-[#151720] p-4 transition hover:-translate-y-0.5 hover:border-white/15">
+          <Link key={title} href={href} onClick={href.startsWith("#") ? (e) => { e.preventDefault(); jump(hashTab[href.slice(1)]); } : undefined} className="group relative overflow-hidden rounded-xl border border-white/[.06] bg-[#111c15] p-4 transition hover:-translate-y-0.5 hover:border-white/15">
             <span className="absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-25 blur-2xl transition group-hover:opacity-50" style={{ background: color }} />
             <Icon size={26} style={{ color }} className="relative" />
             <div className="relative mt-3 text-sm font-black uppercase tracking-[.06em]">{tx(title)}</div>
@@ -286,7 +286,7 @@ export default function Home() {
 
       {/* Case sections, one after another, each under a decorated title */}
       <section ref={stageRef} id="cases" className="scroll-mt-20 space-y-14" aria-label={tx("Cases")}>
-        <div className="relative z-30 -mx-1 rounded-xl lg:sticky lg:top-16 border border-white/[.06] bg-[#0d0e14]/90 p-2 backdrop-blur-xl">
+        <div className="relative z-30 -mx-1 rounded-xl lg:sticky lg:top-16 border border-white/[.06] bg-[#0a120d]/90 p-2 backdrop-blur-xl">
           <div className="flex flex-wrap items-center gap-2">
             <nav className="no-scrollbar flex w-full gap-1 overflow-x-auto sm:w-auto" aria-label={tx("Jump to a section")}>
               {tabs.map((t) => {
@@ -332,18 +332,18 @@ export default function Home() {
               <option value="price-desc">{tx("Price: high to low")}</option>
               <option value="return">{tx("Best average return")}</option>
             </select>
-            {filtering && <button type="button" onClick={clearFilters} className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-[#ffa31a] hover:bg-white/5">{tx("Clear filters")}</button>}
+            {filtering && <button type="button" onClick={clearFilters} className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-[#e8ad3e] hover:bg-white/5">{tx("Clear filters")}</button>}
           </div>
         </div>
 
         {!filtering && recommended.length > 0 && (
-          <section aria-labelledby="picked-title" className="rounded-2xl border border-[#ffa31a]/15 bg-[radial-gradient(60%_80%_at_0%_0%,rgba(255,163,26,.10),transparent)] p-3 md:p-4">
+          <section aria-labelledby="picked-title" className="rounded-2xl border border-[#e8ad3e]/15 bg-[radial-gradient(60%_80%_at_0%_0%,rgba(232,173,62,.10),transparent)] p-3 md:p-4">
             <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
               <div>
-                <h2 id="picked-title" className="display flex items-center gap-2 text-2xl font-black uppercase"><Sparkles size={18} className="text-[#ffa31a]" />{tx(" Picked for your balance")}</h2>
+                <h2 id="picked-title" className="display flex items-center gap-2 text-2xl font-black uppercase"><Sparkles size={18} className="text-[#e8ad3e]" />{tx(" Picked for your balance")}</h2>
                 <p className="text-xs text-white/45">{tx("Affordable cases up to 15 % of your ")}{formatMoney(state.coins)}{tx(" demo balance, best average return first, one per collection.")}</p>
               </div>
-              <Link href={`/compare?c=${recommended.slice(0, 3).map((c) => c.id).join(",")}`} className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-[#ffa31a] hover:underline"><Scale size={13} />{tx(" Compare the top 3")}</Link>
+              <Link href={`/compare?c=${recommended.slice(0, 3).map((c) => c.id).join(",")}`} className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-[#e8ad3e] hover:underline"><Scale size={13} />{tx(" Compare the top 3")}</Link>
             </div>
             <div className={grid}>{recommended.map(card)}</div>
           </section>
@@ -351,7 +351,7 @@ export default function Home() {
 
         {filtering ? (
           <Section id="results" title={tx("Results")} note={type === "all" ? "" : tx("Cases with {0}", [type.toLowerCase()])} count={matches.length}>
-            {matches.length ? <div className={grid}>{matches.map(card)}</div> : <p className="rounded-xl border border-dashed border-white/10 py-10 text-center text-sm text-white/45">{tx("No cases match. ")}<button type="button" className="font-semibold text-[#ffa31a]" onClick={clearFilters}>{tx("Clear filters")}</button></p>}
+            {matches.length ? <div className={grid}>{matches.map(card)}</div> : <p className="rounded-xl border border-dashed border-white/10 py-10 text-center text-sm text-white/45">{tx("No cases match. ")}<button type="button" className="font-semibold text-[#e8ad3e]" onClick={clearFilters}>{tx("Clear filters")}</button></p>}
           </Section>
         ) : tabs.map((t) => (
           <section key={t.id} id={t.id} className="sec-cv scroll-mt-32 overflow-x-clip" aria-labelledby={`${t.id}-title`}>
@@ -367,7 +367,7 @@ export default function Home() {
                           <div key={id} className="flex items-center gap-3 rounded-xl border px-4 py-3" style={{ borderColor: `${ev.accent}44`, background: `linear-gradient(110deg, ${ev.accent}1f, transparent 70%)` }}>
                             <CalendarClock size={18} style={{ color: ev.accent }} className="shrink-0" />
                             <div className="min-w-0">
-                              <div className="truncate font-bold">{ev.name} <span className="ml-1 inline-flex items-center gap-0.5 rounded bg-[#ffa31a] px-1.5 text-[11px] font-bold text-[#1a1206]"><Zap size={10} />{tx("XP ×2")}</span></div>
+                              <div className="truncate font-bold">{ev.name} <span className="ml-1 inline-flex items-center gap-0.5 rounded bg-[#e8ad3e] px-1.5 text-[11px] font-bold text-[#1a1306]"><Zap size={10} />{tx("XP ×2")}</span></div>
                               <div className="truncate text-xs text-white/50">{tx(eventKindLabel[ev.kind])}{tx(" event · ")}{tx(ev.tagline)}</div>
                             </div>
                             {rotation.endsAt && now !== null && <span className="ml-auto shrink-0 text-xs text-white/40">{tx("ends in ")}{formatCountdown(rotation.endsAt.getTime() - now)}</span>}
@@ -386,12 +386,12 @@ export default function Home() {
 
       {/* Top demo drops */}
       <section aria-labelledby="top-drops">
-        <SectionTitle id="top-drops" title={tx("Top drops · 24 h")} note={<>From simulated players <BotBadge /> · <Link href="/ranking" className="text-[#ffa31a] hover:underline">Ranking <ArrowRight size={11} className="inline" /></Link></>} />
+        <SectionTitle id="top-drops" title={tx("Top drops · 24 h")} note={<>From simulated players <BotBadge /> · <Link href="/ranking" className="text-[#e8ad3e] hover:underline">Ranking <ArrowRight size={11} className="inline" /></Link></>} />
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {topDrops.map((e) => {
             const color = e.skin.goldTier ? "#ffd23f" : rarityHex(e.skin.rarity);
             return (
-              <Link key={e.key} href={`/case/${e.caseItem.id}`} className="flex items-center gap-3 rounded-xl border border-white/[.06] bg-[#151720] p-2 transition hover:border-white/20" style={{ boxShadow: `inset 3px 0 0 ${color}` }}>
+              <Link key={e.key} href={`/case/${e.caseItem.id}`} className="flex items-center gap-3 rounded-xl border border-white/[.06] bg-[#111c15] p-2 transition hover:border-white/20" style={{ boxShadow: `inset 3px 0 0 ${color}` }}>
                 <ItemThumb skin={e.skin} className="h-12 w-14" />
                 <div className="min-w-0 flex-1 text-sm">
                   <div className="truncate font-semibold">{e.skin.weapon} | {e.skin.name}</div>

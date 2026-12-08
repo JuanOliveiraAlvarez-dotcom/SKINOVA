@@ -41,18 +41,18 @@ function UpCard({ skin, value, selected, disabled, onClick, badge, badgeColor, w
   return (
     <button
       type="button" onClick={onClick} disabled={disabled} aria-pressed={selected}
-      className={`group relative flex flex-col overflow-hidden rounded-xl border p-2 pb-2.5 text-left transition duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffa31a] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 ${selected ? "border-transparent" : "border-white/[.05] hover:border-white/15"}`}
-      style={{ background: `radial-gradient(90% 70% at 50% 30%, ${color}26, transparent 70%), #12131b`, boxShadow: selected ? `0 0 0 2px ${color}, 0 10px 24px -12px ${color}` : undefined }}
+      className={`group relative flex flex-col overflow-hidden rounded-xl border p-2 pb-2.5 text-left transition duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e8ad3e] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 ${selected ? "border-transparent" : "border-white/[.05] hover:border-white/15"}`}
+      style={{ background: `radial-gradient(90% 70% at 50% 30%, ${color}26, transparent 70%), #0f1913`, boxShadow: selected ? `0 0 0 2px ${color}, 0 10px 24px -12px ${color}` : undefined }}
     >
       {badge && <span className="absolute left-1.5 top-1.5 z-10 rounded px-1.5 py-0.5 text-[10px] font-black tabular-nums" style={{ color: badgeColor, background: `${badgeColor}1f` }}>{badge}</span>}
-      {selected && <span className="absolute right-1.5 top-1.5 z-10 grid h-5 w-5 place-items-center rounded-full text-[#0d0e14]" style={{ background: color }}><Check size={12} strokeWidth={3.5} /></span>}
+      {selected && <span className="absolute right-1.5 top-1.5 z-10 grid h-5 w-5 place-items-center rounded-full text-[#0a120d]" style={{ background: color }}><Check size={12} strokeWidth={3.5} /></span>}
       <div className="relative flex h-16 items-center justify-center">
         {/* eslint-disable-next-line @next/next/no-img-element -- local item render */}
         <img src={skin.image} alt="" loading="lazy" className="h-14 w-full object-contain drop-shadow-[0_8px_10px_rgba(0,0,0,.7)] transition duration-300 group-hover:scale-110" />
       </div>
       <div className="mt-1 truncate text-[10px] font-semibold text-white/45">{skin.weapon}</div>
       <div className="truncate text-xs font-bold text-white/85">{skin.name}</div>
-      <div className="mt-1 flex items-center justify-between gap-1"><span className="text-xs font-black tabular-nums text-[#ffa31a]">{formatMoney(value)}</span>{wear && <span className="rounded bg-white/[.07] px-1 text-[9px] font-black text-white/60" title={tx(wearName[wear])}>{wear}</span>}</div>
+      <div className="mt-1 flex items-center justify-between gap-1"><span className="text-xs font-black tabular-nums text-[#e8ad3e]">{formatMoney(value)}</span>{wear && <span className="rounded bg-white/[.07] px-1 text-[9px] font-black text-white/60" title={tx(wearName[wear])}>{wear}</span>}</div>
       <span className="absolute inset-x-0 bottom-0 h-[3px]" style={{ background: color }} />
     </button>
   );
@@ -62,7 +62,7 @@ function UpCard({ skin, value, selected, disabled, onClick, badge, badgeColor, w
 function StageCard({ title, color, empty, children, onClear }: { title: string; color: string; empty: string; children?: React.ReactNode; onClear?: () => void }) {
   const tx = useT();
   return (
-    <div className="relative flex min-h-[230px] flex-col overflow-hidden rounded-2xl border border-white/[.07] p-3 md:min-h-[300px] md:p-4" style={{ background: `radial-gradient(80% 60% at 50% 45%, ${color}22, transparent 70%), linear-gradient(180deg, #161823, #0f1017)` }}>
+    <div className="relative flex min-h-[230px] flex-col overflow-hidden rounded-2xl border border-white/[.07] p-3 md:min-h-[300px] md:p-4" style={{ background: `radial-gradient(80% 60% at 50% 45%, ${color}22, transparent 70%), linear-gradient(180deg, #161823, #0c1510)` }}>
       <div className="banner-floor pointer-events-none absolute inset-x-0 bottom-0 h-1/2 opacity-60" style={{ ["--floor" as string]: `${color}30` }} aria-hidden="true" />
       <div className="relative flex items-center justify-between">
         <span className="text-[10px] font-black uppercase tracking-[.2em]" style={{ color }}>{tx(title)}</span>
@@ -186,7 +186,7 @@ export function Upgrader() {
       <div className="rounded-2xl border border-dashed border-white/10 py-14 text-center">
         <ArrowUpCircle size={34} className="mx-auto text-white/25" />
         <p className="mt-2 font-semibold text-white/70">{tx("You need items in your collection first.")}</p>
-        <Link href="/" className="mt-3 inline-block rounded-lg bg-[#ffa31a] px-4 py-2 text-sm font-bold text-[#1a1206]">{tx("Open a case")}</Link>
+        <Link href="/" className="mt-3 inline-block rounded-lg bg-[#e8ad3e] px-4 py-2 text-sm font-bold text-[#1a1306]">{tx("Open a case")}</Link>
       </div>
     );
   }
@@ -215,11 +215,11 @@ export function Upgrader() {
   return (
     <div className="space-y-4">
       {/* ---------- stage ---------- */}
-      <section className="relative overflow-hidden rounded-3xl border border-white/[.07] bg-[#0d0e14] p-3 md:p-5" aria-label={tx("Upgrade")}>
+      <section className="relative overflow-hidden rounded-3xl border border-white/[.07] bg-[#0a120d] p-3 md:p-5" aria-label={tx("Upgrade")}>
         <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(520px 300px at 50% 40%, ${spin?.done ? (spin.outcome === "lose" ? "#ff4d4d" : spin.outcome === "boost" ? BOOST : spin.outcome === "defuse" ? DEFUSE : WIN) : WIN}1c, transparent 70%)` }} />
         <div className="relative grid grid-cols-2 items-center gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)_minmax(0,1fr)] lg:gap-5">
           {/* your items */}
-          <StageCard title={spin ? tx("Staked") : tx("Your items · {0}/{1}", [selected.length, MAX_UPGRADE_INPUTS])} color="#ffa31a" empty={tx("Pick up to {0} items from your collection below.", [MAX_UPGRADE_INPUTS])} onClear={selected.length && !spinning ? () => { setInputs([]); reset(); } : undefined}>
+          <StageCard title={spin ? tx("Staked") : tx("Your items · {0}/{1}", [selected.length, MAX_UPGRADE_INPUTS])} color="#e8ad3e" empty={tx("Pick up to {0} items from your collection below.", [MAX_UPGRADE_INPUTS])} onClear={selected.length && !spinning ? () => { setInputs([]); reset(); } : undefined}>
             {left.length ? (
               <>
                 <div className="relative h-28 w-full md:h-36" style={{ perspective: 600 }}>
@@ -234,7 +234,7 @@ export function Upgrader() {
                   })}
                 </div>
                 <div className="mt-2 w-full truncate text-xs font-bold text-white/70">{left.length === 1 ? `${left[0].skin.weapon} | ${left[0].skin.name}` : tx("{0} items", [left.length])}</div>
-                <div className="text-xl font-black tabular-nums text-[#ffa31a] md:text-2xl">{formatMoney(leftValue)}</div>
+                <div className="text-xl font-black tabular-nums text-[#e8ad3e] md:text-2xl">{formatMoney(leftValue)}</div>
               </>
             ) : undefined}
           </StageCard>
@@ -344,7 +344,7 @@ export function Upgrader() {
 
       {/* ---------- lists ---------- */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
-        <section className="rounded-2xl border border-white/[.07] bg-[#151720] p-3 md:p-4" aria-labelledby="up-inv">
+        <section className="rounded-2xl border border-white/[.07] bg-[#111c15] p-3 md:p-4" aria-labelledby="up-inv">
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <h2 id="up-inv" className="mr-auto text-sm font-black uppercase tracking-[.1em]">{tx("Your collection ")}<span className="font-semibold text-white/40">· {owned.length}</span></h2>
             <label className="relative w-full sm:w-44"><span className="sr-only">{tx("Search your items")}</span><Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" /><input className="field w-full py-1.5 pl-8 text-sm" placeholder={tx("Search…")} value={invQuery} onChange={(e) => setInvQuery(e.target.value)} /></label>
@@ -358,7 +358,7 @@ export function Upgrader() {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/[.07] bg-[#151720] p-3 md:p-4" aria-labelledby="up-target">
+        <section className="rounded-2xl border border-white/[.07] bg-[#111c15] p-3 md:p-4" aria-labelledby="up-target">
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <h2 id="up-target" className="mr-auto text-sm font-black uppercase tracking-[.1em]">{tx("Choose a target ")}{inputValue > 0 && <span className="font-semibold text-white/40">· {targets.length}</span>}</h2>
             <label className="relative w-full sm:w-44"><span className="sr-only">{tx("Search targets")}</span><Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" /><input className="field w-full py-1.5 pl-8 text-sm" placeholder={tx("Search…")} value={query} onChange={(e) => setQuery(e.target.value)} /></label>

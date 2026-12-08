@@ -57,7 +57,7 @@ export const CaseCard = memo(function CaseCard({ item, live = false, affordable 
   // The hover peek renders load only once the pointer reaches the tile (saves ~3 images per case).
   const [peek, setPeek] = useState(false);
   const event = events.find((e) => e.id === item.eventId);
-  const glow = event?.accent ?? toneGlow[item.tone] ?? "#ffa31a";
+  const glow = event?.accent ?? toneGlow[item.tone] ?? "#e8ad3e";
   const contain = item.imageFit === "contain";
   const { top, gold } = casePreview(item);
   return (
@@ -67,13 +67,13 @@ export const CaseCard = memo(function CaseCard({ item, live = false, affordable 
       onPointerEnter={() => setPeek(true)}
       onPointerMove={tilt}
       onPointerLeave={untilt}
-      className="case-tile group relative flex h-full flex-col items-center overflow-hidden rounded-2xl border border-white/[.05] px-2 pb-4 pt-3 text-center transition-[transform,border-color,box-shadow] duration-200 ease-out will-change-transform hover:border-white/[.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ffa31a]"
+      className="case-tile group relative flex h-full flex-col items-center overflow-hidden rounded-2xl border border-white/[.05] px-2 pb-4 pt-3 text-center transition-[transform,border-color,box-shadow] duration-200 ease-out will-change-transform hover:border-white/[.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e8ad3e]"
       style={{ ["--tile-glow" as string]: `${glow}55`, background: `radial-gradient(120% 80% at 50% 0%, ${glow}1f, transparent 60%), linear-gradient(180deg, #171925, #11121a)` }}
       aria-label={tx("{0}, {1} demo dollars. View contents and odds", [item.name, formatMoney(item.coinCost)])}
     >
       <span className="case-shine pointer-events-none absolute inset-0" aria-hidden="true" />
       <span className="case-glare pointer-events-none absolute inset-0 z-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
-      {live && <span className="absolute right-2 top-2 z-20 flex items-center gap-1 rounded-md bg-[#ffa31a] px-1.5 py-0.5 text-[10px] font-black uppercase text-[#1a1206]"><Zap size={10} />{tx(" XP ×2")}</span>}
+      {live && <span className="absolute right-2 top-2 z-20 flex items-center gap-1 rounded-md bg-[#e8ad3e] px-1.5 py-0.5 text-[10px] font-black uppercase text-[#1a1306]"><Zap size={10} />{tx(" XP ×2")}</span>}
       {item.community && <span className="absolute left-2 top-2 z-20 rounded-md px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider" style={{ color: groupColor[item.group ?? "community"], background: `${groupColor[item.group ?? "community"]}22` }}>{item.tag}</span>}
       {event && <span className="absolute left-2 top-2 z-20 rounded-md bg-black/50 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider" style={{ color: event.accent }}>{tx("Event")}</span>}
       {gold > 0 && (
@@ -127,7 +127,7 @@ export const CaseCard = memo(function CaseCard({ item, live = false, affordable 
         {gold > 0 && <span className="flex-1 bg-[#ffd23f]" />}
       </div>
       )}
-      <div className={`mt-2.5 inline-flex items-center rounded-lg px-4 py-1.5 text-sm font-black tabular-nums transition ${affordable ? "bg-[#ffa31a] text-[#1a1206] shadow-[0_6px_18px_-6px_rgba(255,163,26,.7)] group-hover:bg-[#ffb84d]" : "bg-white/[.06] text-white/45"}`}>
+      <div className={`mt-2.5 inline-flex items-center rounded-lg px-4 py-1.5 text-sm font-black tabular-nums transition ${affordable ? "bg-[#e8ad3e] text-[#1a1306] shadow-[0_6px_18px_-6px_rgba(232,173,62,.7)] group-hover:bg-[#f2c264]" : "bg-white/[.06] text-white/45"}`}>
         {formatMoney(item.coinCost)}
       </div>
       <div className="mt-1 text-[10px] font-semibold tabular-nums text-white/40">{caseReturnPercent(item).toFixed(0)}{tx("% return · ")}<span className="text-[#3fd18c]/80">{profitChance(item).toFixed(1)}{tx("% ≥ price")}</span></div>

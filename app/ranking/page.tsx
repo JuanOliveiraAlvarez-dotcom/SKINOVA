@@ -32,7 +32,7 @@ function PlayerTag({ player, bot }: { player: string; bot: boolean }) {
   const tx = useT();
   return bot
     ? <span className="inline-flex items-center gap-1 text-white/70"><Bot size={13} className="text-amber-200/70" />{player} <BotBadge /></span>
-    : <span className="text-[#ffc670]">{player} <span className="rounded bg-[#ffa31a]/10 px-1 text-[10px] font-bold uppercase">{tx("you")}</span></span>;
+    : <span className="text-[#f5cf80]">{player} <span className="rounded bg-[#e8ad3e]/10 px-1 text-[10px] font-bold uppercase">{tx("you")}</span></span>;
 }
 
 type Board = "drops" | "value" | "players";
@@ -73,10 +73,10 @@ export default function RankingPage() {
     <div className="space-y-5">
       <div>
         <h1 className="display text-4xl font-black">{tx("Ranking & activity")}</h1>
-        <p className="mt-1 text-sm text-white/50">{tx("Players tagged ")}<BotBadge />{tx(" are simulated by SKINOVA — not real people or real results. ")}<a href="/how-it-works" className="text-[#ffa31a] hover:underline">{tx("How it works")}</a></p>
+        <p className="mt-1 text-sm text-white/50">{tx("Players tagged ")}<BotBadge />{tx(" are simulated by SKINOVA — not real people or real results. ")}<a href="/how-it-works" className="text-[#e8ad3e] hover:underline">{tx("How it works")}</a></p>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <section className="rounded-2xl border border-white/10 bg-[#171923] p-4">
+        <section className="rounded-2xl border border-white/10 bg-[#14201a] p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex gap-1 rounded-lg border border-white/10 p-1" role="tablist">
               <button type="button" role="tab" aria-selected={board === "drops"} onClick={() => setBoard("drops")} className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold ${board === "drops" ? "bg-white/[.08]" : "text-white/55 hover:text-white"}`}><Trophy size={15} />{tx("Best drops")}</button>
@@ -114,7 +114,7 @@ export default function RankingPage() {
               <p className="mb-2 text-sm text-white/50">{tx("Total reference value of each collection. Bot collections are simulated and refresh daily.")}</p>
               <ol className="divide-y divide-white/[.06]">
                 {values.map((v, i) => (
-                  <li key={`${v.player}-${i}`} className={`flex items-center gap-3 py-2.5 ${v.bot ? "" : "rounded-lg bg-[#ffa31a]/[.05]"}`}>
+                  <li key={`${v.player}-${i}`} className={`flex items-center gap-3 py-2.5 ${v.bot ? "" : "rounded-lg bg-[#e8ad3e]/[.05]"}`}>
                     <span className="w-6 text-right font-bold tabular-nums text-white/45">{i + 1}</span>
                     {v.best ? <ItemThumb skin={v.best} className="h-12 w-14" /> : <span className="h-12 w-14 rounded-lg bg-white/5" />}
                     <div className="min-w-0 flex-1">
@@ -131,8 +131,8 @@ export default function RankingPage() {
             </>
           )}
         </section>
-        <section className="rounded-2xl border border-white/10 bg-[#171923] p-4">
-          <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Activity size={18} className="text-[#ffa31a]" />{tx("Recent openings")}</h2>
+        <section className="rounded-2xl border border-white/10 bg-[#14201a] p-4">
+          <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Activity size={18} className="text-[#e8ad3e]" />{tx("Recent openings")}</h2>
           <ul className="space-y-2">
             {recent.map((e) => (
               <li key={e.key} className="flex items-center gap-2.5 rounded-lg bg-black/20 p-1.5" style={{ boxShadow: `inset 3px 0 0 ${e.skin.goldTier ? "#f6d477" : rarityHex(e.skin.rarity)}` }}>

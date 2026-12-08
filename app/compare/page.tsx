@@ -65,11 +65,11 @@ export default function ComparePage() {
     <div className="space-y-5">
       <div>
         <Link href="/" className="inline-flex items-center gap-1 text-sm text-white/50 hover:text-white"><ArrowLeft size={15} />{tx(" All cases")}</Link>
-        <h1 className="display mt-1 flex items-center gap-2 text-4xl font-black"><Scale className="text-[#ffa31a]" />{tx(" Compare cases")}</h1>
+        <h1 className="display mt-1 flex items-center gap-2 text-4xl font-black"><Scale className="text-[#e8ad3e]" />{tx(" Compare cases")}</h1>
         <p className="text-sm text-white/55">{tx("Up to ")}{MAX}{tx(" cases side by side: price, average return, the odds of every rarity and the best items. The best value in each row is highlighted. Odds are the ones each case really uses; a probability is not a guarantee.")}</p>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#171923]">
+      <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#14201a]">
         <table className="w-full min-w-[560px] border-collapse text-sm">
           <caption className="sr-only">{tx("Case comparison")}</caption>
           <thead>
@@ -86,7 +86,7 @@ export default function ComparePage() {
                   <Link href={`/case/${c.id}`} className="group mt-2 block">
                     {/* eslint-disable-next-line @next/next/no-img-element -- local case art */}
                     <img src={c.image} alt="" className={`mx-auto h-24 ${c.imageFit === "contain" ? "w-auto object-contain" : "w-24 rounded-xl object-cover"} transition group-hover:scale-105`} />
-                    <div className="mt-1 truncate text-center text-xs font-black uppercase tracking-wide group-hover:text-[#ffa31a]">{c.name}</div>
+                    <div className="mt-1 truncate text-center text-xs font-black uppercase tracking-wide group-hover:text-[#e8ad3e]">{c.name}</div>
                   </Link>
                 </th>
               ))}
@@ -133,7 +133,7 @@ export default function ComparePage() {
                 <th scope="row" className="p-3" />
                 {picked.map((c) => (
                   <td key={c.id} className="p-3 text-center">
-                    <Link href={`/case/${c.id}`} className={`inline-block rounded-lg px-4 py-2 text-xs font-black uppercase tracking-wide ${!hydrated || state.coins >= c.coinCost ? "bg-[#ffa31a] text-[#1a1206]" : "bg-white/[.06] text-white/50"}`}>{tx("Open · ")}{formatMoney(c.coinCost)}</Link>
+                    <Link href={`/case/${c.id}`} className={`inline-block rounded-lg px-4 py-2 text-xs font-black uppercase tracking-wide ${!hydrated || state.coins >= c.coinCost ? "bg-[#e8ad3e] text-[#1a1306]" : "bg-white/[.06] text-white/50"}`}>{tx("Open · ")}{formatMoney(c.coinCost)}</Link>
                   </td>
                 ))}
                 {picked.length < MAX && <td />}

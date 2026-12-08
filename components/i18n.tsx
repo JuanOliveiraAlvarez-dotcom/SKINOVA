@@ -67,7 +67,7 @@ export function T({ children, v }: { children: string; v?: unknown[] }) {
 export function LangSwitch({ className = "" }: { className?: string }) {
   const { lang, setLang } = useLang();
   return (
-    <div className={`flex h-10 items-center rounded-lg border border-white/10 bg-[#151720] p-0.5 ${className}`} role="group" aria-label={lang === "es" ? "Idioma" : "Language"}>
+    <div className={`flex h-10 items-center rounded-lg border border-white/10 bg-[#111c15] p-0.5 ${className}`} role="group" aria-label={lang === "es" ? "Idioma" : "Language"}>
       {LANGS.map((l) => (
         <button key={l.id} type="button" onClick={() => setLang(l.id)} aria-pressed={lang === l.id} title={l.label} className={`h-full rounded-md px-2 text-[11px] font-black tracking-wider transition ${lang === l.id ? "bg-white/[.1] text-white" : "text-white/40 hover:text-white"}`}>
           {l.short}

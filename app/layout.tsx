@@ -6,6 +6,7 @@ import { DemoProvider } from "@/components/demo-store";
 import { ActivityTicker, MobileNav, SiteFooter, Toasts, TopBar } from "@/components/site-chrome";
 import { LangProvider, T } from "@/components/i18n";
 import { AccountProvider, AccountSync } from "@/components/account";
+import { JungleBackdrop } from "@/components/jungle";
 import { AdminConsole } from "@/components/admin-console";
 
 export const metadata: Metadata = {
@@ -17,18 +18,20 @@ export const metadata: Metadata = {
 const display = Barlow_Condensed({ subsets: ["latin"], weight: ["500", "600", "700", "800", "900"], variable: "--font-display", display: "swap" });
 const sans = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-sans", display: "swap" });
 
-export const viewport: Viewport = { themeColor: "#0d0e14", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#0a120d", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es" className={`${display.variable} ${sans.variable}`}>
       <body>
+        <JungleBackdrop />
+        <div className="relative z-[1]">
         <LangProvider>
         <DemoProvider>
         <AccountProvider>
           <AccountSync />
-          <div className="bg-[#ffa31a]/[.07] px-4 py-1 text-center text-[11px] text-white/50"><T>{"Independent CS2 simulator · Demo dollars only — no purchases, withdrawals or real value · not affiliated with Valve ·"}</T>{" "}
-            <Link href="/how-it-works" className="font-semibold text-[#ffa31a] hover:underline"><T>{"How it works"}</T></Link>
+          <div className="bg-[#e8ad3e]/[.07] px-4 py-1 text-center text-[11px] text-white/50"><T>{"Independent CS2 simulator · Demo dollars only — no purchases, withdrawals or real value · not affiliated with Valve ·"}</T>{" "}
+            <Link href="/how-it-works" className="font-semibold text-[#e8ad3e] hover:underline"><T>{"How it works"}</T></Link>
           </div>
           <TopBar />
           <ActivityTicker />
@@ -40,6 +43,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </AccountProvider>
         </DemoProvider>
         </LangProvider>
+        </div>
       </body>
     </html>
   );

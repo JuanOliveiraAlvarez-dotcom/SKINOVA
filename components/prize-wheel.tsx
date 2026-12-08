@@ -43,7 +43,7 @@ function Wheel({ kind }: { kind: WheelKind }) {
   const segs = segments(kind);
   const left = hydrated ? state.spins?.[kind] ?? 0 : 0;
   const gold = kind === "gold";
-  const accent = gold ? "#f6d477" : "#ffa31a";
+  const accent = gold ? "#f6d477" : "#e8ad3e";
 
   const go = () => {
     if (spinning) return;
@@ -71,7 +71,7 @@ function Wheel({ kind }: { kind: WheelKind }) {
   const pt = (a: number, r = R) => [150 + r * Math.sin((a * Math.PI) / 180), 150 - r * Math.cos((a * Math.PI) / 180)];
 
   return (
-    <section className="rounded-2xl border p-5" style={{ borderColor: `${accent}40`, background: gold ? "linear-gradient(160deg,#2a2410,#171923 55%)" : "linear-gradient(160deg,#2a1d0c,#171923 55%)" }}>
+    <section className="rounded-2xl border p-5" style={{ borderColor: `${accent}40`, background: gold ? "linear-gradient(160deg,#2a2410,#14201a 55%)" : "linear-gradient(160deg,#2a1d0c,#14201a 55%)" }}>
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
           <h2 className="display flex items-center gap-2 text-3xl font-black" style={{ color: gold ? accent : undefined }}>{gold && <Crown size={22} />}{tx(wheels[kind].name)}</h2>
@@ -83,7 +83,7 @@ function Wheel({ kind }: { kind: WheelKind }) {
       <div className="grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="relative mx-auto w-full max-w-[340px]">
           <svg viewBox="0 0 300 300" className="w-full drop-shadow-[0_20px_40px_rgba(0,0,0,.55)]" role="img" aria-label={tx(wheels[kind].name)}>
-            <circle cx="150" cy="150" r="149" fill="#0c0d12" stroke={accent} strokeOpacity=".6" strokeWidth="2" />
+            <circle cx="150" cy="150" r="149" fill="#09110c" stroke={accent} strokeOpacity=".6" strokeWidth="2" />
             <g style={{ transform: `rotate(${rotation}deg)`, transformOrigin: "150px 150px", transition: spinning ? `transform ${SPIN_MS}ms cubic-bezier(.12,.75,.12,1)` : "none" }}>
               {segs.map((s, i) => {
                 const [x0, y0] = pt(s.start);
@@ -93,16 +93,16 @@ function Wheel({ kind }: { kind: WheelKind }) {
                 const [lx, ly] = pt(mid, 92);
                 return (
                   <g key={i}>
-                    <path d={`M150 150 L${x0} ${y0} A${R} ${R} 0 ${large} 1 ${x1} ${y1} Z`} fill={s.prize.color} stroke="#0c0d12" strokeWidth="1.5" />
+                    <path d={`M150 150 L${x0} ${y0} A${R} ${R} 0 ${large} 1 ${x1} ${y1} Z`} fill={s.prize.color} stroke="#09110c" strokeWidth="1.5" />
                     {s.prize.chance >= 7 && <text x={lx} y={ly} fill="#fff" fontSize="11" fontWeight="900" textAnchor="middle" dominantBaseline="middle" transform={`rotate(${mid} ${lx} ${ly})`} style={{ textShadow: "0 1px 2px rgba(0,0,0,.6)" }}>{short(s.prize)}</text>}
                   </g>
                 );
               })}
               {Array.from({ length: 24 }, (_, i) => { const [x, y] = pt(i * 15, 146); return <circle key={i} cx={x} cy={y} r="2.2" fill={accent} opacity=".8" />; })}
             </g>
-            <circle cx="150" cy="150" r="30" fill="#12141c" stroke={accent} strokeWidth="3" />
+            <circle cx="150" cy="150" r="30" fill="#0f1a14" stroke={accent} strokeWidth="3" />
             <text x="150" y="151" fill={accent} fontSize="13" fontWeight="900" textAnchor="middle" dominantBaseline="middle">{gold ? "★" : "SKN"}</text>
-            <path d="M150 22 L139 0 L161 0 Z" fill="#fff" stroke="#0c0d12" strokeWidth="2" />
+            <path d="M150 22 L139 0 L161 0 Z" fill="#fff" stroke="#09110c" strokeWidth="2" />
           </svg>
         </div>
 
@@ -118,7 +118,7 @@ function Wheel({ kind }: { kind: WheelKind }) {
             </tbody>
           </table>
           <p className="mt-2 text-xs text-white/40">{tx("Each slice is drawn exactly as big as its chance. A probability is not a guarantee.")}</p>
-          <button type="button" onClick={go} disabled={!left || spinning} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-lg font-black text-[#1a1206] transition disabled:opacity-40" style={{ background: accent, boxShadow: left && !spinning ? `0 0 30px ${accent}55` : undefined }}>
+          <button type="button" onClick={go} disabled={!left || spinning} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-lg font-black text-[#1a1306] transition disabled:opacity-40" style={{ background: accent, boxShadow: left && !spinning ? `0 0 30px ${accent}55` : undefined }}>
             <Sparkles size={18} />{spinning ? tx("Spinning…") : left ? tx("Spin ({0} left)", [left]) : tx("No spins yet")}
           </button>
         </div>
@@ -130,7 +130,7 @@ function Wheel({ kind }: { kind: WheelKind }) {
             {win.kind === "item" ? <ItemThumb skin={skinById.get(win.skinId)!} className="h-16 w-24" />
               : win.kind === "case" ? (/* eslint-disable-next-line @next/next/no-img-element -- local case art */ <img src={caseById.get(win.caseId)?.image} alt="" className="h-16 w-24 object-contain" />)
                 : win.kind === "spin" ? <WheelIcon gold={win.wheel === "gold"} size={56} />
-                  : <span className="display text-4xl font-black text-[#ffa31a]">$</span>}
+                  : <span className="display text-4xl font-black text-[#e8ad3e]">$</span>}
             <div className="min-w-0">
               <div className="text-xs font-black uppercase tracking-wider" style={{ color: accent }}>{tx("You won")}</div>
               <div className="truncate text-lg font-black">
@@ -154,7 +154,7 @@ export function PrizeWheels() {
   return (
     <div className="space-y-5">
       <header>
-        <p className="text-xs font-black uppercase tracking-[.2em] text-[#ffa31a]">{tx("Rewards")}</p>
+        <p className="text-xs font-black uppercase tracking-[.2em] text-[#e8ad3e]">{tx("Rewards")}</p>
         <h1 className="display text-4xl font-black md:text-5xl">{tx("Prize wheels")}</h1>
         <p className="max-w-2xl text-white/55">{tx("Spins are earned by playing — they can't be bought. Every prize and its exact chance are listed next to each wheel before you spin.")}</p>
       </header>
@@ -163,8 +163,8 @@ export function PrizeWheels() {
         <Wheel kind="gold" />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Link href="/arcade" className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#171923] p-4 hover:border-white/25"><Crosshair className="text-[#ffa31a]" /><div><div className="font-semibold">{tx("Target rush")}</div><div className="text-sm text-white/50">{tx("Up to 3 spins per round, plus a gold spin at 60 points.")}</div></div></Link>
-        <Link href="/pass" className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#171923] p-4 hover:border-white/25"><Crown className="text-[#c9a7ff]" /><div><div className="font-semibold">{tx("Battle pass")}</div><div className="text-sm text-white/50">{tx("15 spins across the season, 4 of them on the gold wheel.")}</div></div></Link>
+        <Link href="/arcade" className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#14201a] p-4 hover:border-white/25"><Crosshair className="text-[#e8ad3e]" /><div><div className="font-semibold">{tx("Target rush")}</div><div className="text-sm text-white/50">{tx("Up to 3 spins per round, plus a gold spin at 60 points.")}</div></div></Link>
+        <Link href="/pass" className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#14201a] p-4 hover:border-white/25"><Crown className="text-[#c9a7ff]" /><div><div className="font-semibold">{tx("Battle pass")}</div><div className="text-sm text-white/50">{tx("15 spins across the season, 4 of them on the gold wheel.")}</div></div></Link>
       </div>
       <p className="text-xs text-white/40">{tx("Wheel prizes are demo balance, free case openings with the same public odds, and catalogue items — none has real value.")}</p>
     </div>

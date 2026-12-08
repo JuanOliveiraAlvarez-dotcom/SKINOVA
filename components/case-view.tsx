@@ -120,10 +120,10 @@ export function CaseView({ id }: { id: string }) {
       </div>
 
       <section className="relative overflow-hidden rounded-2xl border border-white/[.07] bg-[#11121a]" style={event ? { borderColor: `${event.accent}44` } : undefined}>
-        <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(520px 260px at 50% 38%, ${event?.accent ?? "#ffa31a"}26, transparent 70%)` }} />
+        <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(520px 260px at 50% 38%, ${event?.accent ?? "#e8ad3e"}26, transparent 70%)` }} />
         <div className="relative px-4 pb-6 pt-5 md:px-8">
           <div className="text-center">
-            {event && <div className="text-xs font-black uppercase tracking-[.14em]" style={{ color: event.accent }}>{tx(eventKindLabel[event.kind])}{tx(" event · ")}{event.name}{live && <span className="ml-2 inline-flex items-center gap-1 rounded bg-[#ffa31a] px-1.5 py-0.5 text-[10px] text-[#1a1206]"><Zap size={10} />{tx("XP ×")}{EVENT_XP_MULTIPLIER}</span>}</div>}
+            {event && <div className="text-xs font-black uppercase tracking-[.14em]" style={{ color: event.accent }}>{tx(eventKindLabel[event.kind])}{tx(" event · ")}{event.name}{live && <span className="ml-2 inline-flex items-center gap-1 rounded bg-[#e8ad3e] px-1.5 py-0.5 text-[10px] text-[#1a1306]"><Zap size={10} />{tx("XP ×")}{EVENT_XP_MULTIPLIER}</span>}</div>}
             <h1 className="display text-4xl font-black leading-none md:text-6xl">{item.name}</h1>
             <p className="mx-auto mt-1 max-w-xl text-sm text-white/50">{tx(item.description)} {item.featuredSkinIds.length}{tx(" items.")}</p>
           </div>
@@ -161,7 +161,7 @@ export function CaseView({ id }: { id: string }) {
                   if (result.kind === "item" && result.skin.goldTier && !reduceMotion) { window.setTimeout(() => setPhase({ kind: "gold", result }), 1000); return; }
                   const rank = rollRank(result);
                   sfx.reveal(rank);
-                  if (result.kind === "cash") { if (result.cash.kind !== "partial") sfx.coin(); if (result.cash.kind === "bonus") confetti(["#ffa31a", "#ffd27a", "#ffffff"]); }
+                  if (result.kind === "cash") { if (result.cash.kind !== "partial") sfx.coin(); if (result.cash.kind === "bonus") confetti(["#e8ad3e", "#ffd27a", "#ffffff"]); }
                   else if (rank >= 3) confetti(rank === 4 ? ["#f6d477", "#ffe7a3", "#ffffff"] : ["#eb4b4b", "#ff9b9b", "#ffffff"]);
                   window.setTimeout(() => {
                     // Demo-balance outcomes are credited as soon as they are revealed.
@@ -172,7 +172,7 @@ export function CaseView({ id }: { id: string }) {
               </div>
             ) : (
               <div className="relative">
-                <span className="absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40 blur-3xl" style={{ background: event?.accent ?? "#ffa31a" }} />
+                <span className="absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40 blur-3xl" style={{ background: event?.accent ?? "#e8ad3e" }} />
                 {/* eslint-disable-next-line @next/next/no-img-element -- local case art */}
                 <img src={item.image} alt={tx("{0} case", [item.name])} className={`float-case relative ${item.imageFit === "contain" ? "h-56 w-auto object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,.7)]" : "h-52 w-52 rounded-3xl object-cover shadow-[0_24px_40px_-10px_rgba(0,0,0,.8)] ring-1 ring-white/10"}`} />
               </div>
@@ -182,7 +182,7 @@ export function CaseView({ id }: { id: string }) {
           <div className="flex flex-col items-center gap-3">
             <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-black/30 p-1" role="group" aria-label={tx("How many cases to open")}>
               {Array.from({ length: MAX_MULTI_OPEN }, (_, i) => i + 1).map((n) => (
-                <button key={n} type="button" aria-pressed={count === n} disabled={busy} onClick={() => setCount(n)} className={`min-w-[44px] rounded-lg px-3 py-1.5 text-sm font-black tabular-nums transition disabled:opacity-40 ${count === n ? "bg-[#ffa31a] text-[#1a1206]" : "text-white/60 hover:bg-white/5 hover:text-white"}`}>×{n}</button>
+                <button key={n} type="button" aria-pressed={count === n} disabled={busy} onClick={() => setCount(n)} className={`min-w-[44px] rounded-lg px-3 py-1.5 text-sm font-black tabular-nums transition disabled:opacity-40 ${count === n ? "bg-[#e8ad3e] text-[#1a1306]" : "text-white/60 hover:bg-white/5 hover:text-white"}`}>×{n}</button>
               ))}
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3">
@@ -191,10 +191,10 @@ export function CaseView({ id }: { id: string }) {
                   {tx("Open free · battle pass ({0})", [freeLeft])}
                 </button>
               )}
-              <button type="button" onClick={() => start()} disabled={!hydrated || busy || !affordable} className="min-w-[240px] rounded-xl bg-[#ffa31a] px-8 py-4 text-base font-black uppercase tracking-[.06em] text-[#1a1206] shadow-[0_10px_30px_-8px_rgba(255,163,26,.7)] transition hover:bg-[#ffb84d] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none">
+              <button type="button" onClick={() => start()} disabled={!hydrated || busy || !affordable} className="min-w-[240px] rounded-xl bg-[#e8ad3e] px-8 py-4 text-base font-black uppercase tracking-[.06em] text-[#1a1306] shadow-[0_10px_30px_-8px_rgba(232,173,62,.7)] transition hover:bg-[#f2c264] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none">
                 {busy ? tx("Opening…") : count > 1 ? tx("Open ×{0} for {1}", [count, formatMoney(totalCost)]) : tx("Open for {0}", [formatMoney(item.coinCost)])}
               </button>
-              <button type="button" onClick={() => setFast(!fast)} aria-pressed={fast} className={`flex items-center gap-1.5 rounded-xl border px-4 py-4 text-sm font-bold uppercase tracking-wide transition ${fast ? "border-[#ffa31a]/60 bg-[#ffa31a]/10 text-[#ffc670]" : "border-white/10 text-white/55 hover:border-white/25"}`}><Zap size={15} />{tx("Fast")}</button>
+              <button type="button" onClick={() => setFast(!fast)} aria-pressed={fast} className={`flex items-center gap-1.5 rounded-xl border px-4 py-4 text-sm font-bold uppercase tracking-wide transition ${fast ? "border-[#e8ad3e]/60 bg-[#e8ad3e]/10 text-[#f5cf80]" : "border-white/10 text-white/55 hover:border-white/25"}`}><Zap size={15} />{tx("Fast")}</button>
             </div>
             {hydrated && !affordable && !busy && <p className="text-sm text-amber-200/80">{tx("Not enough demo balance")}{count > 1 ? tx(" for ×{0} (need {1} more)", [count, formatMoney(totalCost - state.coins)]) : ""}{tx(". Get more for free in ")}<Link href="/rewards" className="font-semibold underline">{tx("Rewards")}</Link>.</p>}
             {error && <p className="text-sm text-red-300">{tx(error)}</p>}
@@ -214,7 +214,7 @@ export function CaseView({ id }: { id: string }) {
             {[
               { label: "Drop worth ≥ price", value: formatChance(profitChance(item)), color: "#3fd18c", note: "items at or above the case price" },
               { label: "★ Knife / gloves", value: formatChance(pools.find((p) => p.tier === "Gold")?.chance ?? 0), color: "#ffd23f", note: "exclusive yellow drop" },
-              { label: "Average return", value: `${(odds.returnRate * 100).toFixed(1)}%`, color: "#ffa31a", note: tx("{0} per opening", [formatMoney(ev)]) }
+              { label: "Average return", value: `${(odds.returnRate * 100).toFixed(1)}%`, color: "#e8ad3e", note: tx("{0} per opening", [formatMoney(ev)]) }
             ].map((x) => (
               <div key={x.label} className="rounded-lg border border-white/[.07] bg-black/25 px-3 py-2 text-center" style={{ boxShadow: `inset 0 -2px 0 ${x.color}` }}>
                 <div className="truncate text-[11px] font-bold uppercase tracking-wide" style={{ color: x.color }}>{tx(x.label)}</div>
@@ -242,7 +242,7 @@ export function CaseView({ id }: { id: string }) {
                 <span className="text-xs text-white/45">{p.fallback ? `${tx(p.fallback)} · ` : ""}{p.weights ? tx("fixed odds per item") : tx("{0} each", [formatChance(itemChance(p))])}</span>
               </div>
               {p.fromCatalogue ? (
-                <details className="rounded-lg border border-white/[.07] bg-[#171923] p-3 text-sm text-white/55">
+                <details className="rounded-lg border border-white/[.07] bg-[#14201a] p-3 text-sm text-white/55">
                   <summary className="cursor-pointer">{tx("This case has no own ")}{tx(p.label)}{tx(" items — show the ")}{p.items.length}{tx(" possible catalogue items")}</summary>
                   <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{[...p.items].sort(byValue).map((s) => <ContentItem key={s.id} skin={s} chance={itemChance(p, s)} price={item.coinCost} />)}</div>
                 </details>
@@ -282,7 +282,7 @@ function ContentItem({ skin, chance, price }: { skin: Skin; chance: number; pric
   const tx = useT();
   const above = itemValue(skin.id) >= price;
   return (
-    <Link href={`/skin/${skin.id}`} className="relative block rounded-lg border border-white/[.06] bg-[#171923] p-1.5 transition hover:-translate-y-0.5 hover:border-white/20">
+    <Link href={`/skin/${skin.id}`} className="relative block rounded-lg border border-white/[.06] bg-[#14201a] p-1.5 transition hover:-translate-y-0.5 hover:border-white/20">
       {above && <span className="absolute right-2 top-2 z-10 rounded bg-[#3fd18c]/15 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-[#3fd18c] ring-1 ring-[#3fd18c]/30">{tx("≥ price")}</span>}
       <SkinArt skin={skin} />
       <div className="px-1 pt-2 text-xs text-white/50">{skin.weapon} · {weaponCategory(skin.weapon)}</div>
@@ -310,7 +310,7 @@ function ResultDialog({ roll, balanceBefore, balance, caseName, resolved, canOpe
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm">
-      <motion.div role="dialog" aria-modal="true" aria-labelledby="result-title" initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 220, damping: 18 }} className="relative w-full max-w-md rounded-2xl border bg-[#12131b] p-5 text-center shadow-2xl" style={{ borderColor: `${color}88`, boxShadow: `0 0 60px ${color}40` }}>
+      <motion.div role="dialog" aria-modal="true" aria-labelledby="result-title" initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 220, damping: 18 }} className="relative w-full max-w-md rounded-2xl border bg-[#0f1913] p-5 text-center shadow-2xl" style={{ borderColor: `${color}88`, boxShadow: `0 0 60px ${color}40` }}>
         <button type="button" onClick={onClose} aria-label={tx("Close result")} className="absolute right-3 top-3 rounded-lg p-1.5 text-white/50 hover:bg-white/5 hover:text-white"><X size={18} /></button>
         <div className="text-sm font-bold uppercase tracking-wider" style={{ color }}>{roll.kind === "cash" ? tx("Demo balance outcome") : skin!.goldTier ? tx("★ Rare gold drop") : tx("{0} drop", [skin!.rarity])}</div>
         {roll.kind === "cash" ? (
@@ -337,7 +337,7 @@ function ResultDialog({ roll, balanceBefore, balance, caseName, resolved, canOpe
 
         {resolved === null && skin ? (
           <div className="mt-4 grid gap-2">
-            <button type="button" onClick={onKeep} className="flex items-center justify-center gap-2 rounded-xl bg-[#ffa31a] px-4 py-3 text-base font-bold text-[#1a1206] hover:bg-[#ffb84d]"><Layers size={18} />{tx(" Add to collection")}</button>
+            <button type="button" onClick={onKeep} className="flex items-center justify-center gap-2 rounded-xl bg-[#e8ad3e] px-4 py-3 text-base font-bold text-[#1a1306] hover:bg-[#f2c264]"><Layers size={18} />{tx(" Add to collection")}</button>
             <button type="button" onClick={onSell} className="flex items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/85 hover:border-white/35"><Coins size={16} />{tx(" Sell for ")}{formatMoney(value)}</button>
             <p className="text-xs text-white/40">{tx("From ")}{caseName}{tx(". Selling adds the fictional dollar value to your balance. Closing this window keeps the item.")}</p>
           </div>
@@ -347,7 +347,7 @@ function ResultDialog({ roll, balanceBefore, balance, caseName, resolved, canOpe
               <Link href="/collection" className="rounded-xl border border-white/15 px-3 py-3 text-sm font-semibold hover:border-white/35">{tx("View collection")}</Link>
               <button type="button" onClick={onClose} className="rounded-xl border border-white/15 px-3 py-3 text-sm font-semibold hover:border-white/35">{tx("Back to case")}</button>
             </div>
-            <button type="button" onClick={onAgain} disabled={!canOpenAgain} className="rounded-xl bg-[#ffa31a] px-3 py-2.5 text-sm font-bold text-[#1a1206] hover:bg-[#ffb84d] disabled:opacity-40">{tx("Open again · ")}{formatMoney(cost)}</button>
+            <button type="button" onClick={onAgain} disabled={!canOpenAgain} className="rounded-xl bg-[#e8ad3e] px-3 py-2.5 text-sm font-bold text-[#1a1306] hover:bg-[#f2c264] disabled:opacity-40">{tx("Open again · ")}{formatMoney(cost)}</button>
           </div>
         )}
         <p className="mt-3 text-[10px] text-white/30">{tx("Free, fictional demo balance and items · not transferable · no economic value.")}</p>
@@ -376,13 +376,13 @@ function MultiResult({ phase, item, balance, canOpenAgain, onSell, onClose, onAg
         </div>
         <div className="flex flex-wrap gap-2">
           {unsold.length > 0 && <button type="button" onClick={() => onSell(unsold)} className="rounded-lg border border-white/15 px-3 py-2 text-xs font-black uppercase tracking-wide hover:border-white/40">{tx("Sell all · ")}{formatMoney(unsoldValue)}</button>}
-          <button type="button" onClick={onAgain} disabled={!canOpenAgain} className="rounded-lg bg-[#ffa31a] px-3 py-2 text-xs font-black uppercase tracking-wide text-[#1a1206] disabled:opacity-40">{tx("Open again · ")}{formatMoney(phase.cost)}</button>
+          <button type="button" onClick={onAgain} disabled={!canOpenAgain} className="rounded-lg bg-[#e8ad3e] px-3 py-2 text-xs font-black uppercase tracking-wide text-[#1a1306] disabled:opacity-40">{tx("Open again · ")}{formatMoney(phase.cost)}</button>
           <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-xs font-bold uppercase text-white/55 hover:bg-white/5 hover:text-white">{tx("Close")}</button>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {phase.rolls.map((r, i) => r.kind === "cash" ? (
-          <div key={i} className="rounded-xl border border-white/[.07] bg-[#171923] p-1.5">
+          <div key={i} className="rounded-xl border border-white/[.07] bg-[#14201a] p-1.5">
             <CashCard cash={r.cash} className="h-24" />
             <div className="px-1 pt-2 text-sm font-semibold">{tx(r.cash.label)}</div>
             <div className="px-1 text-sm font-bold text-[#3fd18c]">+{formatMoney(r.cash.amount)}{tx(" credited")}</div>

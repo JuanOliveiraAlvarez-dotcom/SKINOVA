@@ -63,7 +63,7 @@ export function UpgradeWheel({ chance, target, spin, onDone }: { chance: number;
   const lastTick = useRef(-1);
   const outcome = spin?.done ? spin.outcome : null;
   const saved = !!spin?.done && spin.saved;
-  const ringColor = saved ? SAVED : outcome === "win" ? WIN : outcome === "boost" ? BOOST : outcome === "defuse" ? DEFUSE : outcome === "lose" ? "#ff4d4d" : "#ffa31a";
+  const ringColor = saved ? SAVED : outcome === "win" ? WIN : outcome === "boost" ? BOOST : outcome === "defuse" ? DEFUSE : outcome === "lose" ? "#ff4d4d" : "#e8ad3e";
   const d0 = UPGRADE_DEFUSE_AT - UPGRADE_DEFUSE_ZONE / 2;
   return (
     <div className={`relative mx-auto aspect-square w-full max-w-[320px] ${outcome === "lose" && !saved ? "gold-shake" : ""}`}>
@@ -76,8 +76,8 @@ export function UpgradeWheel({ chance, target, spin, onDone }: { chance: number;
             <rect width="3.5" height="8" fill="#1a1608" />
           </pattern>
         </defs>
-        <circle cx="150" cy="150" r={R + 16} fill="#0d0e14" stroke="rgba(255,255,255,.06)" strokeWidth="2" />
-        <circle cx="150" cy="150" r={R} fill="none" stroke="#1d1f2b" strokeWidth="20" />
+        <circle cx="150" cy="150" r={R + 16} fill="#0a120d" stroke="rgba(255,255,255,.06)" strokeWidth="2" />
+        <circle cx="150" cy="150" r={R} fill="none" stroke="#1a2920" strokeWidth="20" />
         {Array.from({ length: 50 }, (_, i) => {
           const a = (i / 50) * Math.PI * 2;
           return <line key={i} x1={150 + Math.cos(a) * (R + 13)} y1={150 + Math.sin(a) * (R + 13)} x2={150 + Math.cos(a) * (R + (i % 5 ? 9 : 5))} y2={150 + Math.sin(a) * (R + (i % 5 ? 9 : 5))} stroke="rgba(255,255,255,.18)" strokeWidth={i % 5 ? 1 : 2} />;
@@ -122,7 +122,7 @@ export function UpgradeWheel({ chance, target, spin, onDone }: { chance: number;
       </motion.div>
 
       {/* center */}
-      <div className="absolute inset-[18%] grid place-items-center rounded-full border border-white/[.06] bg-[radial-gradient(circle_at_50%_35%,#1d2030,#0d0e14_70%)] text-center">
+      <div className="absolute inset-[18%] grid place-items-center rounded-full border border-white/[.06] bg-[radial-gradient(circle_at_50%_35%,#1a2c21,#0a120d_70%)] text-center">
         <AnimatePresence mode="wait">
           {saved ? (
             <motion.div key="saved" initial={{ y: -40, opacity: 0, rotate: -12 }} animate={{ y: 0, opacity: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} className="flex flex-col items-center">

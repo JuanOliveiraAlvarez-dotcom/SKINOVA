@@ -58,7 +58,7 @@ export default function HowItWorks() {
         <h1 className="display text-5xl font-black"><T>{"How it works"}</T></h1>
         <p className="mt-1 text-white/55"><T>{"Everything about your demo balance, odds, reference values and simulated players in one place."}</T></p>
       </div>
-      <section className="rounded-2xl border border-white/10 bg-[#151720] p-5">
+      <section className="rounded-2xl border border-white/10 bg-[#111c15] p-5">
         <h2 className="font-bold"><T>{"Case profiles"}</T></h2>
         <p className="mt-1 text-sm text-white/55"><T>{"Average return = what one opening gives back on average (items at their demo value), as a share of the case price."}</T></p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -68,14 +68,14 @@ export default function HowItWorks() {
               <div key={k} className="rounded-xl border border-white/10 bg-black/20 p-3 text-sm">
                 <div className="font-black uppercase tracking-wide"><T>{k}</T></div>
                 <div className="text-xs text-white/45"><T>{p.note}</T></div>
-                <div className="mt-2 text-2xl font-black text-[#ffa31a]">{Math.round(p.target * 100)}%</div>
+                <div className="mt-2 text-2xl font-black text-[#e8ad3e]">{Math.round(p.target * 100)}%</div>
                 <div className="text-xs text-white/45"><T>{"average return"}</T></div>
               </div>
             );
           })}
         </div>
       </section>
-      <section className="rounded-2xl border border-white/10 bg-[#151720] p-5">
+      <section className="rounded-2xl border border-white/10 bg-[#111c15] p-5">
         <h2 className="font-bold"><T>{"Exact odds of every case"}</T></h2>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-xs tabular-nums">
@@ -85,7 +85,7 @@ export default function HowItWorks() {
                 const o = caseOdds(c);
                 return (
                   <tr key={c.id} className="border-t border-white/[.06]">
-                    <td className="py-1.5 pr-2 font-semibold"><Link href={`/case/${c.id}`} className="hover:text-[#ffa31a]">{c.name}</Link></td>
+                    <td className="py-1.5 pr-2 font-semibold"><Link href={`/case/${c.id}`} className="hover:text-[#e8ad3e]">{c.name}</Link></td>
                     <td className="pr-2 text-white/55"><T>{o.category}</T></td>
                     <td className="pr-2 text-right">{formatMoney(c.coinCost)}</td>
                     {tiers.map((t) => { const p = o.pools.find((x) => x.tier === t.tier); return <td key={t.tier} className="pr-2 text-right">{p ? formatChance(p.chance) : "—"}</td>; })}
@@ -100,13 +100,13 @@ export default function HowItWorks() {
       </section>
       <div className="grid gap-3 md:grid-cols-2">
         {blocks.map(({ icon: Icon, title, body, ...rest }) => (
-          <section key={title} className="rounded-2xl border border-white/10 bg-[#151720] p-5">
-            <h2 className="flex items-center gap-2 font-bold"><Icon size={18} className="text-[#ffa31a]" /><T>{title}</T></h2>
+          <section key={title} className="rounded-2xl border border-white/10 bg-[#111c15] p-5">
+            <h2 className="flex items-center gap-2 font-bold"><Icon size={18} className="text-[#e8ad3e]" /><T>{title}</T></h2>
             <p className="mt-2 text-sm leading-relaxed text-white/60"><T v={"v" in rest ? (rest as { v: unknown[] }).v : undefined}>{body}</T></p>
           </section>
         ))}
       </div>
-      <Link href="/" className="inline-block rounded-xl bg-[#ffa31a] px-5 py-3 font-bold text-[#1a1206]"><T>{"Browse cases"}</T></Link>
+      <Link href="/" className="inline-block rounded-xl bg-[#e8ad3e] px-5 py-3 font-bold text-[#1a1306]"><T>{"Browse cases"}</T></Link>
     </div>
   );
 }

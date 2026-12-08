@@ -39,17 +39,17 @@ export function PlayersBoard() {
       </div>
       {failed ? <p className="py-8 text-center text-sm text-red-300">{tx("Could not load the ranking. Try again later.")}</p>
         : rows === null ? <div className="space-y-2">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-white/[.04]" />)}</div>
-        : rows.length === 0 ? <p className="py-8 text-center text-sm text-white/50">{tx("No registered players yet. ")}<Link href="/account" className="text-[#ffa31a] hover:underline">{tx("Be the first")}</Link></p>
+        : rows.length === 0 ? <p className="py-8 text-center text-sm text-white/50">{tx("No registered players yet. ")}<Link href="/account" className="text-[#e8ad3e] hover:underline">{tx("Be the first")}</Link></p>
         : (
           <ol className="divide-y divide-white/[.06]">
             {rows.map((r, i) => {
               const me = r.user_id === user?.id;
               return (
-                <li key={r.user_id} className={`flex items-center gap-3 px-1 py-2.5 ${me ? "rounded-lg bg-[#ffa31a]/[.07]" : ""}`}>
-                  <span className={`w-7 text-right font-black tabular-nums ${i < 3 ? "text-[#ffa31a]" : "text-white/45"}`}>{i + 1}</span>
+                <li key={r.user_id} className={`flex items-center gap-3 px-1 py-2.5 ${me ? "rounded-lg bg-[#e8ad3e]/[.07]" : ""}`}>
+                  <span className={`w-7 text-right font-black tabular-nums ${i < 3 ? "text-[#e8ad3e]" : "text-white/45"}`}>{i + 1}</span>
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/[.06] font-black uppercase">{r.display_name.charAt(0)}</span>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 truncate font-semibold">{r.display_name}<BadgeCheck size={14} className="shrink-0 text-[#ffa31a]" aria-label={tx("Registered player")} />{me && <span className="rounded bg-[#ffa31a]/10 px-1 text-[10px] font-bold uppercase text-[#ffc670]">{tx("you")}</span>}</div>
+                    <div className="flex items-center gap-1.5 truncate font-semibold">{r.display_name}<BadgeCheck size={14} className="shrink-0 text-[#e8ad3e]" aria-label={tx("Registered player")} />{me && <span className="rounded bg-[#e8ad3e]/10 px-1 text-[10px] font-bold uppercase text-[#f5cf80]">{tx("you")}</span>}</div>
                     <div className="text-xs text-white/45">{tx("Level {0} · {1} cases opened", [r.level, r.cases_opened.toLocaleString("en-US")])}</div>
                   </div>
                   <div className="shrink-0 text-right">
@@ -62,7 +62,7 @@ export function PlayersBoard() {
             })}
           </ol>
         )}
-      {!user && rows !== null && <p className="mt-3 text-sm text-white/50"><Link href="/account" className="font-semibold text-[#ffa31a] hover:underline">{tx("Create a free account")}</Link>{tx(" to appear in this ranking.")}</p>}
+      {!user && rows !== null && <p className="mt-3 text-sm text-white/50"><Link href="/account" className="font-semibold text-[#e8ad3e] hover:underline">{tx("Create a free account")}</Link>{tx(" to appear in this ranking.")}</p>}
     </div>
   );
 }

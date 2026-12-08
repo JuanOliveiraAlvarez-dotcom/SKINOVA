@@ -17,13 +17,13 @@ const percent = (chance: number) => `${(chance * 100).toLocaleString("en-US", { 
 
 function Token({ token }: { token: ReelToken }) {
   const tx = useT();
-  if (token.kind === "miss") return <div className="grid h-[112px] w-[128px] shrink-0 place-items-center rounded-xl border border-white/10 bg-[#151720] text-center"><div><div className="display text-lg font-black text-white/60">{tx("NO DROP")}</div><div className="mt-1 text-[9px] font-bold uppercase tracking-[.16em] text-white/30">{tx("demo result")}</div></div></div>;
+  if (token.kind === "miss") return <div className="grid h-[112px] w-[128px] shrink-0 place-items-center rounded-xl border border-white/10 bg-[#111c15] text-center"><div><div className="display text-lg font-black text-white/60">{tx("NO DROP")}</div><div className="mt-1 text-[9px] font-bold uppercase tracking-[.16em] text-white/30">{tx("demo result")}</div></div></div>;
   if (token.kind === "profit") {
-    return <div className="grid h-[112px] w-[128px] shrink-0 place-items-center rounded-xl border border-[#ffa31a]/35 bg-[#231a0b] text-center shadow-[0_0_24px_rgba(255,163,26,.1)]">
+    return <div className="grid h-[112px] w-[128px] shrink-0 place-items-center rounded-xl border border-[#e8ad3e]/35 bg-[#231a0b] text-center shadow-[0_0_24px_rgba(232,173,62,.1)]">
       <div><BadgeDollarSign className="mx-auto text-[#ffd27a]" size={28} /><div className="display mt-1 text-xl font-black text-[#ffd27a]">+${(token.profit / 100).toFixed(0)}</div><div className="text-[9px] font-bold uppercase tracking-[.16em] text-white/40">{tx("demo bonus")}</div></div>
     </div>;
   }
-  return <div className="w-[128px] shrink-0 rounded-xl border border-white/10 bg-[#151720] p-1.5">
+  return <div className="w-[128px] shrink-0 rounded-xl border border-white/10 bg-[#111c15] p-1.5">
     <ItemThumb skin={token.skin} className="h-[78px] w-full" />
     <div className="mt-1 truncate text-center text-[10px] font-bold">{token.skin.weapon}</div>
     <div className="truncate text-center text-[9px] text-white/45">{token.skin.name}</div>
@@ -36,7 +36,7 @@ function CaseVisual({ item }: { item: BonusCase }) {
   return <div className="relative mb-4 h-[166px] overflow-hidden rounded-xl border bg-[#11131b]" style={{ borderColor: `${item.accent}40`, background: `radial-gradient(ellipse at 50% 70%, ${item.accentSoft}, transparent 65%), linear-gradient(135deg,#202330,#101118 75%)` }}>
     <div className="absolute inset-0 opacity-30" style={{ backgroundImage: `linear-gradient(135deg, transparent 47%, ${item.accent}30 48%, transparent 49%), linear-gradient(45deg, transparent 47%, ${item.accent}20 48%, transparent 49%)`, backgroundSize: "34px 34px" }} />
     <div className="absolute inset-x-0 top-0 h-1" style={{ background: item.accent, boxShadow: `0 0 20px ${item.accent}` }} />
-    <div className="absolute left-3 top-3 rounded border px-2 py-1 text-[9px] font-black uppercase tracking-[.2em]" style={{ color: item.accent, borderColor: `${item.accent}45`, background: "#0d0e14cc" }}>{item.tier}</div>
+    <div className="absolute left-3 top-3 rounded border px-2 py-1 text-[9px] font-black uppercase tracking-[.2em]" style={{ color: item.accent, borderColor: `${item.accent}45`, background: "#0a120dcc" }}>{item.tier}</div>
     <div className="absolute right-3 top-3 text-[9px] font-bold uppercase tracking-[.18em] text-white/30">{tx("CS2 · BONUS DROP")}</div>
     <div className="absolute inset-x-0 bottom-2 mx-auto h-2/3 w-4/5 opacity-20 blur-2xl" style={{ background: item.accent }} />
     <div className="absolute inset-x-0 bottom-0 flex items-end justify-center">
@@ -120,13 +120,13 @@ export function BonusCases({ bare = false }: { bare?: boolean } = {}) {
   return <section id="bonus-cases" className="scroll-mt-28" aria-labelledby={bare ? undefined : "bonus-cases-title"} aria-label={bare ? tx("Bonus cases") : undefined}>
     {!bare && <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[.24em] text-[#ffa31a]"><span className="h-px w-6 bg-[#ffa31a]" />{tx("New mode · Demo dollars")}</div>
+        <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[.24em] text-[#e8ad3e]"><span className="h-px w-6 bg-[#e8ad3e]" />{tx("New mode · Demo dollars")}</div>
         <h2 id="bonus-cases-title" className="display mt-1 text-3xl font-black tracking-[.02em] md:text-4xl">{tx("Bonus cases")}</h2>
         <p className="mt-1 max-w-2xl text-sm text-white/45">{tx("Try for a clear demo-dollar bonus or a CS2 finish. Every outcome and probability is shown before opening.")}</p>
       </div>
-      <div className="rounded-lg border border-white/[.07] bg-[#151720] px-3 py-2 text-right">
+      <div className="rounded-lg border border-white/[.07] bg-[#111c15] px-3 py-2 text-right">
         <div className="text-[9px] font-bold uppercase tracking-[.16em] text-white/35">{tx("Demo balance")}</div>
-        <div className="text-sm font-black tabular-nums text-[#ffa31a]">{hydrated ? formatMoney(state.coins) : "—"}</div>
+        <div className="text-sm font-black tabular-nums text-[#e8ad3e]">{hydrated ? formatMoney(state.coins) : "—"}</div>
       </div>
     </div>}
 
@@ -146,7 +146,7 @@ export function BonusCases({ bare = false }: { bare?: boolean } = {}) {
           </div>
           <div className="my-3 h-px bg-white/[.07]" />
           <div className="space-y-2 text-[11px]">
-            <div className="flex items-center justify-between"><span className="text-white/50">+{(item.profit / 100).toFixed(0)}{tx(" demo dollars")}</span><strong className="text-[#ffa31a]">68%</strong></div>
+            <div className="flex items-center justify-between"><span className="text-white/50">+{(item.profit / 100).toFixed(0)}{tx(" demo dollars")}</span><strong className="text-[#e8ad3e]">68%</strong></div>
             <div className="flex items-center justify-between gap-2"><span className="truncate text-white/50">{better.weapon} | {better.name}</span><strong className="shrink-0 text-cyan-200">4%</strong></div>
             <div className="flex items-center justify-between gap-2"><span className="truncate text-white/50">{jackpot.weapon} | {jackpot.name}</span><strong className="shrink-0 text-[#f6d477]">{percent(jackpotChance)}</strong></div>
             <div className="flex items-center justify-between"><span className="text-white/50">{tx("No prize")}</span><strong className="text-white/65">{percent(missChance)}</strong></div>
@@ -156,7 +156,7 @@ export function BonusCases({ bare = false }: { bare?: boolean } = {}) {
             <span className="text-[9px] font-bold uppercase tracking-[.13em] text-white/40">{tx("Demo expected return")}</span>
             <span className="text-xs font-black text-white/75">95%</span>
           </div>
-          <button type="button" onClick={() => open(item)} disabled={!hydrated || !affordable || !!active} className="mt-3 flex w-full items-center justify-between rounded-lg px-3 py-3 text-xs font-black uppercase tracking-[.1em] text-[#0d0e14] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45" style={{ background: item.accent }}>
+          <button type="button" onClick={() => open(item)} disabled={!hydrated || !affordable || !!active} className="mt-3 flex w-full items-center justify-between rounded-lg px-3 py-3 text-xs font-black uppercase tracking-[.1em] text-[#0a120d] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45" style={{ background: item.accent }}>
             <span>{!hydrated ? tx("Loading…") : !affordable ? tx("Need {0} more", [formatMoney(item.cost - state.coins)]) : tx("Open bonus case")}</span><span>{formatMoney(item.cost)} <ArrowRight size={14} className="ml-1 inline" /></span>
           </button>
           <p className="mt-2 text-center text-[9px] leading-relaxed text-white/30">{tx("Free demo only · No cash, purchases, transfers or Steam items.")}</p>
@@ -175,7 +175,7 @@ export function BonusCases({ bare = false }: { bare?: boolean } = {}) {
             <h2 id="bonus-reveal-title" className="display mt-1 text-3xl font-black">{stage === "result" ? tx("Drop revealed") : tx("Opening case")}</h2>
           </div>
           <div ref={viewportRef} className="relative mt-5 overflow-hidden rounded-xl border border-white/10 bg-[#090a0f] py-3">
-            <div className="pointer-events-none absolute inset-y-0 left-1/2 z-10 w-[2px] -translate-x-1/2 bg-[#ffa31a] shadow-[0_0_18px_#ffa31a]" />
+            <div className="pointer-events-none absolute inset-y-0 left-1/2 z-10 w-[2px] -translate-x-1/2 bg-[#e8ad3e] shadow-[0_0_18px_#e8ad3e]" />
             <motion.div ref={reelRef} className="flex w-max gap-2 px-2" animate={{ x: targetX ?? 0 }} transition={{ duration: stage === "result" ? 0 : 3, ease: [0.08, 0.82, 0.16, 1] }} onAnimationComplete={() => { if (stage === "spinning" && targetX !== null) reveal(); }}>
               {tokens.map((token, index) => <div key={index} ref={index === WIN_INDEX ? targetRef : undefined} className="shrink-0"><Token token={token} /></div>)}
             </motion.div>

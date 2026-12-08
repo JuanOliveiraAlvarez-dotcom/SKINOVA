@@ -50,7 +50,7 @@ export function ItemTile({ skin, subtitle, selected, onClick, disabled, children
   const color = rarityColor(skin);
   const body = (
     <>
-      {selected && <span className="absolute right-2 top-2 z-10 grid h-5 w-5 place-items-center rounded-full bg-[#ffa31a] text-[#1a1206]"><Check size={13} strokeWidth={3} /></span>}
+      {selected && <span className="absolute right-2 top-2 z-10 grid h-5 w-5 place-items-center rounded-full bg-[#e8ad3e] text-[#1a1306]"><Check size={13} strokeWidth={3} /></span>}
       <SkinArt skin={skin} />
       <div className={`px-1 ${compact ? "pt-1.5" : "pt-2"}`}>
         <div className="truncate text-[11px] text-white/45">{skin.weapon}{wear ? ` · ${wearName[wear]}` : ""}</div>
@@ -61,7 +61,7 @@ export function ItemTile({ skin, subtitle, selected, onClick, disabled, children
       {children}
     </>
   );
-  const cls = `relative rounded-xl border bg-[#171923] p-1.5 text-left transition ${selected ? "border-[#ffa31a]/70 ring-1 ring-[#ffa31a]/40" : "border-white/[.07]"}`;
+  const cls = `relative rounded-xl border bg-[#14201a] p-1.5 text-left transition ${selected ? "border-[#e8ad3e]/70 ring-1 ring-[#e8ad3e]/40" : "border-white/[.07]"}`;
   const style = { boxShadow: `inset 0 -2px 0 ${color}` };
   return onClick ? (
     <button type="button" onClick={onClick} disabled={disabled} aria-pressed={selected} className={`${cls} hover:border-white/25 disabled:cursor-not-allowed disabled:opacity-40`} style={style}>{body}</button>

@@ -38,7 +38,7 @@ export default async function SkinPage({ params }: { params: Promise<{ id: strin
   return (
     <div className="space-y-6">
       <Link href="/collection#catalogue" className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/60 hover:text-white"><ArrowLeft size={16} /><T>{" All items"}</T></Link>
-      <section className="panel grid gap-6 p-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:p-8" style={{ background: `radial-gradient(600px 300px at 30% 50%, ${color}22, transparent 70%), #151720` }}>
+      <section className="panel grid gap-6 p-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:p-8" style={{ background: `radial-gradient(600px 300px at 30% 50%, ${color}22, transparent 70%), #111c15` }}>
         <SkinArt skin={skin} large />
         <div>
           <div className="text-sm font-bold uppercase tracking-[.18em]" style={{ color }}>{skin.goldTier ? "★ Knife / Gloves" : skin.rarity}</div>
@@ -68,7 +68,7 @@ export default async function SkinPage({ params }: { params: Promise<{ id: strin
               <p className="border-t border-white/[.05] px-3 py-2 text-[11px] text-white/45"><T>{"Each drop gets a float inside this skin's range. The better the wear, the rarer it is (base weights FN 3 · MW 9 · FT 20 · WW 28 · BS 40), counting only the wears this skin exists in. A probability is not a guarantee."}</T></p>
             </div>
           )}
-          <Link href="/upgrade" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold hover:border-white/35"><ArrowUpCircle size={16} className="text-[#ffa31a]" /><T>{" Aim for it in the upgrader"}</T></Link>
+          <Link href="/upgrade" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold hover:border-white/35"><ArrowUpCircle size={16} className="text-[#e8ad3e]" /><T>{" Aim for it in the upgrader"}</T></Link>
           <PriceNote className="mt-4" />
         </div>
       </section>

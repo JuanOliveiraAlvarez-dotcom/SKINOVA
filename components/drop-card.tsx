@@ -53,7 +53,7 @@ export function DropCard({ entry, width, height, state = "idle", hideGold = true
   return (
     <div
       className={`drop-tile relative shrink-0 overflow-hidden rounded-xl border transition-all duration-500 ${goldShown ? "gold-revealed" : ""} ${state === "win" ? `z-10 scale-[1.06] ${mystery ? "gold-charge" : "winner-flash"}` : ""} ${state === "dim" ? "opacity-30 saturate-50" : ""}`}
-      style={{ width, height, borderColor: `${color}${state === "win" ? "cc" : "33"}`, background: goldShown ? "radial-gradient(90% 80% at 50% 40%, #6b4a0055, #17120a 70%), #120e05" : `linear-gradient(180deg, #191b26 0%, #13141c 55%, ${color}2e 100%)`, ["--win" as string]: color }}
+      style={{ width, height, borderColor: `${color}${state === "win" ? "cc" : "33"}`, background: goldShown ? "radial-gradient(90% 80% at 50% 40%, #6b4a0055, #17120a 70%), #120e05" : `linear-gradient(180deg, #16231c 0%, #13141c 55%, ${color}2e 100%)`, ["--win" as string]: color }}
     >
       {mystery ? (
         <div className="absolute inset-1.5"><GoldMystery compact={compact} /></div>

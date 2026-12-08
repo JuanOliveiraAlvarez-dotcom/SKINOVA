@@ -42,11 +42,11 @@ export default function AdminPage() {
   if (!enabled || !ready) return <p className="text-white/50">{enabled ? tx("Loading…") : tx("Accounts are not available yet.")}</p>;
   if (!user || admin === false) {
     return (
-      <div className="mx-auto max-w-md rounded-2xl border border-white/10 bg-[#171923] p-6 text-center">
+      <div className="mx-auto max-w-md rounded-2xl border border-white/10 bg-[#14201a] p-6 text-center">
         <ShieldAlert size={36} className="mx-auto text-white/40" />
         <h1 className="display mt-2 text-3xl font-black">{tx("No access")}</h1>
         <p className="mt-1 text-white/55">{tx("This page is only for SKINOVA administrators.")}</p>
-        {!user && <Link href="/account" className="mt-4 inline-block rounded-lg bg-[#ffa31a] px-5 py-2.5 font-black text-[#1a1206]">{tx("Sign in")}</Link>}
+        {!user && <Link href="/account" className="mt-4 inline-block rounded-lg bg-[#e8ad3e] px-5 py-2.5 font-black text-[#1a1306]">{tx("Sign in")}</Link>}
       </div>
     );
   }
@@ -57,7 +57,7 @@ export default function AdminPage() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-[.2em] text-[#ffa31a]"><ShieldCheck size={14} />{tx("Administration")}</p>
+          <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-[.2em] text-[#e8ad3e]"><ShieldCheck size={14} />{tx("Administration")}</p>
           <h1 className="display text-4xl font-black">{tx("Ranking moderation")}</h1>
           <p className="text-sm text-white/55">{tx("Hide players with offensive names or impossible scores. Hidden players still see their own entry.")}</p>
         </div>
@@ -65,10 +65,10 @@ export default function AdminPage() {
       </header>
       {error && <p role="alert" className="rounded-lg border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">{tx(error)}</p>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-white/10 bg-[#171923] p-4"><div className="text-[11px] font-bold uppercase tracking-wider text-white/40">{tx("Players in ranking")}</div><div className="text-2xl font-black tabular-nums">{rows?.length ?? "—"}</div></div>
-        <div className="rounded-xl border border-white/10 bg-[#171923] p-4"><div className="text-[11px] font-bold uppercase tracking-wider text-white/40">{tx("Hidden")}</div><div className="text-2xl font-black tabular-nums">{rows ? hidden : "—"}</div></div>
+        <div className="rounded-xl border border-white/10 bg-[#14201a] p-4"><div className="text-[11px] font-bold uppercase tracking-wider text-white/40">{tx("Players in ranking")}</div><div className="text-2xl font-black tabular-nums">{rows?.length ?? "—"}</div></div>
+        <div className="rounded-xl border border-white/10 bg-[#14201a] p-4"><div className="text-[11px] font-bold uppercase tracking-wider text-white/40">{tx("Hidden")}</div><div className="text-2xl font-black tabular-nums">{rows ? hidden : "—"}</div></div>
       </div>
-      <div className="rounded-2xl border border-white/10 bg-[#171923] p-4">
+      <div className="rounded-2xl border border-white/10 bg-[#14201a] p-4">
         <label htmlFor="admin-search" className="sr-only">{tx("Search by name")}</label>
         <input id="admin-search" className="field mb-3 w-full sm:w-72" placeholder={tx("Search by name")} value={query} onChange={(e) => setQuery(e.target.value)} />
         {rows === null ? <div className="h-40 animate-pulse rounded-lg bg-white/[.04]" /> : (
@@ -80,7 +80,7 @@ export default function AdminPage() {
               <tbody>
                 {shown.map((r) => (
                   <tr key={r.user_id} className={`border-t border-white/[.06] ${r.hidden ? "opacity-50" : ""}`}>
-                    <td className="py-2.5 font-semibold">{r.display_name}{r.user_id === user.id && <span className="ml-1.5 rounded bg-[#ffa31a]/10 px-1 text-[10px] font-bold uppercase text-[#ffc670]">{tx("you")}</span>}</td>
+                    <td className="py-2.5 font-semibold">{r.display_name}{r.user_id === user.id && <span className="ml-1.5 rounded bg-[#e8ad3e]/10 px-1 text-[10px] font-bold uppercase text-[#f5cf80]">{tx("you")}</span>}</td>
                     <td className="tabular-nums">{r.level}</td>
                     <td className="tabular-nums">{formatUsd(coinsToUsd(r.collection_value))}</td>
                     <td className="tabular-nums">{r.cases_opened.toLocaleString("en-US")}</td>

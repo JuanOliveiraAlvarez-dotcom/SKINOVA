@@ -97,7 +97,7 @@ export const sfx = {
 };
 
 /** Short confetti burst. Skipped when the user prefers reduced motion. */
-export function confetti(colors: string[] = ["#ffa31a", "#f6d477", "#ffffff"], count = 90) {
+export function confetti(colors: string[] = ["#e8ad3e", "#f6d477", "#ffffff"], count = 90) {
   if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const layer = document.createElement("div");
   layer.setAttribute("aria-hidden", "true");

@@ -62,11 +62,11 @@ function AuthForms() {
 
   const tabs: [Mode, string][] = [["signin", "Sign in"], ["signup", "Create account"]];
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#171923] p-5 md:p-7">
+    <div className="rounded-2xl border border-white/10 bg-[#14201a] p-5 md:p-7">
       {mode !== "forgot" ? (
         <div className="mb-5 grid grid-cols-2 rounded-lg bg-black/30 p-1" role="tablist">
           {tabs.map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => { setMode(id); setError(null); setDone(null); }} className={`rounded-md py-2 text-sm font-bold transition ${mode === id ? "bg-[#ffa31a] text-[#1a1206]" : "text-white/55 hover:text-white"}`}>{tx(label)}</button>
+            <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => { setMode(id); setError(null); setDone(null); }} className={`rounded-md py-2 text-sm font-bold transition ${mode === id ? "bg-[#e8ad3e] text-[#1a1306]" : "text-white/55 hover:text-white"}`}>{tx(label)}</button>
           ))}
         </div>
       ) : (
@@ -83,13 +83,13 @@ function AuthForms() {
         )}
         {mode === "signup" && (
           <label className="flex items-start gap-2 text-sm text-white/60">
-            <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-1 accent-[#ffa31a]" />
-            <span>{tx("I accept the ")}<Link href="/terms" className="text-[#ffa31a] hover:underline">{tx("terms of use")}</Link>{tx(" and the ")}<Link href="/privacy" className="text-[#ffa31a] hover:underline">{tx("privacy policy")}</Link>.</span>
+            <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-1 accent-[#e8ad3e]" />
+            <span>{tx("I accept the ")}<Link href="/terms" className="text-[#e8ad3e] hover:underline">{tx("terms of use")}</Link>{tx(" and the ")}<Link href="/privacy" className="text-[#e8ad3e] hover:underline">{tx("privacy policy")}</Link>.</span>
           </label>
         )}
         {error && <Notice tone="error">{tx(error)}</Notice>}
         {done && <Notice tone="ok">{done}</Notice>}
-        <button type="submit" disabled={busy || !email} className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#ffa31a] py-3 font-black text-[#1a1206] transition hover:bg-[#ffb84d] disabled:opacity-50">
+        <button type="submit" disabled={busy || !email} className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#e8ad3e] py-3 font-black text-[#1a1306] transition hover:bg-[#f2c264] disabled:opacity-50">
           {mode === "signup" ? <UserPlus size={17} /> : mode === "forgot" ? <Mail size={17} /> : <KeyRound size={17} />}
           {busy ? tx("One moment…") : tx(mode === "signup" ? "Create free account" : mode === "forgot" ? "Send reset link" : "Sign in")}
         </button>
@@ -109,7 +109,7 @@ function NewPassword() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   return (
-    <form className="space-y-4 rounded-2xl border border-[#ffa31a]/30 bg-[#171923] p-5 md:p-7" onSubmit={async (e) => {
+    <form className="space-y-4 rounded-2xl border border-[#e8ad3e]/30 bg-[#14201a] p-5 md:p-7" onSubmit={async (e) => {
       e.preventDefault();
       if (password.length < 8) { setError("The password is too weak: use at least 8 characters."); return; }
       setBusy(true); setError(null);
@@ -118,7 +118,7 @@ function NewPassword() {
       <h2 className="display text-2xl font-black">{tx("Choose a new password")}</h2>
       <Field id="acc-new-password" label={tx("New password")} type="password" minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       {error && <Notice tone="error">{tx(error)}</Notice>}
-      <button disabled={busy} className="w-full rounded-lg bg-[#ffa31a] py-3 font-black text-[#1a1206] disabled:opacity-50">{busy ? tx("One moment…") : tx("Save new password")}</button>
+      <button disabled={busy} className="w-full rounded-lg bg-[#e8ad3e] py-3 font-black text-[#1a1306] disabled:opacity-50">{busy ? tx("One moment…") : tx("Save new password")}</button>
     </form>
   );
 }
@@ -151,15 +151,15 @@ function AccountPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-white/10 bg-[#171923] p-5 md:p-7">
+      <div className="rounded-2xl border border-white/10 bg-[#14201a] p-5 md:p-7">
         <div className="flex flex-wrap items-center gap-4">
-          <div className="grid h-14 w-14 place-items-center rounded-2xl bg-[#ffa31a] text-2xl font-black uppercase text-[#1a1206]">{(state.name || user.email).charAt(0)}</div>
+          <div className="grid h-14 w-14 place-items-center rounded-2xl bg-[#e8ad3e] text-2xl font-black uppercase text-[#1a1306]">{(state.name || user.email).charAt(0)}</div>
           <div className="min-w-0 flex-1">
-            <div className="display flex items-center gap-2 text-2xl font-black">{state.name}<BadgeCheck size={18} className="text-[#ffa31a]" aria-label={tx("Registered player")} /></div>
+            <div className="display flex items-center gap-2 text-2xl font-black">{state.name}<BadgeCheck size={18} className="text-[#e8ad3e]" aria-label={tx("Registered player")} /></div>
             <div className="truncate text-sm text-white/50">{user.email}</div>
             <SyncLabel status={sync} />
           </div>
-          {admin && <Link href="/admin" className="flex items-center gap-1.5 rounded-lg border border-[#ffa31a]/40 px-4 py-2 text-sm font-bold text-[#ffa31a] hover:bg-[#ffa31a]/10"><ShieldCheck size={15} />{tx("Admin panel")}</Link>}
+          {admin && <Link href="/admin" className="flex items-center gap-1.5 rounded-lg border border-[#e8ad3e]/40 px-4 py-2 text-sm font-bold text-[#e8ad3e] hover:bg-[#e8ad3e]/10"><ShieldCheck size={15} />{tx("Admin panel")}</Link>}
           <Link href="/profile" className="rounded-lg border border-white/10 px-4 py-2 text-sm font-bold hover:border-white/25">{tx("View profile")}</Link>
         </div>
         <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -169,7 +169,7 @@ function AccountPanel() {
         </dl>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-[#171923] p-5 md:p-7">
+      <div className="rounded-2xl border border-white/10 bg-[#14201a] p-5 md:p-7">
         <h2 className="display mb-4 text-xl font-black">{tx("Account settings")}</h2>
         {msg && <div className="mb-4"><Notice tone={msg.tone}>{tx(msg.text)}</Notice></div>}
         <div className="divide-y divide-white/[.06]">
@@ -181,7 +181,7 @@ function AccountPanel() {
               <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (pw.length < 8) { setMsg({ tone: "error", text: "The password is too weak: use at least 8 characters." }); return; } void act(async () => { await updatePassword(pw); setPw(null); }, "Password updated."); }}>
                 <label htmlFor="acc-change-pw" className="sr-only">{tx("New password")}</label>
                 <input id="acc-change-pw" type="password" autoComplete="new-password" className="field" placeholder={tx("At least 8 characters")} value={pw} onChange={(e) => setPw(e.target.value)} autoFocus />
-                <button disabled={busy} className="rounded-lg bg-[#ffa31a] px-4 text-sm font-bold text-[#1a1206] disabled:opacity-50">{tx("Save")}</button>
+                <button disabled={busy} className="rounded-lg bg-[#e8ad3e] px-4 text-sm font-bold text-[#1a1306] disabled:opacity-50">{tx("Save")}</button>
               </form>
             )}
           </div>
@@ -216,17 +216,17 @@ export default function AccountPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header>
-        <p className="text-xs font-black uppercase tracking-[.2em] text-[#ffa31a]">{tx("SKINOVA account")}</p>
+        <p className="text-xs font-black uppercase tracking-[.2em] text-[#e8ad3e]">{tx("SKINOVA account")}</p>
         <h1 className="display text-4xl font-black md:text-5xl">{user ? tx("Your account") : tx("Save your progress")}</h1>
         <p className="mt-1 max-w-2xl text-white/55">{tx("Accounts are free and optional. Without one, your demo profile stays in this browser.")}</p>
       </header>
       <div className="grid gap-6 lg:grid-cols-[1.1fr_.9fr]">
         <div>
           {!enabled ? (
-            <div className="rounded-2xl border border-white/10 bg-[#171923] p-6">
+            <div className="rounded-2xl border border-white/10 bg-[#14201a] p-6">
               <h2 className="display text-2xl font-black">{tx("Accounts are coming soon")}</h2>
               <p className="mt-2 text-white/55">{tx("Email sign-up is being switched on. Meanwhile you can play as a guest: everything is saved in this browser and will move to your account when you create it.")}</p>
-              <Link href="/" className="mt-4 inline-block rounded-lg bg-[#ffa31a] px-5 py-2.5 font-black text-[#1a1206]">{tx("Keep playing")}</Link>
+              <Link href="/" className="mt-4 inline-block rounded-lg bg-[#e8ad3e] px-5 py-2.5 font-black text-[#1a1306]">{tx("Keep playing")}</Link>
             </div>
           ) : !ready ? (
             <div className="h-72 animate-pulse rounded-2xl bg-white/[.04]" />
@@ -235,7 +235,7 @@ export default function AccountPage() {
         <aside className="space-y-3">
           {benefits.map(({ icon: Icon, title, text }) => (
             <div key={title} className="flex gap-3 rounded-xl border border-white/[.07] bg-white/[.02] p-4">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#ffa31a]/[.12] text-[#ffa31a]"><Icon size={19} /></span>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#e8ad3e]/[.12] text-[#e8ad3e]"><Icon size={19} /></span>
               <div><div className="font-bold">{tx(title)}</div><p className="text-sm text-white/50">{tx(text)}</p></div>
             </div>
           ))}
