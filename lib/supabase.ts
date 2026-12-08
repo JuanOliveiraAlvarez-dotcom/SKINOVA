@@ -91,6 +91,7 @@ export const auth = {
 
 // ---------- data (tables in supabase/schema.sql) ----------
 export type CloudProfile = { display_name: string; save: unknown; updated_at: string };
+export type AdminRow = LeaderRow & { updated_at: string; hidden: boolean };
 export type LeaderRow = { user_id: string; display_name: string; level: number; collection_value: number; cases_opened: number; aim_best: number };
 
 export const db = {
@@ -115,6 +116,16 @@ export const db = {
   /** Public ranking of real accounts (display names only, never emails). */
   async leaderboard(order: "collection_value" | "level" | "cases_opened" | "aim_best", limit = 50) {
     return call<LeaderRow[]>(`/rest/v1/leaderboard?select=user_id,display_name,level,collection_value,cases_opened,aim_best&order=${order}.desc&limit=${limit}`);
+  },
+  /** True only for accounts listed in public.admins with a confirmed email (checked by the database). */
+  async isAdmin(s: Session) {
+    return (await call<boolean>("/rest/v1/rpc/is_admin", { method: "POST", token: s.accessToken, body: "{}" })) === true;
+  },
+  async adminPlayers(s: Session) {
+    return call<AdminRow[]>("/rest/v1/rpc/admin_players", { method: "POST", token: s.accessToken, body: "{}" });
+  },
+  async adminSetHidden(s: Session, target: string, hide: boolean) {
+    await call("/rest/v1/rpc/admin_set_hidden", { method: "POST", token: s.accessToken, body: JSON.stringify({ target, hide }) });
   },
   /** Deletes the account and all its data (the SQL function only ever deletes the caller). */
   async deleteAccount(s: Session) {

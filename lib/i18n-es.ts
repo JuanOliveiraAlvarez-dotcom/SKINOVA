@@ -979,6 +979,21 @@ export const es: Record<string, string> = {
   "Create a free account with your email: play from any device and join the real player ranking.": "Crea una cuenta gratis con tu correo: juega desde cualquier dispositivo y entra en el ranking de jugadores reales.",
   "Target rush · free reflex minigame": "Target rush · minijuego de reflejos gratis",
   "SKINOVA is a fan-made CS2 collection simulator. It is not affiliated with, endorsed by or connected to Valve. There is nothing to buy: no deposits, purchases, withdrawals, trades or transfers, and nothing is ever sent to Steam. Your profile lives in this browser, or in your free account if you create one with your email.": "SKINOVA es un simulador de colecciones de CS2 hecho por fans. No está afiliado, respaldado ni relacionado con Valve. No hay nada que comprar: ni depósitos, compras, retiros, intercambios ni transferencias, y nunca se envía nada a Steam. Tu perfil se guarda en este navegador, o en tu cuenta gratuita si creas una con tu correo.",
+  "No access": "Sin acceso",
+  "This page is only for SKINOVA administrators.": "Esta página es solo para administradores de SKINOVA.",
+  "Administration": "Administración",
+  "Ranking moderation": "Moderación del ranking",
+  "Hide players with offensive names or impossible scores. Hidden players still see their own entry.": "Oculta jugadores con nombres ofensivos o puntuaciones imposibles. Los jugadores ocultos siguen viendo su propia entrada.",
+  "Refresh": "Actualizar",
+  "Players in ranking": "Jugadores en el ranking",
+  "Hidden": "Ocultos",
+  "Search by name": "Buscar por nombre",
+  "Player": "Jugador",
+  "Last save": "Último guardado",
+  "Show": "Mostrar",
+  "Hide": "Ocultar",
+  "No players found.": "No se han encontrado jugadores.",
+  "Admin panel": "Panel de administración",
 };
 
 /** Messages built at run time (toasts, balance history, errors): pattern → Spanish (groups may be translated too). */

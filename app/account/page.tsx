@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BadgeCheck, Cloud, Download, KeyRound, LogOut, Mail, MonitorSmartphone, ShieldCheck, Trash2, Trophy, UserPlus } from "lucide-react";
 import { SyncLabel, useAccount } from "@/components/account";
 import { useDemo } from "@/components/demo-store";
 import { formatMoney } from "@/lib/economy";
+import { db } from "@/lib/supabase";
 import { useT } from "@/components/i18n";
 
 type Mode = "signin" | "signup" | "forgot";
@@ -124,7 +125,9 @@ function NewPassword() {
 
 function AccountPanel() {
   const tx = useT();
-  const { user, sync, signOut, deleteAccount, updatePassword } = useAccount();
+  const { user, sync, signOut, deleteAccount, updatePassword, session } = useAccount();
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => { let live = true; session().then((s) => (s ? db.isAdmin(s) : false)).then((ok) => { if (live) setAdmin(ok); }).catch(() => {}); return () => { live = false; }; }, [session]);
   const { state, level, value } = useDemo();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pw, setPw] = useState<string | null>(null);
@@ -156,6 +159,7 @@ function AccountPanel() {
             <div className="truncate text-sm text-white/50">{user.email}</div>
             <SyncLabel status={sync} />
           </div>
+          {admin && <Link href="/admin" className="flex items-center gap-1.5 rounded-lg border border-[#ffa31a]/40 px-4 py-2 text-sm font-bold text-[#ffa31a] hover:bg-[#ffa31a]/10"><ShieldCheck size={15} />{tx("Admin panel")}</Link>}
           <Link href="/profile" className="rounded-lg border border-white/10 px-4 py-2 text-sm font-bold hover:border-white/25">{tx("View profile")}</Link>
         </div>
         <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
