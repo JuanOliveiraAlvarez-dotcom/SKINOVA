@@ -49,6 +49,7 @@ export default function ProfilePage() {
               <button className="rounded-lg bg-[#ffa31a] px-3 text-sm font-bold text-[#1a1206]">{tx("Save")}</button>
             </form>
           )}
+          {state.title && <p className="text-sm font-bold text-[#c9a7ff]">«{tx(state.title)}» <Link href="/pass" className="font-normal text-white/40 hover:text-white">{tx("change")}</Link></p>}
           {account.user ? (
             <p className="flex flex-wrap items-center gap-x-3 text-sm text-white/50"><span>{account.user.email}</span><SyncLabel status={account.sync} /></p>
           ) : (
