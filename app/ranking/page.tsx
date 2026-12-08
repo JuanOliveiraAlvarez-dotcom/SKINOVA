@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Activity, Bot, Gem, Trophy } from "lucide-react";
+import { Activity, Bot, Gem, Trophy, Users } from "lucide-react";
+import { PlayersBoard } from "@/components/players-board";
 import { caseById, skinById, useDemo } from "@/components/demo-store";
 import { BotBadge, Usd } from "@/components/price";
 import { ItemThumb, rarityHex } from "@/components/skin-art";
@@ -34,7 +35,7 @@ function PlayerTag({ player, bot }: { player: string; bot: boolean }) {
     : <span className="text-[#ffc670]">{player} <span className="rounded bg-[#ffa31a]/10 px-1 text-[10px] font-bold uppercase">{tx("you")}</span></span>;
 }
 
-type Board = "drops" | "value";
+type Board = "drops" | "value" | "players";
 
 export default function RankingPage() {
   const tx = useT();
@@ -80,6 +81,7 @@ export default function RankingPage() {
             <div className="flex gap-1 rounded-lg border border-white/10 p-1" role="tablist">
               <button type="button" role="tab" aria-selected={board === "drops"} onClick={() => setBoard("drops")} className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold ${board === "drops" ? "bg-white/[.08]" : "text-white/55 hover:text-white"}`}><Trophy size={15} />{tx("Best drops")}</button>
               <button type="button" role="tab" aria-selected={board === "value"} onClick={() => setBoard("value")} className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold ${board === "value" ? "bg-white/[.08]" : "text-white/55 hover:text-white"}`}><Gem size={15} />{tx("Collection value")}</button>
+              <button type="button" role="tab" aria-selected={board === "players"} onClick={() => setBoard("players")} className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold ${board === "players" ? "bg-white/[.08]" : "text-white/55 hover:text-white"}`}><Users size={15} />{tx("Real players")}</button>
             </div>
             {board === "drops" && (
               <div className="flex flex-wrap gap-1 rounded-lg border border-white/10 p-1" role="tablist" aria-label={tx("Period")}>
@@ -88,7 +90,7 @@ export default function RankingPage() {
             )}
           </div>
 
-          {board === "drops" ? (
+          {board === "players" ? <PlayersBoard /> : board === "drops" ? (
             <ol className="divide-y divide-white/[.06]">
               {ranking.map((e, i) => {
                 const color = e.skin.goldTier ? "#f6d477" : rarityHex(e.skin.rarity);
@@ -99,7 +101,7 @@ export default function RankingPage() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-semibold">{e.skin.weapon} | {e.skin.name}</div>
                       <div className="truncate text-sm"><span style={{ color }}>{e.skin.goldTier ? tx("★ Gold") : e.skin.rarity}</span><span className="text-white/45"> · <Link href={`/case/${e.caseItem.id}`} className="hover:underline">{e.caseItem.name}</Link></span></div>
-                      <div className="truncate text-sm"><PlayerTag player={e.player} bot={e.bot} /> <span className="text-xs text-white/40">· {now ? ago(now - e.at) : ""}</span></div>
+                      <div className="truncate text-sm"><PlayerTag player={e.player} bot={e.bot} /> <span className="text-xs text-white/40">· {now ? tx(ago(now - e.at)) : ""}</span></div>
                     </div>
                     <Usd skinId={e.skin.id} className="shrink-0 font-bold" />
                   </li>
@@ -137,7 +139,7 @@ export default function RankingPage() {
                 <ItemThumb skin={e.skin} />
                 <div className="min-w-0 flex-1 text-sm">
                   <div className="truncate font-semibold">{e.skin.weapon} | {e.skin.name}</div>
-                  <div className="truncate text-xs"><PlayerTag player={e.player} bot={e.bot} /> <span className="text-white/40">· {e.caseItem.name} · {now ? ago(now - e.at) : ""}</span></div>
+                  <div className="truncate text-xs"><PlayerTag player={e.player} bot={e.bot} /> <span className="text-white/40">· {e.caseItem.name} · {now ? tx(ago(now - e.at)) : ""}</span></div>
                 </div>
                 <Usd skinId={e.skin.id} className="shrink-0 text-xs font-semibold text-white/70" />
               </li>

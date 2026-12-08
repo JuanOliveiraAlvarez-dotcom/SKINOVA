@@ -9,10 +9,12 @@ import { formatMoney } from "@/lib/economy";
 import { ItemThumb, rarityHex } from "@/components/skin-art";
 import { tierOf, tierRank, tiers } from "@/lib/odds";
 import { useT } from "@/components/i18n";
+import { SyncLabel, useAccount } from "@/components/account";
 
 export default function ProfilePage() {
   const tx = useT();
   const { state, hydrated, level, value, rename, reset } = useDemo();
+  const account = useAccount();
   const [name, setName] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   if (!hydrated) return <p className="text-white/50">{tx("Loading…")}</p>;
@@ -47,7 +49,11 @@ export default function ProfilePage() {
               <button className="rounded-lg bg-[#ffa31a] px-3 text-sm font-bold text-[#1a1206]">{tx("Save")}</button>
             </form>
           )}
-          <p className="text-sm text-white/50">{tx("Saved in this browser · no account needed.")}</p>
+          {account.user ? (
+            <p className="flex flex-wrap items-center gap-x-3 text-sm text-white/50"><span>{account.user.email}</span><SyncLabel status={account.sync} /></p>
+          ) : (
+            <p className="text-sm text-white/50">{tx("Saved in this browser only.")}{account.enabled && <> <Link href="/account" className="font-semibold text-[#ffa31a] hover:underline">{tx("Create a free account to keep it safe")}</Link></>}</p>
+          )}
           <div className="mt-3 max-w-md">
             <div className="flex justify-between text-sm"><span className="font-semibold">{tx("Level ")}{level.level}</span><span className="text-white/50">{level.into}/{level.needed}{tx(" XP")}</span></div>
             <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#ffa31a]" style={{ width: `${(level.into / level.needed) * 100}%` }} /></div>

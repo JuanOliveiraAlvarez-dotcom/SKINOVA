@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpCircle, Box, Gift, Layers, Plus, Swords, Trophy, User, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowUpCircle, Box, Crosshair, Gift, Layers, LogIn, Plus, Swords, Trophy, User, Volume2, VolumeX, X } from "lucide-react";
+import { useAccount } from "@/components/account";
 import { onSoundChange, setSoundEnabled, sfx, soundEnabled } from "@/components/fx";
 import { formatMoney } from "@/lib/economy";
 import { useDemo } from "@/components/demo-store";
@@ -19,6 +20,7 @@ export const nav = [
   { href: "/upgrade", label: "Upgrade", icon: ArrowUpCircle, mobile: true },
   { href: "/collection", label: "Collection", icon: Layers, mobile: true },
   { href: "/rewards", label: "Rewards", icon: Gift, mobile: false },
+  { href: "/arcade", label: "Arcade", icon: Crosshair, mobile: false },
   { href: "/ranking", label: "Ranking", icon: Trophy, mobile: false },
   { href: "/profile", label: "Profile", icon: User, mobile: true }
 ];
@@ -50,6 +52,26 @@ function SoundToggle() {
   );
 }
 
+/** Sign-in button for guests; account chip once signed in. Hidden while accounts are not configured. */
+function AccountButton() {
+  const tx = useT();
+  const { enabled, ready, user, sync } = useAccount();
+  if (!enabled || !ready) return null;
+  if (!user) {
+    return (
+      <Link href="/account" className="flex h-10 items-center gap-2 rounded-lg border border-[#ffa31a]/40 px-3 text-sm font-bold text-[#ffa31a] transition hover:bg-[#ffa31a]/10" aria-label={tx("Sign in or create an account")}>
+        <LogIn size={16} /><span className="hidden sm:inline">{tx("Sign in")}</span>
+      </Link>
+    );
+  }
+  return (
+    <Link href="/account" className="relative grid h-10 w-10 place-items-center rounded-lg bg-[#ffa31a] text-base font-black uppercase text-[#1a1206]" aria-label={tx("Your account ({0})", [user.email])} title={user.email}>
+      {user.email.charAt(0)}
+      <span className={`absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-[#0d0e14] ${sync === "error" ? "bg-red-400" : "bg-emerald-400"}`} />
+    </Link>
+  );
+}
+
 export function TopBar() {
   const tx = useT();
   const path = usePathname();
@@ -72,7 +94,8 @@ export function TopBar() {
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <LangSwitch className="hidden sm:flex" />
-          <SoundToggle />
+          <span className="hidden sm:block"><SoundToggle /></span>
+          <AccountButton />
           <div className="flex h-10 items-stretch overflow-hidden rounded-lg border border-white/10 bg-[#151720]">
             <Link href="/profile" className="flex flex-col justify-center px-3 text-right" title={tx("Fictional demo-dollar balance — no cash value")}>
               <span className="block text-[9px] font-bold uppercase tracking-[.14em] text-white/40"><span className="hidden sm:inline">{tx("Demo ")}</span>{tx("balance")}</span>
@@ -176,16 +199,41 @@ export function Toasts() {
   );
 }
 
+const footerLinks: [string, [string, string][]][] = [
+  ["Play", [["/", "Cases"], ["/battles", "Battles"], ["/upgrade", "Upgrade"], ["/arcade", "Arcade"], ["/compare", "Compare cases"]]],
+  ["Community", [["/ranking", "Ranking"], ["/rewards", "Rewards"], ["/collection", "Collection"], ["/account", "Account"]]],
+  ["Company", [["/how-it-works", "How it works"], ["/privacy", "Privacy policy"], ["/terms", "Terms of use"]]]
+];
+
 export function SiteFooter() {
   const tx = useT();
   return (
     <footer className="mt-16 border-t border-white/[.07] bg-[#0b0c11] pb-20 lg:pb-0">
-      <div className="mx-auto grid max-w-[1500px] gap-4 px-4 py-8 text-sm text-white/45 md:grid-cols-[auto_1fr] md:items-start lg:px-6">
-        <Logo />
-        <div className="space-y-2 md:pl-8">
+      <div className="mx-auto grid max-w-[1500px] gap-8 px-4 pt-10 lg:grid-cols-[1.3fr_2fr] lg:px-6">
+        <div className="space-y-4">
+          <Logo />
+          <p className="max-w-sm text-sm text-white/50">{tx("The free CS2 case simulator with public odds. Open, upgrade and battle with demo dollars — no deposits, no real money.")}</p>
+          <div className="flex flex-wrap gap-2 text-[11px] font-bold uppercase tracking-wider text-white/45">
+            {["Public odds", "No real money", "Bots labelled"].map((b) => <span key={b} className="rounded-md border border-white/10 px-2 py-1">{tx(b)}</span>)}
+          </div>
+          <LangSwitch className="h-8 w-fit" />
+        </div>
+        <nav className="grid grid-cols-2 gap-6 sm:grid-cols-3" aria-label={tx("Footer")}>
+          {footerLinks.map(([title, links]) => (
+            <div key={title}>
+              <h3 className="mb-3 text-xs font-black uppercase tracking-[.16em] text-white/70">{tx(title)}</h3>
+              <ul className="space-y-2 text-sm">
+                {links.map(([href, label]) => <li key={href}><Link href={href} className="text-white/50 transition hover:text-[#ffa31a]">{tx(label)}</Link></li>)}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </div>
+      <div className="mx-auto mt-8 max-w-[1500px] border-t border-white/[.06] px-4 py-6 text-xs text-white/40 lg:px-6">
+        <div className="space-y-2">
           <p><strong className="text-white/70">{tx("SKINOVA is an independent CS2 collection simulator and is not affiliated with, endorsed by or connected to Valve.")}</strong>{tx(" CS2 names, item renders and case art belong to their owners; images come from the community CSGO-API catalogue.")}</p>
           <p>{tx("The dollar balance, cases and drops are a free demo with no real value. They cannot be bought, withdrawn, traded, transferred or sent to Steam. Every case shows its exact odds before opening and returns less than its price on average — a higher price is not a better deal. Dollar amounts are approximate market references from a fixed public snapshot, shown for information only; SKINOVA never buys or sells items for money. Rankings, live feeds and battle opponents include simulated bots, always tagged “sim bot”.")}</p>
-          <div className="flex flex-wrap items-center gap-3"><Link href="/how-it-works" className="font-semibold text-[#ffa31a] hover:underline">{tx("How it works: balance, odds, prices and bots")}</Link><LangSwitch className="h-8" /></div>
+          <p className="pt-2 text-white/30">© {new Date().getFullYear()} SKINOVA · {tx("Independent project")}</p>
         </div>
       </div>
     </footer>

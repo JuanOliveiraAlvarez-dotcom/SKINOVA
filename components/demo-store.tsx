@@ -1,9 +1,11 @@
 "use client";
 
-// Local demo profile. Everything lives in this browser's localStorage: no account, no server, no real value.
+// Demo profile. It lives in this browser's localStorage; with an account it is also saved to the cloud
+// (see components/account.tsx). Either way it is demo balance only, with no real value.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { achievements, type AchievementProgress } from "@/lib/achievements";
 import { cases, skins } from "@/lib/data/catalog";
+import { AIM_REWARDED_RUNS, aimReward, aimScoreCap } from "@/lib/aim";
 import { bonusCaseJackpotChance, bonusCaseSkin, bonusCases } from "@/lib/data/bonus-cases";
 import { formatMoney, itemValue } from "@/lib/economy";
 import { rollCase, tierOf, tierRank, type CaseRoll, type Tier } from "@/lib/odds";
@@ -54,6 +56,8 @@ export type DemoState = {
   favorites?: string[];
   /** Weekly challenge progress, reset each Monday with the event rotation. */
   weekly?: { week: string; progress: Partial<Record<WeeklyId, number>>; claimed: WeeklyId[] };
+  /** Target rush minigame: best score ever and today's rewarded runs. */
+  aim?: { best: number; day: string; rewarded: number; plays: number };
 };
 
 /** A result that is already decided and paid for, waiting for its animation to reveal it. */
@@ -264,12 +268,21 @@ function migrate(raw: Record<string, unknown>): DemoState {
 function load(): DemoState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return initialState();
-    const parsed = JSON.parse(raw);
-    if (parsed.version !== 1 && parsed.version !== 2) return initialState();
-    let state = migrate(parsed);
+    return raw ? parseSave(JSON.parse(raw)) : initialState();
+  } catch {
+    return initialState();
+  }
+}
+
+/** A saved profile (from this browser or from the account's cloud save) → a valid current state. */
+export function parseSave(parsed: unknown): DemoState {
+  try {
+    if (!parsed || typeof parsed !== "object") return initialState();
+    const p = parsed as Record<string, unknown> & { version?: number; start2500?: boolean };
+    if (p.version !== 1 && p.version !== 2) return initialState();
+    let state = migrate(p);
     // The starting balance went from $100 to $2,500: older profiles get the difference once.
-    if (!parsed.start2500) state = { ...addCoins(state, STARTING_COINS - OLD_STARTING_COINS, "Starting balance raised to $2,500", false), start2500: true };
+    if (!p.start2500) state = { ...addCoins(state, STARTING_COINS - OLD_STARTING_COINS, "Starting balance raised to $2,500", false), start2500: true };
     // Items that no longer exist in the catalogue are dropped.
     state.inventory = state.inventory.filter((i) => skinById.has(i.skinId));
     // Items saved before wears existed keep the wear their old price referred to.
@@ -296,6 +309,7 @@ export type BonusCaseResult = (BonusOutcome & { revealId: string }) | { error: s
 export type UpgradeResult = { won: boolean; chance: number; roll: number; target: Skin; outcome: UpgradeOutcome; boosted: boolean; defuseAmount: number; revealId: string; inputValue: number; streak: number[]; streakChances: number[]; streakItems: ClimbItem[]; prize: ClimbItem | null; targetWear: Wear | null; targetValue: number } | { error: string };
 export type ContractResult = { skin: Skin; wear?: Wear; float?: number } | { error: string };
 export type BattleOutcome = BattleResult | { error: string };
+export type AimResult = { reward: number; rewarded: boolean; best: boolean; runsLeft: number };
 
 type DemoApi = {
   state: DemoState;
@@ -324,6 +338,12 @@ type DemoApi = {
   claimSet: (id: string) => void;
   rename: (name: string) => void;
   reset: () => void;
+  /** Ends a Target rush round: pays the score reward (first runs of the day) and records the best score. */
+  finishAim: (score: number) => AimResult;
+  /** Replaces the whole profile (account sign-in / sign-out). null starts a fresh one. */
+  replaceSave: (save: unknown | null) => void;
+  /** The current profile, as saved. */
+  snapshot: () => DemoState;
 };
 
 const DemoContext = createContext<DemoApi | null>(null);
@@ -531,6 +551,29 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     return { ...result, revealId };
   }, [commit]);
 
+  const finishAim = useCallback((score: number): AimResult => {
+    const s = rollDay(ref.current);
+    const clean = Math.max(0, Math.min(aimScoreCap, Math.floor(score)));
+    const today = dayKey();
+    const aim = s.aim?.day === today ? s.aim : { best: s.aim?.best ?? 0, day: today, rewarded: 0, plays: 0 };
+    const rewarded = aim.rewarded < AIM_REWARDED_RUNS;
+    const reward = rewarded ? aimReward(clean) : 0;
+    const best = clean > aim.best;
+    commit((cur, notes) => {
+      let next: DemoState = { ...cur, aim: { best: Math.max(aim.best, clean), day: today, rewarded: aim.rewarded + (rewarded ? 1 : 0), plays: aim.plays + 1 } };
+      next = bump(next, "aim-1");
+      if (reward > 0) next = addCoins(next, reward, `Target rush: ${clean} points`);
+      return addXp(next, 10, notes);
+    });
+    return { reward, rewarded, best, runsLeft: Math.max(0, AIM_REWARDED_RUNS - aim.rewarded - (rewarded ? 1 : 0)) };
+  }, [commit]);
+
+  const replaceSave = useCallback((save: unknown | null) => {
+    const next = save ? parseSave(save) : initialState();
+    ref.current = next;
+    setState(next);
+  }, []);
+
   const api = useMemo<DemoApi>(() => ({
     state,
     hydrated,
@@ -592,8 +635,11 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       return { ...addCoins(s, set.reward, `Collection complete: ${set.name}`), claimedSets: [...s.claimedSets, id] };
     }),
     rename: (name) => commit((s) => ({ ...s, name: name.trim().slice(0, 24) || "Player" })),
-    reset: () => commit(() => initialState())
-  }), [state, hydrated, toasts, openCase, openMany, upgrade, contract, battle, commit]);
+    reset: () => commit(() => initialState()),
+    finishAim,
+    replaceSave,
+    snapshot: () => ref.current
+  }), [state, hydrated, toasts, openCase, openMany, upgrade, contract, battle, commit, finishAim, replaceSave]);
 
   return <DemoContext.Provider value={api}>{children}</DemoContext.Provider>;
 }

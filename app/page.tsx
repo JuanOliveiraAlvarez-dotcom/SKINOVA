@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, ArrowUpCircle, CalendarClock, CircleDollarSign, Coins, Crown, FileSignature, Gem, Gift, Hand, Landmark, Package, Scale, Search, Sparkles, Swords, Sword, Users, Zap, type LucideIcon } from "lucide-react";
+import { ArrowRight, ArrowUpCircle, BadgeCheck, CalendarClock, Cloud, Crosshair, Eye, ShieldCheck, CircleDollarSign, Coins, Crown, FileSignature, Gem, Gift, Hand, Landmark, Package, Scale, Search, Sparkles, Swords, Sword, Users, Zap, type LucideIcon } from "lucide-react";
 import { CaseCard, priceTier, priceTiers } from "@/components/case-card";
 import { HeroShowcase } from "@/components/hero-showcase";
 import { BonusCases } from "@/components/bonus-cases";
@@ -21,6 +21,7 @@ import { bonusCaseSkin, bonusCases } from "@/lib/data/bonus-cases";
 import { formatCountdown } from "@/lib/progression";
 import type { CaseItem, SkinCategory } from "@/types/catalog";
 import { useT } from "@/components/i18n";
+import { useAccount } from "@/components/account";
 
 const caseTypes = new Map(cases.map((c) => [c.id, new Set<SkinCategory>(skins.filter((s) => c.featuredSkinIds.includes(s.id)).map((s) => weaponCategory(s.weapon)))]));
 type TabId = "knife" | "glove" | "high-roller" | "community" | "classic" | "bonus" | "budget" | "standard" | "premium" | "events";
@@ -143,8 +144,43 @@ const modes = [
   { href: "/upgrade", title: "Upgrader", note: "Aim higher · Boost and Defuse kit zones", icon: ArrowUpCircle, color: "#4e9dff" },
   { href: "/upgrade#contracts", title: "Contracts", note: "10 skins in, 1 higher rarity out", icon: FileSignature, color: "#a670ff" },
   { href: "/rewards", title: "Free rewards", note: "Daily bonus, missions and levels", icon: Gift, color: "#ffa31a" },
-  { href: "#bonus-cases", title: "Bonus cases", note: "68% bonus hit · rare CS2 item jackpots", icon: CircleDollarSign, color: "#56d5c7" }
+  { href: "#bonus-cases", title: "Bonus cases", note: "68% bonus hit · rare CS2 item jackpots", icon: CircleDollarSign, color: "#56d5c7" },
+  { href: "/arcade", title: "Arcade", note: "Target rush · free reflex minigame", icon: Crosshair, color: "#f6d477" }
 ];
+
+/** Why SKINOVA can be trusted, in four facts, plus the account invitation for guests. */
+function TrustStrip() {
+  const tx = useT();
+  const { enabled, ready, user } = useAccount();
+  const facts: [LucideIcon, string, string][] = [
+    [Eye, tx("{0} cases", [cases.length]), tx("Exact odds shown before every opening")],
+    [Scale, "95–97 %", tx("Average return per case, always below 100 %")],
+    [ShieldCheck, tx("100 % free"), tx("Demo dollars only: no deposits or withdrawals")],
+    [BadgeCheck, tx("{0} items", [skins.length]), tx("CS2 catalogue, bots always labelled")]
+  ];
+  return (
+    <section aria-label={tx("Why SKINOVA")} className="space-y-3">
+      <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-white/[.07] bg-[#12141b] lg:grid-cols-4">
+        {facts.map(([Icon, big, small], i) => (
+          <div key={small} className={`flex items-center gap-3 p-4 ${i % 2 ? "border-l border-white/[.06]" : ""} ${i > 1 ? "border-t border-white/[.06] lg:border-t-0" : ""} ${i === 2 ? "lg:border-l" : ""}`}>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#ffa31a]/10 text-[#ffa31a]"><Icon size={19} /></span>
+            <div className="min-w-0"><div className="font-black tabular-nums">{big}</div><div className="text-xs text-white/45">{small}</div></div>
+          </div>
+        ))}
+      </div>
+      {enabled && ready && !user && (
+        <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-[#ffa31a]/25 bg-gradient-to-r from-[#ffa31a]/[.12] via-[#ffa31a]/[.04] to-transparent p-4 md:px-6">
+          <Cloud size={26} className="text-[#ffa31a]" />
+          <div className="min-w-0 flex-1">
+            <div className="font-black">{tx("Keep your progress safe")}</div>
+            <div className="text-sm text-white/55">{tx("Create a free account with your email: play from any device and join the real player ranking.")}</div>
+          </div>
+          <Link href="/account" className="rounded-lg bg-[#ffa31a] px-5 py-2.5 text-sm font-black text-[#1a1206] transition hover:bg-[#ffb84d]">{tx("Create free account")}</Link>
+        </div>
+      )}
+    </section>
+  );
+}
 
 export default function Home() {
   const tx = useT();
@@ -233,9 +269,10 @@ export default function Home() {
   return (
     <div className="space-y-10">
       <HeroShowcase />
+      <TrustStrip />
 
       {/* Game modes */}
-      <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" aria-label={tx("Game modes")}>
+      <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label={tx("Game modes")}>
         {modes.map(({ href, title, note, icon: Icon, color }) => (
           <Link key={title} href={href} onClick={href.startsWith("#") ? (e) => { e.preventDefault(); jump(hashTab[href.slice(1)]); } : undefined} className="group relative overflow-hidden rounded-xl border border-white/[.06] bg-[#151720] p-4 transition hover:-translate-y-0.5 hover:border-white/15">
             <span className="absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-25 blur-2xl transition group-hover:opacity-50" style={{ background: color }} />

@@ -12,7 +12,7 @@ const blocks = [
   {
     icon: ShieldCheck,
     title: "A free, independent simulator",
-    body: "SKINOVA is a fan-made CS2 collection simulator. It is not affiliated with, endorsed by or connected to Valve. There is nothing to buy: no deposits, purchases, withdrawals, trades or transfers, and nothing is ever sent to Steam. Your profile lives in this browser only."
+    body: "SKINOVA is a fan-made CS2 collection simulator. It is not affiliated with, endorsed by or connected to Valve. There is nothing to buy: no deposits, purchases, withdrawals, trades or transfers, and nothing is ever sent to Steam. Your profile lives in this browser, or in your free account if you create one with your email."
   },
   {
     icon: Coins,
