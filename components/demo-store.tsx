@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { achievements, type AchievementProgress } from "@/lib/achievements";
 import { cases, skins } from "@/lib/data/catalog";
 import { AIM_REWARDED_RUNS, aimReward, aimScoreCap } from "@/lib/aim";
+import { spin as spinPrize, type WheelKind, type WheelWin } from "@/lib/wheel";
 import { PASS_TIERS, PASS_XP_PER_TIER, passTier, passTitles, passXp, seasonKey, seasonNumber, seasonRewards } from "@/lib/battle-pass";
 import { bonusCaseJackpotChance, bonusCaseSkin, bonusCases } from "@/lib/data/bonus-cases";
 import { formatMoney, itemValue } from "@/lib/economy";
@@ -21,7 +22,7 @@ import type { CaseItem, Skin } from "@/types/catalog";
 
 const STORAGE_KEY = "skinova-demo-profile-v1";
 
-export type ItemSource = "case" | "level" | "upgrade" | "contract" | "battle" | "admin";
+export type ItemSource = "case" | "level" | "upgrade" | "contract" | "battle" | "admin" | "wheel";
 export type InventoryItem = { uid: string; skinId: string; caseId: string | null; source: ItemSource; at: number; wear?: Wear; float?: number };
 export type CoinEntry = { at: number; amount: number; reason: string; balance: number };
 export type DropRecord = { uid: string; skinId: string; caseId: string; at: number; outcome: "kept" | "sold"; wear?: Wear; float?: number };
@@ -66,6 +67,8 @@ export type DemoState = {
   /** Profile titles unlocked on the battle pass, and the one shown. */
   titles?: string[];
   title?: string | null;
+  /** Prize-wheel spins earned (Target rush, battle pass). */
+  spins?: { basic: number; gold: number };
 };
 
 /** A result that is already decided and paid for, waiting for its animation to reveal it. */
@@ -144,6 +147,13 @@ function passBump(s: DemoState, amount: number, notes?: string[]): DemoState {
   return { ...s, pass: { ...p, xp } };
 }
 
+/** Adds (or removes) prize-wheel spins. */
+function addSpins(s: DemoState, wheel: WheelKind, count: number): DemoState {
+  const spins = { basic: 0, gold: 0, ...s.spins };
+  spins[wheel] = Math.max(0, spins[wheel] + count);
+  return { ...s, spins };
+}
+
 /** Pays one battle pass tier. */
 function payTier(s: DemoState, tier: number): DemoState {
   const r = seasonRewards()[tier - 1];
@@ -152,6 +162,7 @@ function payTier(s: DemoState, tier: number): DemoState {
   if (r.kind === "case") next = { ...next, freeCases: { ...next.freeCases, [r.caseId]: (next.freeCases?.[r.caseId] ?? 0) + 1 } };
   if (r.kind === "item" && skinById.has(r.skinId)) next = addItems(next, [{ skinId: r.skinId, caseId: null, source: "level" }]);
   if (r.kind === "title") next = { ...next, titles: [...new Set([...(next.titles ?? []), r.title])] };
+  if (r.kind === "spin") next = addSpins(next, r.wheel, r.count);
   // The last tier also unlocks the season legend title.
   if (tier === PASS_TIERS) next = { ...next, titles: [...new Set([...(next.titles ?? []), passTitles[PASS_TIERS].replace("{0}", String(seasonNumber()))])] };
   return { ...next, pass: { ...next.pass!, claimed: [...next.pass!.claimed, tier] } };
@@ -343,7 +354,8 @@ export type BonusCaseResult = (BonusOutcome & { revealId: string }) | { error: s
 export type UpgradeResult = { won: boolean; chance: number; roll: number; target: Skin; outcome: UpgradeOutcome; boosted: boolean; defuseAmount: number; revealId: string; inputValue: number; streak: number[]; streakChances: number[]; streakItems: ClimbItem[]; prize: ClimbItem | null; targetWear: Wear | null; targetValue: number } | { error: string };
 export type ContractResult = { skin: Skin; wear?: Wear; float?: number } | { error: string };
 export type BattleOutcome = BattleResult | { error: string };
-export type AimResult = { reward: number; rewarded: boolean; best: boolean; runsLeft: number };
+export type AimResult = { reward: { basic: number; gold: number }; rewarded: boolean; best: boolean; runsLeft: number };
+export type WheelResult = { index: number; win: WheelWin } | { error: string };
 /** Changes an administrator can make to their own demo profile from the command console. */
 export type AdminOp =
   | { kind: "coins"; amount: number }
@@ -354,7 +366,8 @@ export type AdminOp =
   | { kind: "freeCase"; caseId: string; count: number }
   | { kind: "pass"; tier: number }
   | { kind: "resetDaily" }
-  | { kind: "title"; title: string };
+  | { kind: "title"; title: string }
+  | { kind: "spins"; wheel: WheelKind; count: number };
 
 type DemoApi = {
   state: DemoState;
@@ -394,6 +407,8 @@ type DemoApi = {
   setTitle: (title: string | null) => void;
   /** Admin console: applies a change to this profile (the console is only shown to administrators). */
   adminRun: (op: AdminOp) => void;
+  /** Spends one earned spin of a prize wheel; the prize is decided and paid now, the toast waits for the animation. */
+  spinWheel: (kind: WheelKind) => WheelResult;
   /** The current profile, as saved. */
   snapshot: () => DemoState;
 };
@@ -623,12 +638,13 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const today = dayKey();
     const aim = s.aim?.day === today ? s.aim : { best: s.aim?.best ?? 0, day: today, rewarded: 0, plays: 0 };
     const rewarded = aim.rewarded < AIM_REWARDED_RUNS;
-    const reward = rewarded ? aimReward(clean) : 0;
+    const reward = rewarded ? aimReward(clean) : { basic: 0, gold: 0 };
     const best = clean > aim.best;
     commit((cur, notes) => {
       let next: DemoState = { ...cur, aim: { best: Math.max(aim.best, clean), day: today, rewarded: aim.rewarded + (rewarded ? 1 : 0), plays: aim.plays + 1 } };
       next = bump(next, "aim-1");
-      if (reward > 0) next = addCoins(next, reward, `Target rush: ${clean} points`);
+      if (reward.basic) next = addSpins(next, "basic", reward.basic);
+      if (reward.gold) next = addSpins(next, "gold", reward.gold);
       next = passBump(next, passXp.aimRound, notes);
       return addXp(next, 10, notes);
     });
@@ -715,6 +731,20 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       return next;
     }),
     setTitle: (title) => commit((s) => ({ ...s, title: title && (s.titles ?? []).includes(title) ? title : null })),
+    spinWheel: (kind) => {
+      if (!(ref.current.spins?.[kind] ?? 0)) return { error: "You have no spins for this wheel." };
+      const r = spinPrize(kind);
+      commit((cur, notes) => {
+        let next = addSpins(cur, kind, -1);
+        const w = r.win;
+        if (w.kind === "coins") { next = addCoins(next, w.amount, kind === "gold" ? "Gold wheel" : "Prize wheel"); notes.push(`Wheel: +${formatMoney(w.amount)} demo balance`); }
+        if (w.kind === "item") { next = addItems(next, [{ skinId: w.skinId, caseId: null, source: "wheel" }]); const sk = skinById.get(w.skinId)!; notes.push(`Wheel: ${sk.weapon} | ${sk.name} added to your collection`); }
+        if (w.kind === "case") { next = { ...next, freeCases: { ...next.freeCases, [w.caseId]: (next.freeCases?.[w.caseId] ?? 0) + 1 } }; notes.push(`Wheel: free opening of ${caseById.get(w.caseId)?.name ?? w.caseId}`); }
+        if (w.kind === "spin") { next = addSpins(next, w.wheel, w.count); notes.push(w.wheel === "gold" ? "Wheel: +1 gold wheel spin" : `Wheel: +${w.count} prize wheel spins`); }
+        return next;
+      }, 5200);
+      return r;
+    },
     adminRun: (op) => commit((s, notes) => {
       switch (op.kind) {
         case "coins": return addCoins(s, op.amount, "Admin: demo balance", false);
@@ -742,6 +772,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
             streak: s.streak.last === today ? { last: dayKey(new Date(Date.now() - 86_400_000)), count: Math.max(0, s.streak.count - 1) } : s.streak };
         }
         case "title": return { ...s, titles: [...new Set([...(s.titles ?? []), op.title])], title: op.title };
+        case "spins": return addSpins(s, op.wheel, op.count);
       }
     }),
     snapshot: () => ref.current

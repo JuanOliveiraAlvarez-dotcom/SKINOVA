@@ -23,8 +23,25 @@ const earnRows: [string, number][] = [
   ["Claim a weekly challenge", passXp.weekly]
 ];
 
+/** Small prize wheel icon (basic or gold). */
+export function WheelIcon({ gold, size = 34 }: { gold?: boolean; size?: number }) {
+  const cols = gold ? ["#f6d477", "#b8892a", "#e0a024", "#fff0b8"] : ["#ffa31a", "#3a4157", "#8847ff", "#4b5472"];
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
+      {Array.from({ length: 8 }, (_, i) => {
+        const a0 = (i * Math.PI) / 4, a1 = ((i + 1) * Math.PI) / 4;
+        return <path key={i} d={`M20 20 L${20 + 17 * Math.sin(a0)} ${20 - 17 * Math.cos(a0)} A17 17 0 0 1 ${20 + 17 * Math.sin(a1)} ${20 - 17 * Math.cos(a1)} Z`} fill={cols[i % 4]} />;
+      })}
+      <circle cx="20" cy="20" r="17" fill="none" stroke={gold ? "#fff0b8" : "#ffd28a"} strokeWidth="2" />
+      <circle cx="20" cy="20" r="4" fill="#12141c" stroke={gold ? "#f6d477" : "#ffa31a"} strokeWidth="2" />
+      <path d="M20 0 L24 7 L16 7 Z" fill="#fff" />
+    </svg>
+  );
+}
+
 function RewardArt({ reward, season }: { reward: PassReward; season: number }) {
   const tx = useT();
+  if (reward.kind === "spin") return <div className="flex flex-col items-center gap-1 text-center"><WheelIcon gold={reward.wheel === "gold"} /><span className="font-black">×{reward.count}</span><span className={`text-[10px] uppercase tracking-wider ${reward.wheel === "gold" ? "text-[#f6d477]" : "text-[#ffa31a]"}`}>{reward.wheel === "gold" ? tx("Gold wheel spin") : tx("Prize wheel spin")}</span></div>;
   if (reward.kind === "coins") return <div className="flex flex-col items-center gap-1"><Coins size={30} className="text-[#ffa31a]" /><span className="font-black tabular-nums">{formatMoney(reward.amount)}</span><span className="text-[10px] uppercase tracking-wider text-white/40">{tx("Demo balance")}</span></div>;
   if (reward.kind === "case") {
     const c = caseById.get(reward.caseId);
@@ -92,6 +109,7 @@ export function BattlePass() {
         <div className="relative mt-4 flex flex-wrap items-center gap-3">
           <button type="button" disabled={!claimable.length} onClick={() => claimPass("all")} className="flex items-center gap-2 rounded-xl bg-[#ffa31a] px-6 py-3 font-black text-[#1a1206] transition hover:bg-[#ffb84d] disabled:opacity-40"><Gift size={18} />{claimable.length ? tx("Claim {0} rewards", [claimable.length]) : tx("Nothing to claim yet")}</button>
           <p className="text-sm text-white/50">{tx("Rewards you don't claim are lost when the season ends.")}</p>
+          <Link href="/wheel" className="ml-auto flex items-center gap-2 rounded-xl border border-[#f6d477]/40 bg-[#f6d477]/10 px-4 py-2.5 text-sm font-black text-[#f6d477] hover:bg-[#f6d477]/20"><WheelIcon gold size={22} />{tx("Spin the wheels ({0})", [hydrated ? (state.spins?.basic ?? 0) + (state.spins?.gold ?? 0) : 0])}</Link>
         </div>
       </section>
 
@@ -102,7 +120,7 @@ export function BattlePass() {
             const tier = i + 1;
             const claimed = pass.claimed.includes(tier);
             const ready = tier <= reached && !claimed;
-            const big = r.kind === "item" || tier % 10 === 0;
+            const big = r.kind === "item" || (r.kind === "spin" && r.wheel === "gold") || tier % 10 === 0;
             return (
               <li key={tier} className={`relative flex flex-col rounded-xl border p-3 transition ${ready ? "border-[#ffa31a] bg-[#ffa31a]/[.08] shadow-[0_0_24px_-6px_rgba(255,163,26,.6)]" : claimed ? "border-emerald-400/25 bg-emerald-500/[.05]" : big ? "border-[#c9a7ff]/30 bg-[#1c1830]" : "border-white/[.07] bg-[#151720]"}`}>
                 <div className="mb-2 flex items-center justify-between text-xs font-black">
@@ -161,7 +179,7 @@ export function BattlePass() {
           )}
         </section>
       </div>
-      <p className="text-xs text-white/40">{tx("The battle pass is free: there is no paid track and nothing can be bought. Rewards are demo balance, free case openings with the same public odds, catalogue items and cosmetic titles — none has real value.")}</p>
+      <p className="text-xs text-white/40">{tx("The battle pass is free: there is no paid track and nothing can be bought. Rewards are demo balance, prize-wheel spins (odds shown on the wheel page), free case openings with the same public odds, catalogue items and cosmetic titles — none has real value.")}</p>
     </div>
   );
 }

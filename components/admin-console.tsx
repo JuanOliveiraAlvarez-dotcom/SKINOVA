@@ -28,6 +28,7 @@ const HELP = [
   "  buscar <texto> (find)              busca objetos del catálogo",
   "  caja <búsqueda> [n] (case)         añade n aperturas gratis de esa caja",
   "  titulo <texto> (title)             crea y muestra un título de perfil",
+  "  ruleta [dorada] [n] (spins)        añade n giros de la ruleta básica o de la dorada",
   "  diario (daily)                     reinicia misiones, entrada diaria, recarga y rondas del arcade",
   "  jugadores (players)                lista las cuentas reales",
   "  ocultar <nombre|yo> (hide)         oculta a un jugador del ranking público",
@@ -220,6 +221,14 @@ export function AdminConsole() {
           if (!query || !found.length) { print("No encuentro esa caja. Ejemplo: caja dreams 5", "err"); break; }
           const c = found[0];
           await economy({ kind: "freeCase", caseId: c.id, count }, `+${count} apertura${count > 1 ? "s" : ""} gratis de ${caseById.get(c.id)?.name ?? c.name}.`);
+          break;
+        }
+        case "ruleta": case "ruletas": case "spins": case "spin": {
+          const words = norm(args).split(" ").filter(Boolean);
+          const gold = words.some((w) => w === "dorada" || w === "gold" || w === "oro");
+          const n = Math.round(Number(words.find((w) => /^x?d+$/.test(w))?.replace("x", "") ?? 1));
+          if (!Number.isFinite(n) || n < 1 || n > 100) { print("Uso: ruleta 5 · ruleta dorada 2 (1 - 100)", "err"); break; }
+          await economy({ kind: "spins", wheel: gold ? "gold" : "basic", count: n }, `+${n} giro${n > 1 ? "s" : ""} de la ruleta ${gold ? "dorada" : "básica"}. Gíralos en /wheel.`);
           break;
         }
         case "titulo": case "title": {
