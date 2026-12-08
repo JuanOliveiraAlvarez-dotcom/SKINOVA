@@ -1,6 +1,6 @@
 "use client";
 
-// Target rush: a free tactical shooting range (original scene and models). Training bots peek from windows,
+// Target rush: a free 3D tactical shooting range (original scene and models, drawn with three.js). Training bots peek from windows,
 // doors and cover and shoot back; you have a pistol, a rifle and a precision rifle. The reward — prize-wheel
 // spins — depends only on the score, following the table shown before playing: no entry cost, no luck.
 import Link from "next/link";
@@ -13,6 +13,8 @@ import { WheelIcon } from "@/components/battle-pass";
 import { AIM_COINS_PER_POINT, AIM_DURATION_MS, AIM_HP, AIM_POINTS, AIM_REWARDED_RUNS, aimReward, aimTiers } from "@/lib/aim";
 import { formatMoney } from "@/lib/economy";
 import { dayKey } from "@/lib/progression";
+import { ENTER_MS, FALL_MS, RUN_MS, SPAWNS, type Bot } from "@/lib/range-layout";
+import type { Range3D } from "@/components/range-3d";
 import { useT } from "@/components/i18n";
 
 // ---------- weapons ----------
@@ -25,222 +27,14 @@ const WEAPONS: Record<WeaponId, { name: string; key: string; mag: number; rate: 
 const ORDER: WeaponId[] = ["pistol", "rifle", "sniper"];
 const SWITCH_MS = 350;
 
-// ---------- scene (SVG units, 1600 × 900) ----------
-type Mode = "rise" | "left" | "right" | "run";
-/** clip: lowest visible y, so a bot rising from behind cover never shows below it. */
-type Spawn = { x: number; y: number; s: number; mode: Mode; hide: number; layer: 0 | 1 | 2 | 3; clip?: number };
-const SPAWNS: Spawn[] = [
-  { x: 650, y: 395, s: 0.42, mode: "rise", hide: 100, layer: 0, clip: 470 }, // back window left
-  { x: 1030, y: 395, s: 0.42, mode: "rise", hide: 100, layer: 0, clip: 470 }, // back window right
-  { x: 850, y: 470, s: 0.45, mode: "right", hide: 75, layer: 0 }, // back doorway
-  { x: 440, y: 525, s: 0.5, mode: "run", hide: 1300, layer: 1 }, // runner crossing the plaza
-  { x: 300, y: 640, s: 0.7, mode: "right", hide: 95, layer: 2 }, // left building door
-  { x: 480, y: 640, s: 0.7, mode: "left", hide: -80, layer: 2 }, // left building corner
-  { x: 1250, y: 610, s: 0.7, mode: "rise", hide: 160, layer: 2, clip: 640 }, // behind the big crate
-  { x: 1385, y: 650, s: 0.7, mode: "rise", hide: 160, layer: 2, clip: 640 }, // behind the small crate
-  { x: 385, y: 900, s: 1, mode: "left", hide: -120, layer: 3 }, // near crate
-  { x: 1265, y: 900, s: 1, mode: "right", hide: 130, layer: 3 }, // near barrels
-  { x: 800, y: 900, s: 1, mode: "rise", hide: 230, layer: 3, clip: 900 } // behind the sandbags
-];
-const ENTER_MS = 200;
-const FALL_MS = 520;
-
-type Bot = { id: number; spawn: number; born: number; life: number; hp: number; gold: boolean; dead: number | null; fall: number; nextShot: number; flash: number; tag: number };
 type Phase = "idle" | "countdown" | "playing" | "done";
 type Stats = { score: number; kills: number; heads: number; shots: number; hits: number; combo: number; best: number; taken: number };
 type Feed = { id: number; at: number; weapon: WeaponId; head: boolean; gold: boolean; tag: number };
 type Pop = { id: number; x: number; y: number; text: string; tone: "gold" | "head" | "body" };
-type Mark = { id: number; x: number; y: number };
 
 const freshStats = (): Stats => ({ score: 0, kills: 0, heads: 0, shots: 0, hits: 0, combo: 0, best: 0, taken: 0 });
-const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
 /** Difficulty over the round (0 → 1): more bots at once, shorter peeks, faster and harder return fire. */
 const ramp = (p: number) => ({ max: p < 0.25 ? 2 : p < 0.6 ? 3 : 4, gap: 900 - 450 * p, life: 2600 - 900 * p, aim: 1150 - 450 * p, dmg: Math.round(5 + 5 * p), gold: 0.07 });
-
-/** Training bot (original design): tactical gear, robot visor and a BOT plate. Head and body are separate hit zones. */
-function BotModel({ bot, firing }: { bot: Bot; firing: boolean }) {
-  const g = bot.gold;
-  const vest = g ? "#d9b24a" : "#55604a";
-  const dark = g ? "#7a5c1c" : "#2c3128";
-  const helmet = g ? "#e9c25c" : "#46503d";
-  const visor = g ? "#fff6d5" : "#ffa31a";
-  return (
-    <>
-      <g data-part="body">
-        <rect x="-22" y="-96" width="17" height="96" rx="5" fill={dark} />
-        <rect x="5" y="-96" width="17" height="96" rx="5" fill={dark} />
-        <rect x="-26" y="-104" width="52" height="16" rx="4" fill="#23271f" />
-        <path d="M-34 -160 Q0 -172 34 -160 L38 -104 L-38 -104 Z" fill={vest} />
-        <rect x="-22" y="-150" width="44" height="34" rx="4" fill={dark} opacity=".55" />
-        <text x="0" y="-127" textAnchor="middle" fontSize="15" fontWeight="900" fill={visor} fontFamily="sans-serif">BOT</text>
-        <text x="0" y="-111" textAnchor="middle" fontSize="9" fontWeight="800" fill="#ffffff" opacity=".55" fontFamily="sans-serif">{String(bot.tag).padStart(2, "0")}</text>
-        <rect x="-50" y="-158" width="16" height="44" rx="7" fill={vest} />
-        <rect x="34" y="-158" width="16" height="44" rx="7" fill={vest} />
-        <rect x="-26" y="-170" width="10" height="14" fill={dark} />
-        {!g && (
-          <g>
-            <rect x="-46" y="-128" width="78" height="15" rx="3" fill="#1b1e18" />
-            <rect x="-14" y="-118" width="10" height="20" rx="2" fill="#1b1e18" />
-            <circle cx="-46" cy="-120" r="6" fill="#0d0f0c" />
-          </g>
-        )}
-      </g>
-      <g data-part="head">
-        <rect x="-9" y="-172" width="18" height="12" fill={dark} />
-        <path d="M-25 -180 Q-25 -212 0 -212 Q25 -212 25 -180 L25 -170 L-25 -170 Z" fill={helmet} />
-        <rect x="-21" y="-190" width="42" height="13" rx="6" fill={visor} />
-        <rect x="-21" y="-190" width="42" height="4" rx="2" fill="#ffffff" opacity=".35" />
-        <rect x="-28" y="-182" width="56" height="5" rx="2.5" fill={dark} />
-      </g>
-      {firing && <g pointerEvents="none"><circle cx="-54" cy="-120" r="16" fill="#ffd36b" /><circle cx="-54" cy="-120" r="8" fill="#fffbe6" /></g>}
-    </>
-  );
-}
-
-// ---------- first-person weapons (original designs, barrel to the left) ----------
-function PistolModel() {
-  return (
-    <g>
-      <rect x="22" y="42" width="160" height="34" rx="6" fill="#2a2f3e" />
-      <rect x="26" y="44" width="152" height="6" rx="3" fill="#41485d" />
-      {[146, 153, 160, 167].map((x) => <rect key={x} x={x} y="52" width="3" height="18" rx="1.5" fill="#1b1f2a" />)}
-      <rect x="14" y="52" width="10" height="16" rx="2" fill="#1b1f2a" />
-      <path d="M36 76 L184 76 L184 96 L64 96 Q52 96 48 88 Z" fill="#1c1f29" />
-      <rect x="66" y="80" width="70" height="4" rx="2" fill="#ffa31a" />
-      <path d="M104 96 Q102 124 126 124 L140 124 L140 116 L128 116 Q114 116 114 96 Z" fill="#1c1f29" />
-      <path d="M140 84 L190 84 L210 172 Q212 186 198 188 L160 188 Q146 188 144 174 Z" fill="#1c1f29" />
-      <path d="M150 92 Q140 120 150 150 Q166 196 236 190 L240 120 Q214 96 186 92 Z" fill="#14161d" />
-    </g>
-  );
-}
-function RifleModel() {
-  return (
-    <g>
-      <rect x="-60" y="56" width="90" height="10" rx="3" fill="#1b1f2a" />
-      <rect x="20" y="44" width="150" height="34" rx="5" fill="#3a3f2f" />
-      <rect x="24" y="46" width="140" height="6" rx="3" fill="#525a43" />
-      {[40, 58, 76, 94].map((x) => <rect key={x} x={x} y="56" width="10" height="14" rx="2" fill="#2a2e22" />)}
-      <rect x="120" y="30" width="56" height="14" rx="3" fill="#1b1f2a" />
-      <rect x="130" y="24" width="10" height="8" fill="#1b1f2a" />
-      <path d="M170 44 L240 44 L240 84 L170 84 Z" fill="#2a2f3e" />
-      <path d="M150 78 L184 78 L196 150 L166 154 Z" fill="#2a2e22" />
-      <rect x="160" y="82" width="20" height="4" fill="#ffa31a" />
-      <path d="M236 50 L330 60 L330 110 L236 92 Z" fill="#3a3f2f" />
-      <path d="M200 84 Q196 118 214 150 Q236 196 330 190 L330 120 Q280 90 226 86 Z" fill="#14161d" />
-      <path d="M60 78 Q40 110 70 132 Q100 150 130 130 L120 80 Z" fill="#14161d" />
-    </g>
-  );
-}
-function SniperModel() {
-  return (
-    <g>
-      <rect x="-120" y="58" width="150" height="9" rx="3" fill="#1b1f2a" />
-      <rect x="-128" y="54" width="14" height="17" rx="2" fill="#1b1f2a" />
-      <rect x="24" y="48" width="160" height="30" rx="5" fill="#2e3a4a" />
-      <rect x="70" y="14" width="110" height="26" rx="10" fill="#14181f" />
-      <rect x="60" y="18" width="14" height="18" rx="3" fill="#1d232d" />
-      <rect x="176" y="18" width="16" height="18" rx="3" fill="#1d232d" />
-      <rect x="110" y="38" width="12" height="12" fill="#14181f" />
-      <circle cx="62" cy="27" r="7" fill="#7fd1ff" opacity=".35" />
-      <path d="M184 48 L330 62 L330 120 L184 82 Z" fill="#2e3a4a" />
-      <rect x="40" y="62" width="80" height="4" fill="#ffa31a" />
-      <path d="M196 82 Q190 118 210 150 Q236 196 330 190 L330 128 Q280 96 224 86 Z" fill="#14161d" />
-      <path d="M70 78 Q50 110 80 130 Q110 146 140 128 L130 80 Z" fill="#14161d" />
-    </g>
-  );
-}
-
-/** The range: an original sun-baked courtyard. Cover is drawn after the bots it hides. */
-function Scene({ bots, now, marks }: { bots: Bot[]; now: number; marks: Mark[] }) {
-  const layer = (l: number) => bots.filter((b) => SPAWNS[b.spawn].layer === l).map((b) => <BotAt key={b.id} bot={b} now={now} />);
-  return (
-    <>
-      <defs>
-        <linearGradient id="tr-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7fa9cf" /><stop offset="1" stopColor="#efd9b4" /></linearGradient>
-        <linearGradient id="tr-ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c9a676" /><stop offset="1" stopColor="#8f6f47" /></linearGradient>
-        <linearGradient id="tr-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#d8b582" /><stop offset="1" stopColor="#b89262" /></linearGradient>
-        <linearGradient id="tr-wall2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#a47e52" /><stop offset="1" stopColor="#c29c6a" /></linearGradient>
-        {SPAWNS.map((sp, i) => sp.clip ? <clipPath key={i} id={`tr-clip-${i}`}><rect x="-400" y="-400" width="2400" height={sp.clip + 400} /></clipPath> : null)}
-        <pattern id="tr-planks" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#8d5d2e" /><rect width="40" height="3" fill="#6b4420" /><rect x="0" y="20" width="40" height="2" fill="#7a4f26" /></pattern>
-      </defs>
-      <rect x="-200" y="-100" width="2000" height="620" fill="url(#tr-sky)" />
-      <path d="M-200 470 L-200 360 L80 360 L80 300 L200 300 L200 380 L1300 380 L1300 320 L1460 320 L1460 370 L1800 370 L1800 470 Z" fill="#c9a77d" opacity=".75" />
-      <rect x="-200" y="470" width="2000" height="560" fill="url(#tr-ground)" />
-      {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M${800 + (i - 4) * 60} 470 L${800 + (i - 4) * 420} 1000`} stroke="#000" strokeOpacity=".06" strokeWidth="3" />)}
-      {[520, 580, 660, 760, 880].map((y) => <rect key={y} x="-200" y={y} width="2000" height="2" fill="#000" opacity=".05" />)}
-
-      {/* back building: dark interiors, bots, then the wall with openings */}
-      <rect x="600" y="250" width="100" height="100" fill="#2a1f17" />
-      <rect x="980" y="250" width="100" height="100" fill="#2a1f17" />
-      <rect x="800" y="320" width="100" height="150" fill="#22190f" />
-      {layer(0)}
-      <path fillRule="evenodd" d="M520 150 L1180 150 L1180 470 L520 470 Z M600 250 L700 250 L700 350 L600 350 Z M980 250 L1080 250 L1080 350 L980 350 Z M800 340 Q850 300 900 340 L900 470 L800 470 Z" fill="url(#tr-wall)" />
-      <rect x="510" y="140" width="680" height="18" fill="#a7835a" />
-      <rect x="592" y="350" width="116" height="10" fill="#a7835a" /><rect x="972" y="350" width="116" height="10" fill="#a7835a" />
-      <rect x="560" y="190" width="40" height="40" fill="#000" opacity=".06" /><rect x="1110" y="200" width="36" height="60" fill="#000" opacity=".05" />
-
-      {layer(1)}
-
-      {/* left building with a door, and the crates on the right */}
-      <rect x="250" y="430" width="100" height="210" fill="#1f1712" />
-      {bots.filter((b) => b.spawn === 4).map((b) => <BotAt key={b.id} bot={b} now={now} />)}
-      <path fillRule="evenodd" d="M-200 120 L430 120 L430 640 L-200 640 Z M250 450 Q300 410 350 450 L350 640 L250 640 Z" fill="url(#tr-wall2)" />
-      <rect x="-200" y="110" width="650" height="18" fill="#93704a" />
-      <rect x="60" y="230" width="120" height="90" fill="#2a1f17" /><rect x="54" y="320" width="132" height="10" fill="#93704a" />
-      <rect x="425" y="120" width="10" height="520" fill="#000" opacity=".12" />
-      {bots.filter((b) => b.spawn === 5).map((b) => <BotAt key={b.id} bot={b} now={now} />)}
-      {bots.filter((b) => b.spawn === 6 || b.spawn === 7).map((b) => <BotAt key={b.id} bot={b} now={now} />)}
-      <rect x="1170" y="540" width="160" height="100" fill="url(#tr-planks)" stroke="#5c3a1a" strokeWidth="4" />
-      <path d="M1170 540 L1330 640 M1330 540 L1170 640" stroke="#5c3a1a" strokeWidth="5" />
-      <rect x="1330" y="580" width="110" height="60" fill="url(#tr-planks)" stroke="#5c3a1a" strokeWidth="4" />
-      <rect x="1160" y="636" width="290" height="10" fill="#000" opacity=".18" />
-
-      {/* near cover */}
-      {layer(3)}
-      <rect x="60" y="600" width="270" height="320" fill="url(#tr-planks)" stroke="#5c3a1a" strokeWidth="6" />
-      <path d="M60 600 L330 920 M330 600 L60 920" stroke="#5c3a1a" strokeWidth="8" />
-      {[1330, 1420].map((x) => (
-        <g key={x}>
-          <rect x={x} y="660" width="100" height="260" rx="10" fill="#566a4b" />
-          <rect x={x} y="700" width="100" height="10" fill="#3d4c35" /><rect x={x} y="820" width="100" height="10" fill="#3d4c35" />
-          <ellipse cx={x + 50} cy="662" rx="50" ry="10" fill="#65795a" />
-        </g>
-      ))}
-      {[0, 1, 2].map((row) => Array.from({ length: 8 - row }, (_, i) => (
-        <rect key={`${row}-${i}`} x={520 + row * 35 + i * 72} y={850 - row * 34} width="78" height="40" rx="18" fill={row % 2 ? "#a08865" : "#ae966f"} stroke="#7d6849" strokeWidth="3" />
-      )))}
-
-      {marks.map((m) => <circle key={m.id} cx={m.x} cy={m.y} r="4" fill="#1a1410" opacity=".75" style={{ animation: "fade-out 3s forwards" }} pointerEvents="none" />)}
-    </>
-  );
-}
-
-function BotAt({ bot, now }: { bot: Bot; now: number }) {
-  const sp = SPAWNS[bot.spawn];
-  const enter = clamp((now - bot.born) / ENTER_MS);
-  const exit = clamp((now - (bot.born + bot.life)) / ENTER_MS);
-  const vis = bot.dead !== null ? 1 : sp.mode === "run" ? 1 : enter * (1 - exit);
-  let x = sp.x;
-  let y = sp.y;
-  if (sp.mode === "rise") y += (1 - vis) * sp.hide;
-  if (sp.mode === "left" || sp.mode === "right") x += (1 - vis) * sp.hide;
-  if (sp.mode === "run") x += clamp((Math.min(now, bot.dead ?? now) - bot.born) / bot.life) * sp.hide;
-  const dying = bot.dead !== null ? clamp((now - bot.dead) / FALL_MS) : 0;
-  const live = bot.dead === null && vis > 0.6;
-  return (
-    <g clipPath={sp.clip ? `url(#tr-clip-${bot.spawn})` : undefined}>
-    <g
-      data-bot={bot.id}
-      transform={`translate(${x} ${y + dying * 30 * sp.s}) scale(${sp.s}) rotate(${dying * 80 * bot.fall})`}
-      opacity={1 - dying * 0.85}
-      pointerEvents={live ? "auto" : "none"}
-      style={bot.gold ? { filter: "drop-shadow(0 0 8px rgba(246,212,119,.8))" } : undefined}
-    >
-      <BotModel bot={bot} firing={now < bot.flash && bot.dead === null} />
-    </g>
-    </g>
-  );
-}
 
 export function TargetRush() {
   const tx = useT();
@@ -256,10 +50,10 @@ export function TargetRush() {
   const [scoped, setScoped] = useState(false);
   const [feed, setFeed] = useState<Feed[]>([]);
   const [pops, setPops] = useState<Pop[]>([]);
-  const [marks, setMarks] = useState<Mark[]>([]);
   const [result, setResult] = useState<AimResult | null>(null);
   const [died, setDied] = useState(false);
   const [touch, setTouch] = useState(false);
+  const [engine, setEngine] = useState<"loading" | "ready" | "failed">("loading");
 
   const bots = useRef<Bot[]>([]);
   const start = useRef(0);
@@ -278,13 +72,10 @@ export function TargetRush() {
   const scopedRef = useRef(false);
   const phaseRef = useRef<Phase>("idle");
   const arenaRef = useRef<HTMLDivElement>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
-  const sceneRef = useRef<SVGGElement>(null);
+  const mountRef = useRef<HTMLDivElement>(null);
+  const rangeRef = useRef<Range3D | null>(null);
   const crossRef = useRef<HTMLDivElement>(null);
   const markerRef = useRef<HTMLDivElement>(null);
-  const gunRef = useRef<HTMLDivElement>(null);
-  const kickRef = useRef<HTMLDivElement>(null);
-  const flashRef = useRef<SVGGElement>(null);
   const hurtRef = useRef<HTMLDivElement>(null);
   const scopeRef = useRef<HTMLDivElement>(null);
   phaseRef.current = phase;
@@ -301,16 +92,32 @@ export function TargetRush() {
   const tierPct = nextTier ? Math.max(0, Math.min(100, ((stats.score - prevMin) / (nextTier.min - prevMin)) * 100)) : 100;
   const liveReward = aimReward(stats.score);
 
+  useEffect(() => {
+    let alive = true;
+    let range: Range3D | null = null;
+    import("@/components/range-3d").then(({ Range3D }) => {
+      if (!alive || !mountRef.current) return;
+      try {
+        range = new Range3D(mountRef.current);
+        rangeRef.current = range;
+        if (new URLSearchParams(window.location.search).has("debug3d")) (window as unknown as { __range?: Range3D }).__range = range;
+        setEngine("ready");
+      } catch { setEngine("failed"); }
+    }).catch(() => { if (alive) setEngine("failed"); });
+    return () => { alive = false; range?.dispose(); rangeRef.current = null; };
+  }, []);
+
   const cancelReload = () => {
     if (reloadTimer.current) window.clearTimeout(reloadTimer.current);
     reloadTimer.current = null;
+    rangeRef.current?.cancelReload();
     setReloading(false);
   };
 
   const setScope = useCallback((on: boolean) => {
     scopedRef.current = on;
     setScoped(on);
-    if (!on && svgRef.current) svgRef.current.style.transform = "";
+    rangeRef.current?.setScope(on);
   }, []);
 
   const begin = () => {
@@ -325,7 +132,8 @@ export function TargetRush() {
     setAmmo({ ...ammoRef.current });
     setHp(AIM_HP);
     setStats(freshStats());
-    setFeed([]); setPops([]); setMarks([]); setResult(null); setDied(false);
+    setFeed([]); setPops([]); setResult(null); setDied(false);
+    rangeRef.current?.sync([], performance.now());
     setScope(false);
     setNow(0);
     setCount(3);
@@ -360,7 +168,7 @@ export function TargetRush() {
     sfx.reload();
     const ms = WEAPONS[w].reload;
     busyUntil.current = performance.now() + ms;
-    kickRef.current?.animate([{ transform: "translateY(0) rotate(0deg)" }, { transform: "translateY(30%) rotate(-22deg)", offset: 0.3 }, { transform: "translateY(30%) rotate(-22deg)", offset: 0.75 }, { transform: "translateY(0) rotate(0deg)" }], { duration: ms, easing: "ease-in-out" });
+    rangeRef.current?.reload(ms);
     reloadTimer.current = window.setTimeout(() => {
       ammoRef.current = { ...ammoRef.current, [w]: WEAPONS[w].mag };
       setAmmo({ ...ammoRef.current });
@@ -377,7 +185,7 @@ export function TargetRush() {
     setWeapon(w);
     spray.current = 0;
     busyUntil.current = Math.max(busyUntil.current, performance.now() + SWITCH_MS);
-    kickRef.current?.animate([{ transform: "translateY(60%)" }, { transform: "translateY(0)" }], { duration: SWITCH_MS, easing: "ease-out" });
+    rangeRef.current?.setWeapon(w);
     sfx.click();
   }, [setScope]);
 
@@ -395,8 +203,7 @@ export function TargetRush() {
     ammoRef.current = { ...ammoRef.current, [w]: ammoRef.current[w] - 1 };
     setAmmo({ ...ammoRef.current });
     sfx.shot();
-    kickRef.current?.animate([{ transform: "translate(0,0) rotate(0deg)" }, { transform: `translate(${w === "sniper" ? 10 : 6}%, 3%) rotate(${w === "sniper" ? 14 : 7}deg)` }, { transform: "translate(0,0) rotate(0deg)" }], { duration: w === "sniper" ? 380 : 130, easing: "ease-out" });
-    flashRef.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 60 });
+    rangeRef.current?.fire();
 
     const r = arena.getBoundingClientRect();
     const k = r.width / 1000;
@@ -406,16 +213,14 @@ export function TargetRush() {
     const sp = (scopedRef.current && spec.scopedSpread !== undefined ? spec.scopedSpread : spec.spread) * k;
     const ang = Math.random() * Math.PI * 2;
     const dist = Math.random() * sp;
-    const cx = r.left + cursor.current.x + recoilX + Math.cos(ang) * dist;
-    const cy = r.top + cursor.current.y + recoilY + Math.sin(ang) * dist;
-    const el = document.elementFromPoint(cx, cy);
-    const part = el?.closest("[data-part]");
-    const botEl = part?.closest("[data-bot]");
-    const bot = botEl ? bots.current.find((b) => b.id === Number(botEl.getAttribute("data-bot")) && b.dead === null) : undefined;
-    const px = ((cx - r.left) / r.width) * 100;
-    const py = ((cy - r.top) / r.height) * 100;
-    if (bot && part) {
-      const head = part.getAttribute("data-part") === "head";
+    const sx = cursor.current.x + recoilX + Math.cos(ang) * dist;
+    const sy = cursor.current.y + recoilY + Math.sin(ang) * dist;
+    const pick = rangeRef.current?.pick(sx, sy) ?? null;
+    const bot = pick ? bots.current.find((b) => b.id === pick.botId && b.dead === null) : undefined;
+    const px = (sx / r.width) * 100;
+    const py = (sy / r.height) * 100;
+    if (bot && pick) {
+      const head = pick.head;
       bot.hp -= head ? spec.head : spec.body;
       markerRef.current?.animate([{ opacity: 1, transform: "scale(1.4)" }, { opacity: 1, transform: "scale(1)", offset: 0.3 }, { opacity: 0 }], { duration: 240 });
       if (markerRef.current) markerRef.current.style.color = head ? "#ff4d4d" : "#ffffff";
@@ -436,16 +241,6 @@ export function TargetRush() {
       }
     } else {
       setStats((s) => ({ ...s, shots: s.shots + 1 }));
-      const svg = svgRef.current;
-      const g = sceneRef.current;
-      if (svg && g) {
-        const ctm = g.getScreenCTM();
-        if (ctm) {
-          const p = new DOMPoint(cx, cy).matrixTransform(ctm.inverse());
-          const id = nextId.current++;
-          setMarks((m) => [...m.slice(-24), { id, x: p.x, y: p.y }]);
-        }
-      }
     }
     if (w === "sniper") { busyUntil.current = t + spec.rate; if (scopedRef.current) setScope(false); }
     if (ammoRef.current[w] === 0) reload();
@@ -479,9 +274,8 @@ export function TargetRush() {
       bots.current = bots.current.filter((b) => {
         if (b.dead !== null) return t - b.dead < FALL_MS;
         if (t > b.born + b.life + ENTER_MS) { escaped++; return false; }
-        const sp = SPAWNS[b.spawn];
         const shown = t - b.born >= ENTER_MS && t < b.born + b.life;
-        if (!b.gold && sp.mode !== "run" && shown && t >= b.nextShot) {
+        if (!b.gold && SPAWNS[b.spawn].kind !== "run" && shown && t >= b.nextShot) {
           damage += d.dmg;
           b.flash = t + 90;
           b.nextShot = t + 800 + Math.random() * 350;
@@ -504,10 +298,11 @@ export function TargetRush() {
         if (free.length) {
           lastSpawn.current = t;
           const spawn = free[Math.floor(Math.random() * free.length)];
-          const run = SPAWNS[spawn].mode === "run";
-          bots.current.push({ id: nextId.current++, spawn, born: t, life: run ? 3200 : d.life, hp: 100, gold: Math.random() < d.gold, dead: null, fall: 1, nextShot: t + ENTER_MS + d.aim + Math.random() * 250, flash: 0, tag: 1 + Math.floor(Math.random() * 99) });
+          const run = SPAWNS[spawn].kind === "run";
+          bots.current.push({ id: nextId.current++, spawn, born: t, life: run ? RUN_MS : d.life, hp: 100, gold: Math.random() < d.gold, dead: null, fall: 1, nextShot: t + ENTER_MS + d.aim + Math.random() * 250, flash: 0, tag: 1 + Math.floor(Math.random() * 99) });
         }
       }
+      rangeRef.current?.sync(bots.current, t);
       setNow(t);
     };
     const timer = window.setInterval(step, 16);
@@ -525,15 +320,8 @@ export function TargetRush() {
     const y = e.clientY - r.top;
     cursor.current = { x, y };
     if (crossRef.current) crossRef.current.style.transform = `translate(${x}px, ${y}px)`;
-    if (sceneRef.current) sceneRef.current.setAttribute("transform", `translate(${(0.5 - x / r.width) * 50} ${(0.5 - y / r.height) * 20})`);
-    if (svgRef.current && scopedRef.current) { svgRef.current.style.transformOrigin = `${x}px ${y}px`; svgRef.current.style.transform = "scale(2.6)"; }
+    rangeRef.current?.setAim(x, y);
     if (scopeRef.current) scopeRef.current.style.background = `radial-gradient(circle at ${x}px ${y}px, transparent 0, transparent ${r.height * 0.36}px, #000 ${r.height * 0.36 + 2}px)`;
-    if (gunRef.current) {
-      const deg = (Math.atan2(y - r.height * 1.02, x - r.width * 0.93) * 180) / Math.PI;
-      let rot = deg - 180;
-      if (rot < -180) rot += 360;
-      gunRef.current.style.transform = `translateX(${(x / r.width - 0.6) * 8}%) rotate(${clamp(rot, 4, 60)}deg)`;
-    }
   };
 
   const down = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -569,9 +357,8 @@ export function TargetRush() {
           onPointerLeave={up}
           onContextMenu={(e) => e.preventDefault()}
         >
-          <svg ref={svgRef} viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" style={{ transition: "transform 120ms ease-out" }}>
-            <g ref={sceneRef}><Scene bots={bots.current} now={now} marks={marks} /></g>
-          </svg>
+          <div ref={mountRef} className="absolute inset-0 bg-[#cdb48c]" />
+          {engine !== "ready" && <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center bg-[#0d0e14] text-sm font-bold text-white/60">{engine === "loading" ? tx("Loading the 3D range…") : tx("Your browser couldn't start the 3D range (WebGL is off or unsupported).")}</div>}
 
           {/* damage flash and low health */}
           <div ref={hurtRef} className="pointer-events-none absolute inset-0 opacity-0" style={{ boxShadow: "inset 0 0 160px 40px rgba(220,30,30,.85)" }} />
@@ -590,20 +377,6 @@ export function TargetRush() {
           {pops.map((p) => (
             <motion.span key={p.id} initial={{ opacity: 1, y: 0, scale: 1.2 }} animate={{ opacity: 0, y: -40, scale: 1 }} transition={{ duration: 0.7 }} onAnimationComplete={() => setPops((list) => list.filter((x) => x.id !== p.id))} className={`pointer-events-none absolute z-30 -translate-x-1/2 text-xl font-black drop-shadow-[0_2px_2px_rgba(0,0,0,.8)] ${p.tone === "gold" ? "text-[#f6d477]" : p.tone === "head" ? "text-[#ff5c5c]" : "text-white"}`} style={{ left: `${p.x}%`, top: `${p.y}%` }}>{p.text}</motion.span>
           ))}
-
-          {/* first-person weapon */}
-          {!scoped && (
-            <div ref={gunRef} className="pointer-events-none absolute bottom-[-8%] right-[-4%] z-10 w-[44%] sm:w-[34%]" style={{ transformOrigin: "88% 92%", transform: "rotate(22deg)" }}>
-              <div ref={kickRef} style={{ transformOrigin: "80% 80%" }}>
-                <svg viewBox="-140 0 480 200" className="h-auto w-full overflow-visible drop-shadow-[0_18px_30px_rgba(0,0,0,.6)]" aria-hidden="true">
-                  <g ref={flashRef} opacity="0" transform={`translate(${weapon === "pistol" ? 0 : weapon === "rifle" ? -80 : -140} 0)`}>
-                    <path d="M22 57 L-26 40 L2 54 L-34 62 L2 66 L-22 84 L22 70 Z" fill="#ffd36b" /><path d="M22 59 L-6 52 L6 60 L-10 66 L22 67 Z" fill="#fff6dc" />
-                  </g>
-                  {weapon === "pistol" ? <PistolModel /> : weapon === "rifle" ? <RifleModel /> : <SniperModel />}
-                </svg>
-              </div>
-            </div>
-          )}
 
           {/* HUD */}
           {phase !== "idle" && (

@@ -1127,6 +1127,8 @@ export const es: Record<string, string> = {
   "{0} more points and you'd have won {1}.": "Con {0} puntos más habrías ganado {1}.",
   "Spin now ({0})": "Girar ahora ({0})",
   "Fixed by score — no luck involved. The first {0} rounds each day pay {1} per point plus prize-wheel spins.": "Según la puntuación, sin suerte. Las {0} primeras rondas de cada día pagan {1} por punto y además giros de ruleta.",
+  "Loading the 3D range…": "Cargando el campo de tiro 3D…",
+  "Your browser couldn't start the 3D range (WebGL is off or unsupported).": "Tu navegador no ha podido iniciar el campo 3D (WebGL está desactivado o no es compatible).",
 };
 
 /** Messages built at run time (toasts, balance history, errors): pattern → Spanish (groups may be translated too). */
