@@ -10,6 +10,7 @@ import { ItemThumb } from "@/components/skin-art";
 import { useNow, useRotation } from "@/components/use-now";
 import { events } from "@/lib/data/events";
 import { useT } from "@/components/i18n";
+import { QuestBoard } from "@/components/quest-board";
 import {
   CHECK_IN_BASE, EVENT_XP_MULTIPLIER, REFILL_AMOUNT, REFILL_THRESHOLD, checkInReward, collectionSets, formatCountdown, isYesterday,
   levelCoinReward, levelItemRewards, missions, nextMidnight, weekKey, weeklyChallenges, xpForDrop
@@ -65,6 +66,8 @@ export default function RewardsPage() {
           {nextItemLevel && <div className="mt-3 flex items-center gap-3 rounded-lg bg-white/[.04] p-2"><ItemThumb skin={skinById.get(levelItemRewards[nextItemLevel])!} /><span className="text-sm">{tx("Level ")}{nextItemLevel}{tx(" bonus item: ")}<strong>{skinById.get(levelItemRewards[nextItemLevel])!.weapon} | {skinById.get(levelItemRewards[nextItemLevel])!.name}</strong>{tx(" (fictional)")}</span></div>}
         </Card>
       </div>
+
+      <QuestBoard />
 
       <Card icon={<Target size={19} className="text-[#e8ad3e]" />} title={tx("Daily missions")} note={tx("{0} missions per day. {1}.", [missions.length, renew])}>
         <ul className="divide-y divide-white/[.06]">

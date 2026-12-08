@@ -18,7 +18,7 @@ import { useT } from "@/components/i18n";
 
 type Tab = "mine" | "sets" | "catalogue";
 
-const sourceLabel = { case: "", level: "Level reward", upgrade: "Upgrader", contract: "Trade-up contract", battle: "Case battle", admin: "Admin gift", wheel: "Prize wheel" } as const;
+const sourceLabel = { case: "", level: "Level reward", upgrade: "Upgrader", contract: "Trade-up contract", battle: "Case battle", admin: "Admin gift", wheel: "Prize wheel", mission: "Mission reward" } as const;
 
 const catalogueSize = catalogue.length;
 

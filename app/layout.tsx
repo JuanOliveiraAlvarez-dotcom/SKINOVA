@@ -8,6 +8,7 @@ import { LangProvider, T } from "@/components/i18n";
 import { AccountProvider, AccountSync } from "@/components/account";
 import { JungleBackdrop } from "@/components/jungle";
 import { AdminConsole } from "@/components/admin-console";
+import { OnlineSettler } from "@/components/online-settler";
 
 export const metadata: Metadata = {
   title: "SKINOVA — Simulador gratuito de cajas de CS2",
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <DemoProvider>
         <AccountProvider>
           <AccountSync />
+          <OnlineSettler />
           <div className="bg-[#e8ad3e]/[.07] px-4 py-1 text-center text-[11px] text-white/50"><T>{"Independent CS2 simulator · Demo dollars only — no purchases, withdrawals or real value · not affiliated with Valve ·"}</T>{" "}
             <Link href="/how-it-works" className="font-semibold text-[#e8ad3e] hover:underline"><T>{"How it works"}</T></Link>
           </div>

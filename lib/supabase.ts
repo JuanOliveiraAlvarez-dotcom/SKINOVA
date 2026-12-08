@@ -137,3 +137,48 @@ export const db = {
     await call("/rest/v1/rpc/delete_my_account", { method: "POST", token: s.accessToken, body: "{}" });
   }
 };
+
+// ---------- online battles (functions in supabase/battles.sql) ----------
+/** Database error texts (raised by the battle functions) → short keys the interface translates. */
+const rpcErrors: [RegExp, string][] = [
+  [/sign in first/, "Sign in to play online battles."],
+  [/battle not found/, "That battle does not exist."],
+  [/invite link needed/, "This battle is private: you need its invite link."],
+  [/battle full/, "This battle is already full."],
+  [/already started/, "This battle has already started."],
+  [/battle cancelled/, "This battle was cancelled."],
+  [/too many open battles/, "You already have 3 open battles. Finish or leave one first."],
+  [/too many battles/, "Too many battles created in a short time. Wait a bit."],
+  [/unknown case/, "One of these cases is not available online yet."],
+  [/only the host/, "Only the host can do that."],
+  [/pick 1 to 10/, "Pick 1 to 10 cases."]
+];
+
+export class RpcError extends Error {
+  constructor(message: string, readonly missing = false) { super(message); }
+}
+
+/** Calls a database function. Errors come back as translatable texts; `missing` means the SQL is not installed yet. */
+export async function rpc<T>(fn: string, args: Record<string, unknown> = {}, token?: string): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+      method: "POST",
+      headers: { apikey: ANON_KEY, Authorization: `Bearer ${token ?? ANON_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify(args)
+    });
+  } catch {
+    throw new RpcError("No connection. Check your internet and try again.");
+  }
+  const text = await res.text();
+  let body: { message?: string; code?: string } | null = null;
+  try { body = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
+  if (!res.ok) {
+    const msg = body?.message ?? "";
+    if (body?.code === "PGRST202" || res.status === 404) throw new RpcError("Online battles are not switched on yet.", true);
+    if (res.status === 401 || /JWT/i.test(msg)) throw new RpcError("Your session has expired. Sign in again.");
+    const hit = rpcErrors.find(([re]) => re.test(msg));
+    throw new RpcError(hit ? hit[1] : "Something went wrong. Try again in a moment.");
+  }
+  return body as T;
+}

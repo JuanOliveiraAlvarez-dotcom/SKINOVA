@@ -19,10 +19,14 @@ import {
 import {
   BATTLE_MAX_ROUNDS, CONTRACT_SIZE, MAX_UPGRADE_INPUTS, contractTier, rollContract, simulateBattle, upgradeChance, type BattleMode, type BattleResult, BATTLE_BORROW_STEPS, battleStake, UPGRADE_SPIN_MS, UPGRADE_MAX_KITS, pickKit, boostedChance, upgradeOutcome, type UpgradeOutcome } from "@/lib/trade";
 import type { CaseItem, Skin } from "@/types/catalog";
+import { currentQuests, DAILY_ACCEPT_LIMIT, questStep, questText, type PlayMode, type QuestEvent, type QuestLog } from "@/lib/quests";
+import { prizeItems, roundWinners, type BattleView } from "@/lib/online-battles";
 
 const STORAGE_KEY = "skinova-demo-profile-v1";
 
-export type ItemSource = "case" | "level" | "upgrade" | "contract" | "battle" | "admin" | "wheel";
+export type ItemSource = "case" | "level" | "upgrade" | "contract" | "battle" | "admin" | "wheel" | "mission";
+/** An online battle paid from this profile: settled once (prize or refund) when it ends or is cancelled. */
+export type OnlineRecord = { cost: number; key?: string; user?: string; at: number; status: "paid" | "done" | "refunded" };
 export type InventoryItem = { uid: string; skinId: string; caseId: string | null; source: ItemSource; at: number; wear?: Wear; float?: number };
 export type CoinEntry = { at: number; amount: number; reason: string; balance: number };
 export type DropRecord = { uid: string; skinId: string; caseId: string; at: number; outcome: "kept" | "sold"; wear?: Wear; float?: number };
@@ -71,12 +75,16 @@ export type DemoState = {
   title?: string | null;
   /** Prize-wheel spins earned (Target rush, battle pass). */
   spins?: { basic: number; gold: number };
+  /** Accepted missions of the current day and week, by quest id (lib/quests.ts). */
+  quests?: QuestLog;
+  /** Online battles paid from this profile, by battle code. */
+  online?: Record<string, OnlineRecord>;
 };
 
 /** A result that is already decided and paid for, waiting for its animation to reveal it. */
 export type PendingReveal =
   | { id: string; kind: "upgrade"; outcome: UpgradeOutcome; targetId: string; targetWear?: Wear; defuseAmount: number; prize?: { skinId: string; wear: Wear | null } | null; refund?: InventoryItem[]; kitEarned?: number; saved?: boolean }
-  | { id: string; kind: "battle"; won: boolean; seen: string[]; items: { skinId: string; caseId: string; wear?: Wear; float?: number }[]; coins: number; coinsLabel: string; xp: number }
+  | { id: string; kind: "battle"; won: boolean; seen: string[]; items: { skinId: string; caseId: string; wear?: Wear; float?: number }[]; coins: number; coinsLabel: string; xp: number; quest?: { online: boolean; format: "1v1" | "2v2" | "bots"; mode: BattleMode; roundsWon: number } }
   | { id: string; kind: "multi"; caseId: string; drops: { uid: string; skinId: string; wear?: Wear; float?: number }[]; cash: { amount: number; label: string }[] }
   | { id: string; kind: "bonus"; caseName: string; cost: number; profit: number; result: "profit" | "skin" | "jackpot" | "miss"; skinId?: string; wear?: Wear; float?: number };
 
@@ -176,6 +184,64 @@ function bump(s: DemoState, id: MissionId, by = 1): DemoState {
   return { ...s, daily: { ...s.daily, progress: { ...s.daily.progress, [id]: (s.daily.progress[id] ?? 0) + by } } };
 }
 
+/** Moves accepted missions of the current day and week forward. */
+function quest(s: DemoState, ev: QuestEvent): DemoState {
+  const log = s.quests;
+  if (!log) return s;
+  let changed = false;
+  const next: QuestLog = {};
+  for (const q of currentQuests()) {
+    const e = log[q.id];
+    if (!e) continue;
+    const step = questStep(q, e, ev);
+    if (step) changed = true;
+    next[q.id] = step ?? e;
+  }
+  return changed ? { ...s, quests: next } : s;
+}
+const played = (s: DemoState, m: PlayMode) => quest(s, { t: "mode", mode: m });
+
+/** Keeps the last 80 online battles (never one still waiting for its prize or refund). */
+function pruneOnline(o: Record<string, OnlineRecord>) {
+  const list = Object.entries(o).sort((a, b) => b[1].at - a[1].at);
+  return Object.fromEntries(list.filter(([, r], i) => i < 80 || r.status === "paid"));
+}
+
+/** Settles an online battle once: refund if cancelled or the seat was lost before the start, items if the team won. */
+function settleOnline(s: DemoState, v: BattleView, userId: string, notes: string[]): DemoState {
+  const rec = s.online?.[v.code];
+  if (!rec || rec.status !== "paid" || (rec.user && rec.user !== userId)) return s;
+  if (v.status === "cancelled" || v.you === null) {
+    notes.push(`Online battle ${v.code}: entry refunded`);
+    const next = addCoins(s, rec.cost, `Online battle ${v.code} refunded`, false);
+    return { ...stat(next, { spent: Math.max(0, next.stats.spent - rec.cost) }), online: { ...next.online, [v.code]: { ...rec, status: "refunded" } } };
+  }
+  if (v.status !== "finished") return s;
+  const me = v.you;
+  const seat = v.seats.find((x) => x.seat === me);
+  const won = !!seat && v.winner_team === seat.team;
+  const mine = v.rounds.map((r) => r[me][0]).filter((id) => skinById.has(id));
+  // Online items carry the wear their reference price is for, so they are worth what the battle showed.
+  const items = prizeItems(v, me).filter((i) => skinById.has(i.skinId)).map((i) => {
+    const w = wearFromName(referencePrices[i.skinId]?.wear);
+    return { skinId: i.skinId, caseId: i.caseId, ...(w ? { wear: w, float: floatFor(i.skinId, w) } : {}) };
+  });
+  const roundsWon = v.rounds.filter((r) => roundWinners(r, v.mode).includes(me)).length;
+  const reveal: PendingReveal = {
+    id: `online-${v.code}`, kind: "battle", won, seen: mine, items, coins: 0, coinsLabel: "",
+    xp: mine.reduce((a, id) => a + xpForDrop[tierOf(skinById.get(id)!) ?? "Mil-Spec"], 0),
+    quest: { online: true, format: v.format, mode: v.mode, roundsWon }
+  };
+  let next = stat(s, { battles: s.stats.battles + 1, opened: s.stats.opened + v.cases.length });
+  next = bump(bump(bump(next, "battle-1"), "open-3", v.cases.length), "spend-20", rec.cost);
+  for (const c of v.cases) next = quest(next, { t: "open", caseId: c, count: 1 });
+  next = played(next, "online");
+  next = passBump(next, passXp.caseOpened * v.cases.length, notes);
+  next = applyReveal({ ...next, reveals: [...(next.reveals ?? []), reveal] }, reveal.id, notes);
+  notes.push(won ? `Online battle won: +${formatMoney(seat?.prize ?? 0)} in items` : `Online battle ${v.code} finished`);
+  return { ...next, online: { ...next.online, [v.code]: { ...rec, status: "done" } } };
+}
+
 function stat(s: DemoState, patch: Partial<Stats>): DemoState {
   return { ...s, stats: { ...s.stats, ...patch } };
 }
@@ -212,7 +278,7 @@ function applyReveal(s: DemoState, id: string, notes: string[]): DemoState {
     if (r.kitEarned) { next = { ...next, defuseKits: [...(next.defuseKits ?? []), r.kitEarned].slice(-UPGRADE_MAX_KITS) }; notes.push("Defuse kit earned: extra life"); }
     if (r.saved) notes.push("Defuse kit used: items kept");
     if (won) next = weekBump(next, "upgrade-win");
-    next = passBump(next, passXp.upgrade, notes);
+    next = played(passBump(next, passXp.upgrade, notes), "upgrade");
     return addXp(next, 15, notes);
   }
   if (r.kind === "multi") {
@@ -249,6 +315,7 @@ function applyReveal(s: DemoState, id: string, notes: string[]): DemoState {
     if (bigDrops) next = weekBump(next, "classified-plus", bigDrops);
     if (r.coins > 0) next = addCoins(next, r.coins, r.coinsLabel);
     next = passBump(next, passXp.battle, notes);
+    if (r.quest) next = quest(next, { t: "battle", ...r.quest, won: r.won });
     return addXp(next, r.xp, notes);
   }
   if (r.result === "profit") return addCoins(next, r.cost + r.profit, `${r.caseName} payout (+${formatMoney(r.profit)})`);
@@ -401,6 +468,15 @@ type DemoApi = {
   battle: (caseIds: string[], bots: number, mode?: BattleMode, revealDelayMs?: number, borrow?: number) => BattleOutcome;
   claimMission: (id: MissionId) => void;
   claimWeekly: (id: WeeklyId) => void;
+  /** Accepts a mission offer (lib/quests.ts); only progress after accepting counts. */
+  acceptQuest: (id: string) => void;
+  claimQuest: (id: string) => void;
+  /** Counts a share (invite, spectator link or result) for the missions. */
+  trackShare: () => void;
+  /** Pays the entry of an online battle once. Returns an error text, or null. */
+  onlinePay: (code: string, cost: number, key: string | undefined, userId: string) => string | null;
+  /** Settles a paid online battle when it is finished or cancelled (safe to call repeatedly). */
+  onlineSettle: (view: BattleView, userId: string) => void;
   toggleFavorite: (uid: string) => void;
   claimAchievement: (id: string) => void;
   checkIn: () => void;
@@ -492,6 +568,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     commit((cur) => {
       let next = addCoins(cur, -spec.cost, `Opened ${spec.name}`, false);
       next = bump(bump(stat(next, { opened: next.stats.opened + 1, spent: next.stats.spent + spec.cost }), "open-3"), "bonus-1");
+      next = played(quest(next, { t: "open", caseId: spec.id, count: 1 }), "bonus");
       next = passBump(next, passXp.caseOpened);
       return { ...next, reveals: [...(next.reveals ?? []), reveal] };
     });
@@ -520,6 +597,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       if (item.eventId) next = bump(next, "open-event", count);
       if (isLiveEvent(item)) next = weekBump(next, "event-open", count);
       next = stat(next, { opened: next.stats.opened + count, spent: next.stats.spent + cost });
+      next = played(quest(next, { t: "open", caseId: item.id, count }), "multi");
       next = passBump(next, passXp.caseOpened * count);
       return { ...next, reveals: [...(next.reveals ?? []), reveal] };
     });
@@ -552,6 +630,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       }
       if (item.eventId) next = bump(next, "open-event");
       if (isLiveEvent(item)) next = weekBump(next, "event-open");
+      next = played(quest(next, { t: "open", caseId: item.id, count: 1 }), "case");
       next = passBump(next, passXp.caseOpened, notes);
       return { ...stat(next, { opened: next.stats.opened + 1, spent: next.stats.spent + (free ? 0 : item.coinCost) }), pending };
     });
@@ -605,6 +684,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     commit((cur, notes) => {
       let next: DemoState = { ...cur, inventory: cur.inventory.filter((i) => !itemUids.includes(i.uid)) };
       next = addItems(bump(stat(next, { contracts: next.stats.contracts + 1 }), "trade-1"), [{ skinId: out.skin.id, caseId: out.caseId, source: "contract", ...(outWear ?? {}) }]);
+      next = played(next, "contract");
       next = passBump(next, passXp.contract, notes);
       return addXp(next, xpForDrop[tierOf(out.skin) ?? "Mil-Spec"], notes);
     });
@@ -630,7 +710,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       items: won && borrow === 0 ? result.drops.flatMap((round, r) => round.map((skinId, p) => ({ skinId, caseId: caseIds[r], ...(result.wears?.[r][p] ?? {}) }))) : [],
       coins: won && borrow > 0 ? battleStake(result.totals.reduce((a, t) => a + t, 0), borrow) : 0,
       coinsLabel: `Battle win (${Math.round((1 - borrow) * 100)}% of the pot)`,
-      xp: result.drops.reduce((a, round) => a + xpForDrop[tierOf(skinById.get(round[0])!) ?? "Mil-Spec"], 0)
+      xp: result.drops.reduce((a, round) => a + xpForDrop[tierOf(skinById.get(round[0])!) ?? "Mil-Spec"], 0),
+      quest: { online: false, format: "bots", mode, roundsWon: result.drops.filter((round, r) => { const v = round.map((id, p) => itemValue(id, result.wears?.[r]?.[p]?.wear)); return v[0] === (mode === "crazy" ? Math.min(...v) : Math.max(...v)); }).length }
     };
     commit((cur) => {
       let next = addCoins(cur, -cost, `Case battle (${list.length} case${list.length > 1 ? "s" : ""} vs ${bots} bot${bots > 1 ? "s" : ""}${borrow ? `, ${Math.round(borrow * 100)}% borrowed` : ""})`, false);
@@ -638,12 +719,27 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       next = bump(bump(next, "open-3", list.length), "spend-20", cost);
       if (list.some((c) => c.eventId)) next = bump(next, "open-event");
       next = passBump(next, passXp.caseOpened * list.length);
+      for (const c of list) next = quest(next, { t: "open", caseId: c.id, count: 1 });
+      next = played(next, "battle");
       return { ...next, reveals: [...(next.reveals ?? []), reveal] };
     });
     // Safety net: if the arena never reports the end (tab hidden, page left), the prize still lands.
     const goldRounds = result.drops.filter((round) => round.some((id) => skinById.get(id)?.goldTier)).length;
     window.setTimeout(() => commit((cur, notes) => applyReveal(cur, revealId, notes)), revealDelayMs + goldRounds * 7600 + 15_000);
     return { ...result, revealId };
+  }, [commit]);
+
+  const onlinePay = useCallback((code: string, cost: number, key: string | undefined, userId: string): string | null => {
+    const s = rollDay(ref.current);
+    // Already paid and not yet settled: nothing to pay. A refunded entry (left, then joined again) is paid again.
+    if (s.online?.[code]?.status === "paid") return null;
+    if (s.coins < cost) return "Not enough demo balance.";
+    commit((cur) => {
+      if (cur.online?.[code]?.status === "paid") return cur;
+      const next = addCoins(cur, -cost, `Online battle ${code} (entry)`, false);
+      return { ...stat(next, { spent: next.stats.spent + cost }), online: pruneOnline({ ...next.online, [code]: { cost, key, user: userId, at: Date.now(), status: "paid" } }) };
+    });
+    return null;
   }, [commit]);
 
   const finishAim = useCallback((score: number): AimResult => {
@@ -656,7 +752,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const best = clean > aim.best;
     commit((cur, notes) => {
       let next: DemoState = { ...cur, aim: { best: Math.max(aim.best, clean), day: today, rewarded: aim.rewarded + (rewarded ? 1 : 0), plays: aim.plays + 1 } };
-      next = bump(next, "aim-1");
+      next = played(bump(next, "aim-1"), "aim");
       if (reward.coins) { next = addCoins(next, reward.coins, `Target rush: ${clean} points`); notes.push(`Target rush: +${formatMoney(reward.coins)} demo balance`); }
       if (reward.basic) next = addSpins(next, "basic", reward.basic);
       if (reward.gold) next = addSpins(next, "gold", reward.gold);
@@ -706,6 +802,30 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       if (!c || !w || w.week !== weekKey() || w.claimed.includes(id) || (w.progress[id] ?? 0) < c.goal) return s;
       return passBump({ ...addCoins(s, c.reward, `Weekly challenge: ${c.title}`), weekly: { ...w, claimed: [...w.claimed, id] } }, passXp.weekly, notes);
     }),
+    acceptQuest: (id) => commit((s) => {
+      const list = currentQuests();
+      const q = list.find((x) => x.id === id);
+      if (!q || s.quests?.[id]) return s;
+      const log: QuestLog = Object.fromEntries(Object.entries(s.quests ?? {}).filter(([k]) => list.some((x) => x.id === k)));
+      if (q.scope === "daily" && list.filter((x) => x.scope === "daily" && log[x.id]).length >= DAILY_ACCEPT_LIMIT) return s;
+      return { ...s, quests: { ...log, [id]: { progress: 0 } } };
+    }),
+    claimQuest: (id) => commit((s, notes) => {
+      const q = currentQuests().find((x) => x.id === id);
+      const e = s.quests?.[id];
+      if (!q || !e || e.claimed || e.progress < q.goal) return s;
+      let next: DemoState = { ...s, quests: { ...s.quests, [id]: { ...e, claimed: true } } };
+      if (q.reward.skinId && skinById.has(q.reward.skinId)) {
+        const sk = skinById.get(q.reward.skinId)!;
+        const w = wearFromName(referencePrices[sk.id]?.wear);
+        next = addItems(next, [{ skinId: sk.id, caseId: null, source: "mission", ...(w ? { wear: w, float: floatFor(sk.id, w) } : {}) }]);
+        notes.push(`Mission reward: ${sk.weapon} | ${sk.name} added to your collection`);
+      } else next = addCoins(next, q.reward.coins ?? 0, `Mission: ${questText(q)}`);
+      return passBump(next, q.scope === "daily" ? passXp.mission : passXp.weekly, notes);
+    }),
+    trackShare: () => commit((s) => quest(s, { t: "share" })),
+    onlinePay,
+    onlineSettle: (view, userId) => commit((s, notes) => settleOnline(s, view, userId, notes)),
     toggleFavorite: (itemUid) => commit((s) => {
       const fav = s.favorites ?? [];
       return { ...s, favorites: fav.includes(itemUid) ? fav.filter((x) => x !== itemUid) : [...fav, itemUid] };
@@ -750,7 +870,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       if (!(ref.current.spins?.[kind] ?? 0)) return { error: "You have no spins for this wheel." };
       const r = spinPrize(kind);
       commit((cur, notes) => {
-        let next = addSpins(cur, kind, -1);
+        let next = played(addSpins(cur, kind, -1), "wheel");
         const w = r.win;
         if (w.kind === "coins") { next = addCoins(next, w.amount, kind === "gold" ? "Gold wheel" : "Prize wheel"); notes.push(`Wheel: +${formatMoney(w.amount)} demo balance`); }
         if (w.kind === "item") { next = addItems(next, [{ skinId: w.skinId, caseId: null, source: "wheel" }]); const sk = skinById.get(w.skinId)!; notes.push(`Wheel: ${sk.weapon} | ${sk.name} added to your collection`); }
@@ -791,7 +911,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       }
     }),
     snapshot: () => ref.current
-  }), [state, hydrated, toasts, openCase, openMany, upgrade, contract, battle, commit, finishAim, replaceSave]);
+  }), [state, hydrated, toasts, openCase, openMany, upgrade, contract, battle, commit, finishAim, replaceSave, onlinePay]);
 
   return <DemoContext.Provider value={api}>{children}</DemoContext.Provider>;
 }

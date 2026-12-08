@@ -12,6 +12,7 @@ import { BOT_BATTLE_ROUND_MS, botBattles, type BotBattle } from "@/lib/demo-acti
 import { formatMoney } from "@/lib/economy";
 import { BATTLE_BORROW_STEPS, BATTLE_MAX_ROUNDS, battleStake, type BattleMode, type BattleResult } from "@/lib/trade";
 import { useT } from "@/components/i18n";
+import { BattleModeTabs } from "@/components/online-battles";
 
 type View =
   | { kind: "setup" }
@@ -120,6 +121,7 @@ export default function BattlesPage() {
 
   return (
     <div className="space-y-6">
+      <BattleModeTabs active="bots" />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="display flex items-center gap-2 text-5xl font-black"><Swords className="text-[#e8ad3e]" size={36} />{tx(" Case battles")}</h1>
