@@ -1,96 +1,243 @@
 "use client";
 
-// Target rush: a free shooting range. Training bots pop up from behind cover for 30 seconds and you shoot them
-// with the range pistol (12-round magazine). The reward depends only on the score (table shown before playing):
-// there is no entry cost and no random prize.
+// Target rush: a free tactical shooting range (original scene and models). Training bots peek from windows,
+// doors and cover and shoot back; you have a pistol, a rifle and a precision rifle. The reward — prize-wheel
+// spins — depends only on the score, following the table shown before playing: no entry cost, no luck.
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Crosshair, Play, RotateCcw, Timer, Trophy } from "lucide-react";
+import { Crosshair, Heart, Play, RotateCcw, Skull, Trophy } from "lucide-react";
 import { useDemo, type AimResult } from "@/components/demo-store";
 import { sfx } from "@/components/fx";
-import { AIM_DURATION_MS, AIM_MAG, AIM_POINTS, AIM_RELOAD_MS, AIM_REWARDED_RUNS, aimTiers } from "@/lib/aim";
+import { WheelIcon } from "@/components/battle-pass";
+import { AIM_DURATION_MS, AIM_HP, AIM_POINTS, AIM_REWARDED_RUNS, aimTiers } from "@/lib/aim";
 import { dayKey } from "@/lib/progression";
-import { formatMoney } from "@/lib/economy";
 import { useT } from "@/components/i18n";
 
-type Bot = { id: number; lane: number; x: number; vx: number; born: number; life: number; gold: boolean; dead: number | null; fall: number };
+// ---------- weapons ----------
+type WeaponId = "pistol" | "rifle" | "sniper";
+const WEAPONS: Record<WeaponId, { name: string; key: string; mag: number; rate: number; auto: boolean; reload: number; body: number; head: number; spread: number; scopedSpread?: number }> = {
+  pistol: { name: "P9 «Viper»", key: "1", mag: 12, rate: 170, auto: false, reload: 1100, body: 50, head: 200, spread: 2 },
+  rifle: { name: "R7 «Bastion»", key: "2", mag: 30, rate: 100, auto: true, reload: 2000, body: 34, head: 200, spread: 3 },
+  sniper: { name: "X1 «Longshot»", key: "3", mag: 5, rate: 1250, auto: false, reload: 2400, body: 200, head: 200, spread: 48, scopedSpread: 0 }
+};
+const ORDER: WeaponId[] = ["pistol", "rifle", "sniper"];
+const SWITCH_MS = 350;
+
+// ---------- scene (SVG units, 1600 × 900) ----------
+type Mode = "rise" | "left" | "right" | "run";
+/** clip: lowest visible y, so a bot rising from behind cover never shows below it. */
+type Spawn = { x: number; y: number; s: number; mode: Mode; hide: number; layer: 0 | 1 | 2 | 3; clip?: number };
+const SPAWNS: Spawn[] = [
+  { x: 650, y: 395, s: 0.42, mode: "rise", hide: 100, layer: 0, clip: 470 }, // back window left
+  { x: 1030, y: 395, s: 0.42, mode: "rise", hide: 100, layer: 0, clip: 470 }, // back window right
+  { x: 850, y: 470, s: 0.45, mode: "right", hide: 75, layer: 0 }, // back doorway
+  { x: 440, y: 525, s: 0.5, mode: "run", hide: 1300, layer: 1 }, // runner crossing the plaza
+  { x: 300, y: 640, s: 0.7, mode: "right", hide: 95, layer: 2 }, // left building door
+  { x: 480, y: 640, s: 0.7, mode: "left", hide: -80, layer: 2 }, // left building corner
+  { x: 1250, y: 610, s: 0.7, mode: "rise", hide: 160, layer: 2, clip: 640 }, // behind the big crate
+  { x: 1385, y: 650, s: 0.7, mode: "rise", hide: 160, layer: 2, clip: 640 }, // behind the small crate
+  { x: 385, y: 900, s: 1, mode: "left", hide: -120, layer: 3 }, // near crate
+  { x: 1265, y: 900, s: 1, mode: "right", hide: 130, layer: 3 }, // near barrels
+  { x: 800, y: 900, s: 1, mode: "rise", hide: 230, layer: 3, clip: 900 } // behind the sandbags
+];
+const ENTER_MS = 200;
+const FALL_MS = 520;
+
+type Bot = { id: number; spawn: number; born: number; life: number; hp: number; gold: boolean; dead: number | null; fall: number; nextShot: number; flash: number; tag: number };
 type Phase = "idle" | "countdown" | "playing" | "done";
-type Stats = { score: number; hits: number; shots: number; heads: number; combo: number; best: number; escaped: number };
+type Stats = { score: number; kills: number; heads: number; shots: number; hits: number; combo: number; best: number; taken: number };
+type Feed = { id: number; at: number; weapon: WeaponId; head: boolean; gold: boolean; tag: number };
 type Pop = { id: number; x: number; y: number; text: string; tone: "gold" | "head" | "body" };
-type Hole = { id: number; x: number; y: number };
+type Mark = { id: number; x: number; y: number };
 
-/** Three lanes from far to near: baseline (% of the range height) and scale. */
-const LANES = [{ y: 47, s: 0.5 }, { y: 66, s: 0.74 }, { y: 90, s: 1 }] as const;
-const BOT_H = 36; // bot height at scale 1 (% of the range height)
-const COVER_H = 11; // cover height at scale 1
-const RISE_MS = 170;
-const FALL_MS = 450;
-const GOLD_SHARE = 0.08;
-/** Difficulty for the elapsed share of the round (0 → 1): bots stay up less, come more often and strafe more. */
-const ramp = (p: number) => ({ life: 1750 - 800 * p, max: p < 0.3 ? 2 : p < 0.65 ? 3 : 4, gap: 650 - 330 * p, strafe: 0.15 + 0.55 * p });
-const freshStats = (): Stats => ({ score: 0, hits: 0, shots: 0, heads: 0, combo: 0, best: 0, escaped: 0 });
+const freshStats = (): Stats => ({ score: 0, kills: 0, heads: 0, shots: 0, hits: 0, combo: 0, best: 0, taken: 0 });
+const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+/** Difficulty over the round (0 → 1): more bots at once, shorter peeks, faster and harder return fire. */
+const ramp = (p: number) => ({ max: p < 0.25 ? 2 : p < 0.6 ? 3 : 4, gap: 900 - 450 * p, life: 2600 - 900 * p, aim: 1150 - 450 * p, dmg: Math.round(5 + 5 * p), gold: 0.07 });
 
-/** Training bot: a plain target robot (original design), labelled BOT. Head and body are separate hit zones. */
-function BotFigure({ gold }: { gold: boolean }) {
-  const metal = gold ? "#e9c25c" : "#7d869b";
-  const light = gold ? "#fff0b8" : "#a9b1c4";
-  const dark = gold ? "#7a5c1c" : "#353b4b";
-  const accent = gold ? "#fff7d6" : "#ffa31a";
+/** Training bot (original design): tactical gear, robot visor and a BOT plate. Head and body are separate hit zones. */
+function BotModel({ bot, firing }: { bot: Bot; firing: boolean }) {
+  const g = bot.gold;
+  const vest = g ? "#d9b24a" : "#55604a";
+  const dark = g ? "#7a5c1c" : "#2c3128";
+  const helmet = g ? "#e9c25c" : "#46503d";
+  const visor = g ? "#fff6d5" : "#ffa31a";
   return (
-    <svg viewBox="0 0 60 110" className="h-full w-auto overflow-visible" aria-hidden="true">
+    <>
       <g data-part="body">
-        <rect x="18" y="76" width="9" height="34" rx="3" fill={dark} />
-        <rect x="33" y="76" width="9" height="34" rx="3" fill={dark} />
-        <rect x="2" y="36" width="9" height="30" rx="4.5" fill={dark} />
-        <rect x="49" y="36" width="9" height="30" rx="4.5" fill={dark} />
-        <rect x="25" y="25" width="10" height="8" fill={dark} />
-        <path d="M13 34 Q30 27 47 34 L51 62 Q51 74 42 78 L18 78 Q9 74 9 62 Z" fill={metal} />
-        <path d="M15 35 Q30 29 45 35 L46 40 Q30 34 14 40 Z" fill={light} opacity=".55" />
-        <circle cx="30" cy="51" r="9.5" fill="none" stroke={accent} strokeWidth="2.2" />
-        <circle cx="30" cy="51" r="3.2" fill={accent} />
-        <text x="30" y="71.5" textAnchor="middle" fontSize="7.5" fontWeight="900" fill={dark} fontFamily="sans-serif">BOT</text>
+        <rect x="-22" y="-96" width="17" height="96" rx="5" fill={dark} />
+        <rect x="5" y="-96" width="17" height="96" rx="5" fill={dark} />
+        <rect x="-26" y="-104" width="52" height="16" rx="4" fill="#23271f" />
+        <path d="M-34 -160 Q0 -172 34 -160 L38 -104 L-38 -104 Z" fill={vest} />
+        <rect x="-22" y="-150" width="44" height="34" rx="4" fill={dark} opacity=".55" />
+        <text x="0" y="-127" textAnchor="middle" fontSize="15" fontWeight="900" fill={visor} fontFamily="sans-serif">BOT</text>
+        <text x="0" y="-111" textAnchor="middle" fontSize="9" fontWeight="800" fill="#ffffff" opacity=".55" fontFamily="sans-serif">{String(bot.tag).padStart(2, "0")}</text>
+        <rect x="-50" y="-158" width="16" height="44" rx="7" fill={vest} />
+        <rect x="34" y="-158" width="16" height="44" rx="7" fill={vest} />
+        <rect x="-26" y="-170" width="10" height="14" fill={dark} />
+        {!g && (
+          <g>
+            <rect x="-46" y="-128" width="78" height="15" rx="3" fill="#1b1e18" />
+            <rect x="-14" y="-118" width="10" height="20" rx="2" fill="#1b1e18" />
+            <circle cx="-46" cy="-120" r="6" fill="#0d0f0c" />
+          </g>
+        )}
       </g>
       <g data-part="head">
-        <rect x="27.5" y="-1" width="5" height="6" rx="1.5" fill={dark} />
-        <rect x="17" y="3" width="26" height="24" rx="8" fill={metal} />
-        <rect x="19" y="5" width="22" height="5" rx="2.5" fill={light} opacity=".5" />
-        <rect x="20" y="12" width="20" height="7" rx="3.5" fill={accent} />
+        <rect x="-9" y="-172" width="18" height="12" fill={dark} />
+        <path d="M-25 -180 Q-25 -212 0 -212 Q25 -212 25 -180 L25 -170 L-25 -170 Z" fill={helmet} />
+        <rect x="-21" y="-190" width="42" height="13" rx="6" fill={visor} />
+        <rect x="-21" y="-190" width="42" height="4" rx="2" fill="#ffffff" opacity=".35" />
+        <rect x="-28" y="-182" width="56" height="5" rx="2.5" fill={dark} />
       </g>
-    </svg>
+      {firing && <g pointerEvents="none"><circle cx="-54" cy="-120" r="16" fill="#ffd36b" /><circle cx="-54" cy="-120" r="8" fill="#fffbe6" /></g>}
+    </>
   );
 }
 
-/** Range pistol (original design), drawn side-on with the barrel to the left. */
-function RangePistol({ flashRef }: { flashRef: React.RefObject<SVGGElement | null> }) {
+// ---------- first-person weapons (original designs, barrel to the left) ----------
+function PistolModel() {
   return (
-    <svg viewBox="0 0 240 190" className="h-auto w-full overflow-visible drop-shadow-[0_18px_30px_rgba(0,0,0,.6)]" aria-hidden="true">
-      <g ref={flashRef} opacity="0">
-        <path d="M22 57 L-26 40 L2 54 L-34 62 L2 66 L-22 84 L22 70 Z" fill="#ffd36b" />
-        <path d="M22 59 L-6 52 L6 60 L-10 66 L22 67 Z" fill="#fff6dc" />
-      </g>
-      {/* slide */}
+    <g>
       <rect x="22" y="42" width="160" height="34" rx="6" fill="#2a2f3e" />
       <rect x="26" y="44" width="152" height="6" rx="3" fill="#41485d" />
       {[146, 153, 160, 167].map((x) => <rect key={x} x={x} y="52" width="3" height="18" rx="1.5" fill="#1b1f2a" />)}
       <rect x="14" y="52" width="10" height="16" rx="2" fill="#1b1f2a" />
-      <rect x="40" y="38" width="7" height="6" rx="1.5" fill="#1b1f2a" />
-      <rect x="168" y="37" width="10" height="7" rx="1.5" fill="#1b1f2a" />
-      <text x="62" y="66" fontSize="11" fontWeight="900" fill="#ffffff" opacity=".28" fontFamily="sans-serif" letterSpacing="2">SKN-9</text>
-      {/* frame, trigger and grip */}
       <path d="M36 76 L184 76 L184 96 L64 96 Q52 96 48 88 Z" fill="#1c1f29" />
       <rect x="66" y="80" width="70" height="4" rx="2" fill="#ffa31a" />
       <path d="M104 96 Q102 124 126 124 L140 124 L140 116 L128 116 Q114 116 114 96 Z" fill="#1c1f29" />
-      <path d="M120 96 Q126 108 124 114" stroke="#5b6378" strokeWidth="5" strokeLinecap="round" fill="none" />
       <path d="M140 84 L190 84 L210 172 Q212 186 198 188 L160 188 Q146 188 144 174 Z" fill="#1c1f29" />
-      <path d="M152 100 L184 100 L198 168 L164 168 Z" fill="#262a36" />
-      {[0, 1, 2, 3, 4].map((n) => <rect key={n} x={160 + n * 2.6} y={110 + n * 11} width="26" height="3" rx="1.5" fill="#1c1f29" />)}
-      <rect x="146" y="176" width="58" height="8" rx="3" fill="#ffa31a" />
-      {/* glove */}
       <path d="M150 92 Q140 120 150 150 Q166 196 236 190 L240 120 Q214 96 186 92 Z" fill="#14161d" />
-      <path d="M134 104 Q128 112 136 118 L176 120 Q186 116 182 106 Z" fill="#1d2029" />
-      <path d="M140 120 Q132 130 140 136 L178 136 Q186 130 180 122 Z" fill="#1d2029" />
-      <path d="M144 137 Q138 146 146 152 L180 150 Q186 144 180 138 Z" fill="#1d2029" />
-    </svg>
+    </g>
+  );
+}
+function RifleModel() {
+  return (
+    <g>
+      <rect x="-60" y="56" width="90" height="10" rx="3" fill="#1b1f2a" />
+      <rect x="20" y="44" width="150" height="34" rx="5" fill="#3a3f2f" />
+      <rect x="24" y="46" width="140" height="6" rx="3" fill="#525a43" />
+      {[40, 58, 76, 94].map((x) => <rect key={x} x={x} y="56" width="10" height="14" rx="2" fill="#2a2e22" />)}
+      <rect x="120" y="30" width="56" height="14" rx="3" fill="#1b1f2a" />
+      <rect x="130" y="24" width="10" height="8" fill="#1b1f2a" />
+      <path d="M170 44 L240 44 L240 84 L170 84 Z" fill="#2a2f3e" />
+      <path d="M150 78 L184 78 L196 150 L166 154 Z" fill="#2a2e22" />
+      <rect x="160" y="82" width="20" height="4" fill="#ffa31a" />
+      <path d="M236 50 L330 60 L330 110 L236 92 Z" fill="#3a3f2f" />
+      <path d="M200 84 Q196 118 214 150 Q236 196 330 190 L330 120 Q280 90 226 86 Z" fill="#14161d" />
+      <path d="M60 78 Q40 110 70 132 Q100 150 130 130 L120 80 Z" fill="#14161d" />
+    </g>
+  );
+}
+function SniperModel() {
+  return (
+    <g>
+      <rect x="-120" y="58" width="150" height="9" rx="3" fill="#1b1f2a" />
+      <rect x="-128" y="54" width="14" height="17" rx="2" fill="#1b1f2a" />
+      <rect x="24" y="48" width="160" height="30" rx="5" fill="#2e3a4a" />
+      <rect x="70" y="14" width="110" height="26" rx="10" fill="#14181f" />
+      <rect x="60" y="18" width="14" height="18" rx="3" fill="#1d232d" />
+      <rect x="176" y="18" width="16" height="18" rx="3" fill="#1d232d" />
+      <rect x="110" y="38" width="12" height="12" fill="#14181f" />
+      <circle cx="62" cy="27" r="7" fill="#7fd1ff" opacity=".35" />
+      <path d="M184 48 L330 62 L330 120 L184 82 Z" fill="#2e3a4a" />
+      <rect x="40" y="62" width="80" height="4" fill="#ffa31a" />
+      <path d="M196 82 Q190 118 210 150 Q236 196 330 190 L330 128 Q280 96 224 86 Z" fill="#14161d" />
+      <path d="M70 78 Q50 110 80 130 Q110 146 140 128 L130 80 Z" fill="#14161d" />
+    </g>
+  );
+}
+
+/** The range: an original sun-baked courtyard. Cover is drawn after the bots it hides. */
+function Scene({ bots, now, marks }: { bots: Bot[]; now: number; marks: Mark[] }) {
+  const layer = (l: number) => bots.filter((b) => SPAWNS[b.spawn].layer === l).map((b) => <BotAt key={b.id} bot={b} now={now} />);
+  return (
+    <>
+      <defs>
+        <linearGradient id="tr-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7fa9cf" /><stop offset="1" stopColor="#efd9b4" /></linearGradient>
+        <linearGradient id="tr-ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c9a676" /><stop offset="1" stopColor="#8f6f47" /></linearGradient>
+        <linearGradient id="tr-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#d8b582" /><stop offset="1" stopColor="#b89262" /></linearGradient>
+        <linearGradient id="tr-wall2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#a47e52" /><stop offset="1" stopColor="#c29c6a" /></linearGradient>
+        {SPAWNS.map((sp, i) => sp.clip ? <clipPath key={i} id={`tr-clip-${i}`}><rect x="-400" y="-400" width="2400" height={sp.clip + 400} /></clipPath> : null)}
+        <pattern id="tr-planks" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#8d5d2e" /><rect width="40" height="3" fill="#6b4420" /><rect x="0" y="20" width="40" height="2" fill="#7a4f26" /></pattern>
+      </defs>
+      <rect x="-200" y="-100" width="2000" height="620" fill="url(#tr-sky)" />
+      <path d="M-200 470 L-200 360 L80 360 L80 300 L200 300 L200 380 L1300 380 L1300 320 L1460 320 L1460 370 L1800 370 L1800 470 Z" fill="#c9a77d" opacity=".75" />
+      <rect x="-200" y="470" width="2000" height="560" fill="url(#tr-ground)" />
+      {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M${800 + (i - 4) * 60} 470 L${800 + (i - 4) * 420} 1000`} stroke="#000" strokeOpacity=".06" strokeWidth="3" />)}
+      {[520, 580, 660, 760, 880].map((y) => <rect key={y} x="-200" y={y} width="2000" height="2" fill="#000" opacity=".05" />)}
+
+      {/* back building: dark interiors, bots, then the wall with openings */}
+      <rect x="600" y="250" width="100" height="100" fill="#2a1f17" />
+      <rect x="980" y="250" width="100" height="100" fill="#2a1f17" />
+      <rect x="800" y="320" width="100" height="150" fill="#22190f" />
+      {layer(0)}
+      <path fillRule="evenodd" d="M520 150 L1180 150 L1180 470 L520 470 Z M600 250 L700 250 L700 350 L600 350 Z M980 250 L1080 250 L1080 350 L980 350 Z M800 340 Q850 300 900 340 L900 470 L800 470 Z" fill="url(#tr-wall)" />
+      <rect x="510" y="140" width="680" height="18" fill="#a7835a" />
+      <rect x="592" y="350" width="116" height="10" fill="#a7835a" /><rect x="972" y="350" width="116" height="10" fill="#a7835a" />
+      <rect x="560" y="190" width="40" height="40" fill="#000" opacity=".06" /><rect x="1110" y="200" width="36" height="60" fill="#000" opacity=".05" />
+
+      {layer(1)}
+
+      {/* left building with a door, and the crates on the right */}
+      <rect x="250" y="430" width="100" height="210" fill="#1f1712" />
+      {bots.filter((b) => b.spawn === 4).map((b) => <BotAt key={b.id} bot={b} now={now} />)}
+      <path fillRule="evenodd" d="M-200 120 L430 120 L430 640 L-200 640 Z M250 450 Q300 410 350 450 L350 640 L250 640 Z" fill="url(#tr-wall2)" />
+      <rect x="-200" y="110" width="650" height="18" fill="#93704a" />
+      <rect x="60" y="230" width="120" height="90" fill="#2a1f17" /><rect x="54" y="320" width="132" height="10" fill="#93704a" />
+      <rect x="425" y="120" width="10" height="520" fill="#000" opacity=".12" />
+      {bots.filter((b) => b.spawn === 5).map((b) => <BotAt key={b.id} bot={b} now={now} />)}
+      {bots.filter((b) => b.spawn === 6 || b.spawn === 7).map((b) => <BotAt key={b.id} bot={b} now={now} />)}
+      <rect x="1170" y="540" width="160" height="100" fill="url(#tr-planks)" stroke="#5c3a1a" strokeWidth="4" />
+      <path d="M1170 540 L1330 640 M1330 540 L1170 640" stroke="#5c3a1a" strokeWidth="5" />
+      <rect x="1330" y="580" width="110" height="60" fill="url(#tr-planks)" stroke="#5c3a1a" strokeWidth="4" />
+      <rect x="1160" y="636" width="290" height="10" fill="#000" opacity=".18" />
+
+      {/* near cover */}
+      {layer(3)}
+      <rect x="60" y="600" width="270" height="320" fill="url(#tr-planks)" stroke="#5c3a1a" strokeWidth="6" />
+      <path d="M60 600 L330 920 M330 600 L60 920" stroke="#5c3a1a" strokeWidth="8" />
+      {[1330, 1420].map((x) => (
+        <g key={x}>
+          <rect x={x} y="660" width="100" height="260" rx="10" fill="#566a4b" />
+          <rect x={x} y="700" width="100" height="10" fill="#3d4c35" /><rect x={x} y="820" width="100" height="10" fill="#3d4c35" />
+          <ellipse cx={x + 50} cy="662" rx="50" ry="10" fill="#65795a" />
+        </g>
+      ))}
+      {[0, 1, 2].map((row) => Array.from({ length: 8 - row }, (_, i) => (
+        <rect key={`${row}-${i}`} x={520 + row * 35 + i * 72} y={850 - row * 34} width="78" height="40" rx="18" fill={row % 2 ? "#a08865" : "#ae966f"} stroke="#7d6849" strokeWidth="3" />
+      )))}
+
+      {marks.map((m) => <circle key={m.id} cx={m.x} cy={m.y} r="4" fill="#1a1410" opacity=".75" style={{ animation: "fade-out 3s forwards" }} pointerEvents="none" />)}
+    </>
+  );
+}
+
+function BotAt({ bot, now }: { bot: Bot; now: number }) {
+  const sp = SPAWNS[bot.spawn];
+  const enter = clamp((now - bot.born) / ENTER_MS);
+  const exit = clamp((now - (bot.born + bot.life)) / ENTER_MS);
+  const vis = bot.dead !== null ? 1 : sp.mode === "run" ? 1 : enter * (1 - exit);
+  let x = sp.x;
+  let y = sp.y;
+  if (sp.mode === "rise") y += (1 - vis) * sp.hide;
+  if (sp.mode === "left" || sp.mode === "right") x += (1 - vis) * sp.hide;
+  if (sp.mode === "run") x += clamp((Math.min(now, bot.dead ?? now) - bot.born) / bot.life) * sp.hide;
+  const dying = bot.dead !== null ? clamp((now - bot.dead) / FALL_MS) : 0;
+  const live = bot.dead === null && vis > 0.6;
+  return (
+    <g clipPath={sp.clip ? `url(#tr-clip-${bot.spawn})` : undefined}>
+    <g
+      data-bot={bot.id}
+      transform={`translate(${x} ${y + dying * 30 * sp.s}) scale(${sp.s}) rotate(${dying * 80 * bot.fall})`}
+      opacity={1 - dying * 0.85}
+      pointerEvents={live ? "auto" : "none"}
+      style={bot.gold ? { filter: "drop-shadow(0 0 8px rgba(246,212,119,.8))" } : undefined}
+    >
+      <BotModel bot={bot} firing={now < bot.flash && bot.dead === null} />
+    </g>
+    </g>
   );
 }
 
@@ -101,383 +248,490 @@ export function TargetRush() {
   const [count, setCount] = useState(3);
   const [now, setNow] = useState(0);
   const [stats, setStats] = useState<Stats>(freshStats);
-  const [ammo, setAmmo] = useState(AIM_MAG);
+  const [hp, setHp] = useState(AIM_HP);
+  const [weapon, setWeapon] = useState<WeaponId>("rifle");
+  const [ammo, setAmmo] = useState<Record<WeaponId, number>>({ pistol: 12, rifle: 30, sniper: 5 });
   const [reloading, setReloading] = useState(false);
+  const [scoped, setScoped] = useState(false);
+  const [feed, setFeed] = useState<Feed[]>([]);
   const [pops, setPops] = useState<Pop[]>([]);
-  const [holes, setHoles] = useState<Hole[]>([]);
+  const [marks, setMarks] = useState<Mark[]>([]);
   const [result, setResult] = useState<AimResult | null>(null);
+  const [died, setDied] = useState(false);
   const [touch, setTouch] = useState(false);
 
   const bots = useRef<Bot[]>([]);
   const start = useRef(0);
   const lastSpawn = useRef(0);
-  const lastFrame = useRef(0);
   const nextId = useRef(1);
   const scoreRef = useRef(0);
-  const ammoRef = useRef(AIM_MAG);
-  const reloadRef = useRef(false);
+  const hpRef = useRef(AIM_HP);
+  const weaponRef = useRef<WeaponId>("rifle");
+  const ammoRef = useRef<Record<WeaponId, number>>({ pistol: 12, rifle: 30, sniper: 5 });
+  const busyUntil = useRef(0); // reload / switch / bolt
   const reloadTimer = useRef<number | null>(null);
+  const lastShot = useRef(0);
+  const spray = useRef(0);
+  const holding = useRef(false);
+  const cursor = useRef({ x: 0, y: 0 });
+  const scopedRef = useRef(false);
+  const phaseRef = useRef<Phase>("idle");
   const arenaRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const sceneRef = useRef<SVGGElement>(null);
   const crossRef = useRef<HTMLDivElement>(null);
   const markerRef = useRef<HTMLDivElement>(null);
   const gunRef = useRef<HTMLDivElement>(null);
-  const gunKickRef = useRef<HTMLDivElement>(null);
+  const kickRef = useRef<HTMLDivElement>(null);
   const flashRef = useRef<SVGGElement>(null);
+  const hurtRef = useRef<HTMLDivElement>(null);
+  const scopeRef = useRef<HTMLDivElement>(null);
+  phaseRef.current = phase;
 
   const today = dayKey();
   const aim = state.aim?.day === today ? state.aim : { best: state.aim?.best ?? 0, rewarded: 0, plays: 0 };
   const runsLeft = Math.max(0, AIM_REWARDED_RUNS - aim.rewarded);
+  const spins = hydrated ? (state.spins?.basic ?? 0) + (state.spins?.gold ?? 0) : 0;
 
-  const stopReload = () => {
+  const cancelReload = () => {
     if (reloadTimer.current) window.clearTimeout(reloadTimer.current);
     reloadTimer.current = null;
-    reloadRef.current = false;
     setReloading(false);
   };
 
+  const setScope = useCallback((on: boolean) => {
+    scopedRef.current = on;
+    setScoped(on);
+    if (!on && svgRef.current) svgRef.current.style.transform = "";
+  }, []);
+
   const begin = () => {
-    stopReload();
+    cancelReload();
     bots.current = [];
     scoreRef.current = 0;
-    ammoRef.current = AIM_MAG;
-    setAmmo(AIM_MAG);
+    hpRef.current = AIM_HP;
+    ammoRef.current = { pistol: 12, rifle: 30, sniper: 5 };
+    busyUntil.current = 0;
+    spray.current = 0;
+    holding.current = false;
+    setAmmo({ ...ammoRef.current });
+    setHp(AIM_HP);
     setStats(freshStats());
-    setPops([]); setHoles([]); setResult(null);
+    setFeed([]); setPops([]); setMarks([]); setResult(null); setDied(false);
+    setScope(false);
     setNow(0);
     setCount(3);
     setPhase("countdown");
     sfx.click();
   };
 
-  // 3-2-1 countdown
   useEffect(() => {
     if (phase !== "countdown") return;
-    if (count === 0) { start.current = performance.now(); lastSpawn.current = 0; setPhase("playing"); sfx.reload(); return; }
+    if (count === 0) { start.current = performance.now(); lastSpawn.current = performance.now() - 600; setPhase("playing"); sfx.reload(); return; }
     sfx.tick();
     const t = window.setTimeout(() => setCount((c) => c - 1), 700);
     return () => window.clearTimeout(t);
   }, [phase, count]);
 
-  const end = useCallback(() => {
-    stopReload();
-    bots.current = [];
+  const end = useCallback((dead: boolean) => {
+    cancelReload();
+    holding.current = false;
+    setScope(false);
+    setDied(dead);
     setPhase("done");
     const r = finishAim(scoreRef.current);
     setResult(r);
-    if (r.reward > 0) sfx.win(); else sfx.lose();
-  }, [finishAim]);
+    if (r.reward.basic || r.reward.gold) sfx.win(); else sfx.lose();
+  }, [finishAim, setScope]);
 
   const reload = useCallback(() => {
-    if (reloadRef.current || ammoRef.current === AIM_MAG) return;
-    reloadRef.current = true;
+    const w = weaponRef.current;
+    if (reloadTimer.current || ammoRef.current[w] === WEAPONS[w].mag) return;
     setReloading(true);
+    setScope(false);
     sfx.reload();
-    gunKickRef.current?.animate(
-      [{ transform: "translateY(0) rotate(0deg)" }, { transform: "translateY(26%) rotate(-24deg)", offset: 0.35 }, { transform: "translateY(26%) rotate(-24deg)", offset: 0.7 }, { transform: "translateY(0) rotate(0deg)" }],
-      { duration: AIM_RELOAD_MS, easing: "ease-in-out" }
-    );
+    const ms = WEAPONS[w].reload;
+    busyUntil.current = performance.now() + ms;
+    kickRef.current?.animate([{ transform: "translateY(0) rotate(0deg)" }, { transform: "translateY(30%) rotate(-22deg)", offset: 0.3 }, { transform: "translateY(30%) rotate(-22deg)", offset: 0.75 }, { transform: "translateY(0) rotate(0deg)" }], { duration: ms, easing: "ease-in-out" });
     reloadTimer.current = window.setTimeout(() => {
-      ammoRef.current = AIM_MAG;
-      setAmmo(AIM_MAG);
-      reloadRef.current = false;
+      ammoRef.current = { ...ammoRef.current, [w]: WEAPONS[w].mag };
+      setAmmo({ ...ammoRef.current });
       reloadTimer.current = null;
       setReloading(false);
-    }, AIM_RELOAD_MS);
-  }, []);
+    }, ms);
+  }, [setScope]);
 
-  // R reloads during a round.
+  const switchTo = useCallback((w: WeaponId) => {
+    if (w === weaponRef.current) return;
+    cancelReload();
+    setScope(false);
+    weaponRef.current = w;
+    setWeapon(w);
+    spray.current = 0;
+    busyUntil.current = Math.max(busyUntil.current, performance.now() + SWITCH_MS);
+    kickRef.current?.animate([{ transform: "translateY(60%)" }, { transform: "translateY(0)" }], { duration: SWITCH_MS, easing: "ease-out" });
+    sfx.click();
+  }, [setScope]);
+
+  /** One shot at the current crosshair, with spread and (for the rifle) recoil. */
+  const shoot = useCallback(() => {
+    const t = performance.now();
+    const w = weaponRef.current;
+    const spec = WEAPONS[w];
+    if (t < busyUntil.current || t - lastShot.current < spec.rate) return;
+    if (ammoRef.current[w] <= 0) { sfx.empty(); reload(); return; }
+    const arena = arenaRef.current;
+    if (!arena) return;
+    if (t - lastShot.current > 260) spray.current = 0;
+    lastShot.current = t;
+    ammoRef.current = { ...ammoRef.current, [w]: ammoRef.current[w] - 1 };
+    setAmmo({ ...ammoRef.current });
+    sfx.shot();
+    kickRef.current?.animate([{ transform: "translate(0,0) rotate(0deg)" }, { transform: `translate(${w === "sniper" ? 10 : 6}%, 3%) rotate(${w === "sniper" ? 14 : 7}deg)` }, { transform: "translate(0,0) rotate(0deg)" }], { duration: w === "sniper" ? 380 : 130, easing: "ease-out" });
+    flashRef.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 60 });
+
+    const r = arena.getBoundingClientRect();
+    const k = r.width / 1000;
+    const n = spray.current++;
+    const recoilY = w === "rifle" ? -Math.min(n, 6) * 5 * k : 0;
+    const recoilX = w === "rifle" ? Math.sin(n * 0.9) * Math.min(n, 6) * 1.4 * k : 0;
+    const sp = (scopedRef.current && spec.scopedSpread !== undefined ? spec.scopedSpread : spec.spread) * k;
+    const ang = Math.random() * Math.PI * 2;
+    const dist = Math.random() * sp;
+    const cx = r.left + cursor.current.x + recoilX + Math.cos(ang) * dist;
+    const cy = r.top + cursor.current.y + recoilY + Math.sin(ang) * dist;
+    const el = document.elementFromPoint(cx, cy);
+    const part = el?.closest("[data-part]");
+    const botEl = part?.closest("[data-bot]");
+    const bot = botEl ? bots.current.find((b) => b.id === Number(botEl.getAttribute("data-bot")) && b.dead === null) : undefined;
+    const px = ((cx - r.left) / r.width) * 100;
+    const py = ((cy - r.top) / r.height) * 100;
+    if (bot && part) {
+      const head = part.getAttribute("data-part") === "head";
+      bot.hp -= head ? spec.head : spec.body;
+      markerRef.current?.animate([{ opacity: 1, transform: "scale(1.4)" }, { opacity: 1, transform: "scale(1)", offset: 0.3 }, { opacity: 0 }], { duration: 240 });
+      if (markerRef.current) markerRef.current.style.color = head ? "#ff4d4d" : "#ffffff";
+      if (bot.hp <= 0) {
+        bot.dead = t;
+        bot.fall = Math.random() < 0.5 ? -1 : 1;
+        const pts = bot.gold ? (head ? AIM_POINTS.goldHead : AIM_POINTS.gold) : head ? AIM_POINTS.head : AIM_POINTS.body;
+        scoreRef.current += pts;
+        setStats((s) => { const combo = s.combo + 1; return { ...s, score: scoreRef.current, kills: s.kills + 1, heads: s.heads + (head ? 1 : 0), hits: s.hits + 1, shots: s.shots + 1, combo, best: Math.max(s.best, combo) }; });
+        const id = nextId.current++;
+        setPops((p) => [...p.slice(-5), { id, x: px, y: py, text: `+${pts}`, tone: bot.gold ? "gold" : head ? "head" : "body" }]);
+        setFeed((f) => [...f.slice(-4), { id, at: t, weapon: w, head, gold: bot.gold, tag: bot.tag }]);
+        if (head) sfx.headshot(); else sfx.hit();
+        if (bot.gold) sfx.coin();
+      } else {
+        setStats((s) => ({ ...s, hits: s.hits + 1, shots: s.shots + 1 }));
+        sfx.hit();
+      }
+    } else {
+      setStats((s) => ({ ...s, shots: s.shots + 1 }));
+      const svg = svgRef.current;
+      const g = sceneRef.current;
+      if (svg && g) {
+        const ctm = g.getScreenCTM();
+        if (ctm) {
+          const p = new DOMPoint(cx, cy).matrixTransform(ctm.inverse());
+          const id = nextId.current++;
+          setMarks((m) => [...m.slice(-24), { id, x: p.x, y: p.y }]);
+        }
+      }
+    }
+    if (w === "sniper") { busyUntil.current = t + spec.rate; if (scopedRef.current) setScope(false); }
+    if (ammoRef.current[w] === 0) reload();
+  }, [reload, setScope]);
+
+  // Keyboard: 1/2/3 weapons, R reload.
   useEffect(() => {
     if (phase !== "playing") return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "r" || e.key === "R") { e.preventDefault(); reload(); } };
+    const onKey = (e: KeyboardEvent) => {
+      const w = ORDER.find((id) => WEAPONS[id].key === e.key);
+      if (w) { e.preventDefault(); switchTo(w); }
+      if (e.key === "r" || e.key === "R") { e.preventDefault(); reload(); }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [phase, reload]);
+  }, [phase, reload, switchTo]);
 
   useEffect(() => () => { if (reloadTimer.current) window.clearTimeout(reloadTimer.current); }, []);
 
-  // Game loop: timer, spawning, strafing and bots that drop back behind cover.
+  // Game loop (~60 fps timer, so the pace holds even where animation frames are throttled).
   useEffect(() => {
     if (phase !== "playing") return;
-    // A ~60 fps timer rather than requestAnimationFrame, so the round keeps its pace where frames are throttled.
-    let timer = 0;
-    lastFrame.current = performance.now();
-    const spawn = (t: number, d: ReturnType<typeof ramp>) => {
-      lastSpawn.current = t;
-      const lane = Math.random() < 0.3 ? 0 : Math.random() < 0.55 ? 1 : 2;
-      let x = 12 + Math.random() * 76;
-      for (let i = 0; i < 6 && bots.current.some((b) => b.lane === lane && Math.abs(b.x - x) < 14); i++) x = 12 + Math.random() * 76;
-      const gold = Math.random() < GOLD_SHARE;
-      const strafe = Math.random() < d.strafe;
-      const speed = (7 + Math.random() * 12) * (gold ? 1.5 : 1) * (lane === 0 ? 0.7 : 1);
-      bots.current.push({ id: nextId.current++, lane, x, vx: strafe ? (Math.random() < 0.5 ? -speed : speed) : 0, born: t, life: gold ? d.life * 0.75 : d.life, gold, dead: null, fall: 1 });
-    };
     const step = () => {
       const t = performance.now();
       const elapsed = t - start.current;
-      if (elapsed >= AIM_DURATION_MS) { window.clearInterval(timer); setNow(t); end(); return; }
-      const dt = Math.min(0.05, (t - lastFrame.current) / 1000);
-      lastFrame.current = t;
+      if (elapsed >= AIM_DURATION_MS) { window.clearInterval(timer); setNow(t); end(false); return; }
       const d = ramp(elapsed / AIM_DURATION_MS);
+      if (holding.current && WEAPONS[weaponRef.current].auto) shoot();
       let escaped = 0;
+      let damage = 0;
       bots.current = bots.current.filter((b) => {
         if (b.dead !== null) return t - b.dead < FALL_MS;
-        if (t - b.born >= b.life) { escaped++; return false; }
-        if (b.vx) {
-          b.x += b.vx * dt;
-          if (b.x < 8 || b.x > 92) { b.vx = -b.vx; b.x = Math.max(8, Math.min(92, b.x)); }
+        if (t > b.born + b.life + ENTER_MS) { escaped++; return false; }
+        const sp = SPAWNS[b.spawn];
+        const shown = t - b.born >= ENTER_MS && t < b.born + b.life;
+        if (!b.gold && sp.mode !== "run" && shown && t >= b.nextShot) {
+          damage += d.dmg;
+          b.flash = t + 90;
+          b.nextShot = t + 800 + Math.random() * 350;
         }
         return true;
       });
-      if (escaped) setStats((s) => ({ ...s, combo: 0, escaped: s.escaped + escaped }));
-      if (bots.current.filter((b) => b.dead === null).length < d.max && t - lastSpawn.current > d.gap) spawn(t, d);
+      if (escaped) setStats((s) => ({ ...s, combo: 0 }));
+      if (damage) {
+        hpRef.current = Math.max(0, hpRef.current - damage);
+        setHp(hpRef.current);
+        setStats((s) => ({ ...s, taken: s.taken + damage }));
+        hurtRef.current?.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 420 });
+        sfx.lose();
+        if (hpRef.current <= 0) { window.clearInterval(timer); setNow(t); end(true); return; }
+      }
+      const alive = bots.current.filter((b) => b.dead === null).length;
+      if (alive < d.max && t - lastSpawn.current > d.gap) {
+        const busy = new Set(bots.current.map((b) => b.spawn));
+        const free = SPAWNS.map((_, i) => i).filter((i) => !busy.has(i));
+        if (free.length) {
+          lastSpawn.current = t;
+          const spawn = free[Math.floor(Math.random() * free.length)];
+          const run = SPAWNS[spawn].mode === "run";
+          bots.current.push({ id: nextId.current++, spawn, born: t, life: run ? 3200 : d.life, hp: 100, gold: Math.random() < d.gold, dead: null, fall: 1, nextShot: t + ENTER_MS + d.aim + Math.random() * 250, flash: 0, tag: 1 + Math.floor(Math.random() * 99) });
+        }
+      }
       setNow(t);
     };
-    timer = window.setInterval(step, 16);
+    const timer = window.setInterval(step, 16);
     return () => window.clearInterval(timer);
-  }, [phase, end]);
+  }, [phase, end, shoot]);
 
-  /** Moves the crosshair and turns the pistol towards it. */
+  /** Crosshair, parallax, scope zoom and the weapon turning towards the aim point. */
   const aimAt = (e: React.PointerEvent<HTMLDivElement>) => {
     const arena = arenaRef.current;
     if (!arena) return;
-    if (e.pointerType === "touch") { if (!touch) setTouch(true); } else if (touch) setTouch(false);
+    const isTouch = e.pointerType === "touch";
+    if (isTouch !== touch) setTouch(isTouch);
     const r = arena.getBoundingClientRect();
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
+    cursor.current = { x, y };
     if (crossRef.current) crossRef.current.style.transform = `translate(${x}px, ${y}px)`;
+    if (sceneRef.current) sceneRef.current.setAttribute("transform", `translate(${(0.5 - x / r.width) * 50} ${(0.5 - y / r.height) * 20})`);
+    if (svgRef.current && scopedRef.current) { svgRef.current.style.transformOrigin = `${x}px ${y}px`; svgRef.current.style.transform = "scale(2.6)"; }
+    if (scopeRef.current) scopeRef.current.style.background = `radial-gradient(circle at ${x}px ${y}px, transparent 0, transparent ${r.height * 0.36}px, #000 ${r.height * 0.36 + 2}px)`;
     if (gunRef.current) {
-      const px = r.width * 0.93;
-      const py = r.height * 1.02;
-      const deg = (Math.atan2(y - py, x - px) * 180) / Math.PI;
+      const deg = (Math.atan2(y - r.height * 1.02, x - r.width * 0.93) * 180) / Math.PI;
       let rot = deg - 180;
       if (rot < -180) rot += 360;
-      rot = Math.max(4, Math.min(62, rot));
-      gunRef.current.style.transform = `translateX(${(x / r.width - 0.6) * 9}%) rotate(${rot}deg)`;
+      gunRef.current.style.transform = `translateX(${(x / r.width - 0.6) * 8}%) rotate(${clamp(rot, 4, 60)}deg)`;
     }
   };
 
-  const fire = (e: React.PointerEvent<HTMLDivElement>) => {
+  const down = (e: React.PointerEvent<HTMLDivElement>) => {
     aimAt(e);
-    if (phase !== "playing") return;
+    if (phaseRef.current !== "playing") return;
     e.preventDefault();
-    if (reloadRef.current) { sfx.empty(); return; }
-    if (ammoRef.current <= 0) { reload(); return; }
-    ammoRef.current -= 1;
-    setAmmo(ammoRef.current);
-    sfx.shot();
-    gunKickRef.current?.animate([{ transform: "translate(0,0) rotate(0deg)" }, { transform: "translate(7%, 3%) rotate(9deg)" }, { transform: "translate(0,0) rotate(0deg)" }], { duration: 150, easing: "ease-out" });
-    flashRef.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 70 });
-
-    const r = arenaRef.current!.getBoundingClientRect();
-    const px = ((e.clientX - r.left) / r.width) * 100;
-    const py = ((e.clientY - r.top) / r.height) * 100;
-    const part = (e.target as Element).closest("[data-part]");
-    const botEl = part?.closest("[data-bot]");
-    const bot = botEl ? bots.current.find((b) => b.id === Number(botEl.getAttribute("data-bot")) && b.dead === null) : undefined;
-    if (bot && part) {
-      const head = part.getAttribute("data-part") === "head";
-      const pts = bot.gold ? (head ? AIM_POINTS.goldHead : AIM_POINTS.gold) : head ? AIM_POINTS.head : AIM_POINTS.body;
-      bot.dead = performance.now();
-      bot.fall = px < bot.x ? 1 : -1;
-      scoreRef.current += pts;
-      setStats((s) => { const combo = s.combo + 1; return { ...s, score: scoreRef.current, hits: s.hits + 1, shots: s.shots + 1, heads: s.heads + (head ? 1 : 0), combo, best: Math.max(s.best, combo) }; });
-      const id = nextId.current++;
-      setPops((p) => [...p.slice(-6), { id, x: px, y: py, text: head ? `+${pts} ${tx("HEADSHOT")}` : `+${pts}`, tone: bot.gold ? "gold" : head ? "head" : "body" }]);
-      markerRef.current?.animate([{ opacity: 1, transform: "scale(1.5)" }, { opacity: 1, transform: "scale(1)", offset: 0.3 }, { opacity: 0, transform: "scale(1)" }], { duration: 260 });
-      if (markerRef.current) markerRef.current.style.color = head ? "#ff4d4d" : "#ffffff";
-      if (head) { sfx.headshot(); arenaRef.current?.animate([{ transform: "translate(0,0)" }, { transform: "translate(3px,-2px)" }, { transform: "translate(-2px,2px)" }, { transform: "translate(0,0)" }], { duration: 140 }); }
-      else sfx.hit();
-      if (bot.gold) sfx.coin();
-    } else {
-      setStats((s) => ({ ...s, shots: s.shots + 1, combo: 0 }));
-      const id = nextId.current++;
-      setHoles((h) => [...h.slice(-20), { id, x: px, y: py }]);
-    }
-    if (ammoRef.current === 0) reload();
+    if (e.button === 2) { if (weaponRef.current === "sniper" && !reloadTimer.current) { setScope(!scopedRef.current); if (scopedRef.current) aimAt(e); } return; }
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    holding.current = true;
+    shoot();
   };
+  const up = () => { holding.current = false; };
 
   const accuracy = stats.shots ? Math.round((stats.hits / stats.shots) * 100) : 0;
   const elapsed = phase === "playing" && now ? Math.min(AIM_DURATION_MS, now - start.current) : phase === "done" ? AIM_DURATION_MS : 0;
-  const left = AIM_DURATION_MS - elapsed;
+  const left = Math.max(0, AIM_DURATION_MS - elapsed);
   const secs = Math.ceil(left / 1000);
   const playing = phase === "playing";
+  const spec = WEAPONS[weapon];
+  const tierNote = (t: (typeof aimTiers)[number]) => [t.basic ? tx("{0} prize spins", [t.basic]) : "", t.gold ? tx("+{0} gold spin", [t.gold]) : ""].filter(Boolean).join(" ");
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#11131a]">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-white/[.07] px-4 py-3 text-sm">
-          <span className="flex items-center gap-1.5 font-black tabular-nums"><Timer size={15} className="text-[#ffa31a]" />{secs}{tx(" s")}</span>
-          <span className="font-black tabular-nums">{tx("Score")} <span className="text-[#ffa31a]">{stats.score}</span></span>
-          <span className="tabular-nums text-white/55">{tx("Accuracy")} {accuracy}%</span>
-          <span className="tabular-nums text-white/55">{tx("Headshots")} {stats.heads}</span>
-          <span className="tabular-nums text-white/55">{tx("Combo")} ×{stats.combo}</span>
-          <div className="ml-auto h-1.5 w-28 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-[#ffa31a]" style={{ width: `${(left / AIM_DURATION_MS) * 100}%` }} /></div>
-        </div>
+    <div className="space-y-5">
+      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b0c10]">
         <div
           ref={arenaRef}
-          className="relative aspect-[4/5] touch-none select-none overflow-hidden sm:aspect-[16/10]"
-          style={{ cursor: playing && !touch ? "none" : "default", background: "linear-gradient(#1c2030 0%, #151826 44%, #0e1018 44.2%, #0b0c12 100%)" }}
-          onPointerDown={fire}
+          className="relative aspect-video touch-none select-none overflow-hidden"
+          style={{ cursor: playing && !touch ? "none" : "default" }}
+          onPointerDown={down}
           onPointerMove={aimAt}
+          onPointerUp={up}
+          onPointerCancel={up}
+          onPointerLeave={up}
           onContextMenu={(e) => e.preventDefault()}
         >
-          {/* back wall: panels and lamps */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-[44%]" style={{ backgroundImage: "repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, transparent 1px 12.5%), radial-gradient(ellipse at 20% 0%, rgba(255,214,140,.16), transparent 45%), radial-gradient(ellipse at 80% 0%, rgba(255,214,140,.16), transparent 45%)" }} />
-          <div className="pointer-events-none absolute inset-x-0 top-[6%] flex justify-center"><span className="rounded border border-[#ffa31a]/30 bg-black/30 px-3 py-0.5 text-[10px] font-black uppercase tracking-[.3em] text-[#ffa31a]/70">{tx("Training range · bots only")}</span></div>
-          {/* floor perspective */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[56%]" style={{ backgroundImage: "repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 1px, transparent 1px 9%), linear-gradient(90deg, transparent 49.8%, rgba(255,163,26,.12) 49.8% 50.2%, transparent 50.2%)" }} />
+          <svg ref={svgRef} viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" style={{ transition: "transform 120ms ease-out" }}>
+            <g ref={sceneRef}><Scene bots={bots.current} now={now} marks={marks} /></g>
+          </svg>
 
-          {/* bullet holes */}
-          {holes.map((h) => <span key={h.id} className="pointer-events-none absolute z-[1] h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/80 shadow-[0_0_0_2px_rgba(255,255,255,.12)] [animation:fade-out_2.4s_forwards]" style={{ left: `${h.x}%`, top: `${h.y}%` }} />)}
+          {/* damage flash and low health */}
+          <div ref={hurtRef} className="pointer-events-none absolute inset-0 opacity-0" style={{ boxShadow: "inset 0 0 160px 40px rgba(220,30,30,.85)" }} />
+          {playing && hp <= 30 && <div className="pointer-events-none absolute inset-0 animate-pulse" style={{ boxShadow: "inset 0 0 120px 20px rgba(220,30,30,.45)" }} />}
 
-          {/* lanes: bots behind each cover */}
-          {LANES.map((lane, li) => {
-            const coverH = COVER_H * lane.s;
-            const botH = BOT_H * lane.s;
-            return (
-              <div key={li} className="contents">
-                <div className="pointer-events-none absolute inset-x-0 top-0 overflow-hidden" style={{ height: `${lane.y}%` }}>
-                  {bots.current.filter((b) => b.lane === li).map((b) => {
-                    const age = now - b.born;
-                    const rest = b.life - age;
-                    const down = b.dead !== null ? 0 : age < RISE_MS ? 1 - age / RISE_MS : rest < RISE_MS ? 1 - Math.max(0, rest) / RISE_MS : 0;
-                    const dying = b.dead !== null ? Math.min(1, (now - b.dead) / FALL_MS) : 0;
-                    return (
-                      <div
-                        key={b.id}
-                        data-bot={b.id}
-                        className="absolute bottom-0"
-                        style={{
-                          left: `${b.x}%`,
-                          height: `${(botH / lane.y) * 100}%`,
-                          transform: `translateX(-50%) translateY(${down * 100 + dying * 35}%) rotate(${dying * 75 * b.fall}deg)`,
-                          transformOrigin: "50% 100%",
-                          opacity: 1 - dying * 0.9,
-                          pointerEvents: b.dead !== null || down > 0.45 ? "none" : "auto",
-                          filter: b.gold ? "drop-shadow(0 0 10px rgba(246,212,119,.7))" : b.dead !== null ? "brightness(1.6)" : undefined
-                        }}
-                      >
-                        <BotFigure gold={b.gold} />
-                      </div>
-                    );
-                  })}
-                </div>
-                <div
-                  className="absolute inset-x-0"
-                  style={{
-                    top: `${lane.y - coverH}%`, height: `${coverH}%`,
-                    background: li === 2
-                      ? "linear-gradient(#3a3f50, #23262f)"
-                      : li === 1 ? "linear-gradient(#323646, #1f222b)" : "linear-gradient(#2b2f3d, #1b1d26)",
-                    boxShadow: "0 -1px 0 rgba(255,255,255,.12) inset, 0 10px 20px rgba(0,0,0,.45)"
-                  }}
-                >
-                  <div className="absolute inset-x-0 top-0 h-[16%]" style={{ backgroundImage: "repeating-linear-gradient(135deg, #ffa31a 0 10px, #1a1206 10px 20px)", opacity: li === 2 ? 0.75 : 0.35 }} />
-                </div>
+          {/* scope */}
+          {scoped && (
+            <div ref={scopeRef} className="pointer-events-none absolute inset-0 z-20">
+              <div className="absolute left-0 top-0" style={{ transform: `translate(${cursor.current.x}px, ${cursor.current.y}px)` }}>
+                <div className="absolute -left-[50vw] top-0 h-px w-[100vw] bg-black/90" /><div className="absolute -top-[50vh] left-0 h-[100vh] w-px bg-black/90" />
               </div>
-            );
-          })}
-
-          {/* score pops */}
-          {pops.map((p) => (
-            <motion.span key={p.id} initial={{ opacity: 1, y: 0, scale: 1.15 }} animate={{ opacity: 0, y: -40, scale: 1 }} transition={{ duration: 0.7 }} onAnimationComplete={() => setPops((list) => list.filter((x) => x.id !== p.id))} className={`pointer-events-none absolute z-20 -translate-x-1/2 whitespace-nowrap text-lg font-black drop-shadow ${p.tone === "gold" ? "text-[#f6d477]" : p.tone === "head" ? "text-[#ff5c5c]" : "text-white"}`} style={{ left: `${p.x}%`, top: `${p.y}%` }}>{p.text}</motion.span>
-          ))}
-
-          {/* pistol */}
-          <div ref={gunRef} className="pointer-events-none absolute bottom-[-7%] right-[-3%] z-10 w-[46%] sm:w-[30%]" style={{ transformOrigin: "88% 92%", transform: "rotate(24deg)" }}>
-            <div ref={gunKickRef} style={{ transformOrigin: "80% 80%" }}><RangePistol flashRef={flashRef} /></div>
-          </div>
-
-          {/* ammo */}
-          {phase !== "idle" && (
-            <div className="pointer-events-none absolute bottom-3 left-3 z-20 rounded-lg bg-black/50 px-3 py-2 backdrop-blur">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-white/45">{reloading ? tx("Reloading…") : tx("Ammo")}</div>
-              <div className="flex items-end gap-2">
-                <span className={`display text-3xl font-black tabular-nums leading-none ${ammo <= 3 && !reloading ? "text-[#ff5c5c]" : "text-white"}`}>{reloading ? "—" : ammo}</span>
-                <span className="pb-0.5 text-sm text-white/40">/{AIM_MAG}</span>
-              </div>
-              <div className="mt-1 flex gap-[3px]">{Array.from({ length: AIM_MAG }, (_, i) => <span key={i} className={`h-2.5 w-1 rounded-sm ${i < ammo && !reloading ? "bg-[#ffa31a]" : "bg-white/15"}`} />)}</div>
             </div>
           )}
 
+          {/* score pops */}
+          {pops.map((p) => (
+            <motion.span key={p.id} initial={{ opacity: 1, y: 0, scale: 1.2 }} animate={{ opacity: 0, y: -40, scale: 1 }} transition={{ duration: 0.7 }} onAnimationComplete={() => setPops((list) => list.filter((x) => x.id !== p.id))} className={`pointer-events-none absolute z-30 -translate-x-1/2 text-xl font-black drop-shadow-[0_2px_2px_rgba(0,0,0,.8)] ${p.tone === "gold" ? "text-[#f6d477]" : p.tone === "head" ? "text-[#ff5c5c]" : "text-white"}`} style={{ left: `${p.x}%`, top: `${p.y}%` }}>{p.text}</motion.span>
+          ))}
+
+          {/* first-person weapon */}
+          {!scoped && (
+            <div ref={gunRef} className="pointer-events-none absolute bottom-[-8%] right-[-4%] z-10 w-[44%] sm:w-[34%]" style={{ transformOrigin: "88% 92%", transform: "rotate(22deg)" }}>
+              <div ref={kickRef} style={{ transformOrigin: "80% 80%" }}>
+                <svg viewBox="-140 0 480 200" className="h-auto w-full overflow-visible drop-shadow-[0_18px_30px_rgba(0,0,0,.6)]" aria-hidden="true">
+                  <g ref={flashRef} opacity="0" transform={`translate(${weapon === "pistol" ? 0 : weapon === "rifle" ? -80 : -140} 0)`}>
+                    <path d="M22 57 L-26 40 L2 54 L-34 62 L2 66 L-22 84 L22 70 Z" fill="#ffd36b" /><path d="M22 59 L-6 52 L6 60 L-10 66 L22 67 Z" fill="#fff6dc" />
+                  </g>
+                  {weapon === "pistol" ? <PistolModel /> : weapon === "rifle" ? <RifleModel /> : <SniperModel />}
+                </svg>
+              </div>
+            </div>
+          )}
+
+          {/* HUD */}
+          {phase !== "idle" && (
+            <>
+              <div className="pointer-events-none absolute left-1/2 top-2 z-30 flex -translate-x-1/2 items-center gap-2 text-white sm:top-3">
+                <span className="rounded-md bg-black/55 px-3 py-1 font-mono text-lg font-black tabular-nums backdrop-blur sm:text-2xl">{Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}</span>
+                <span className="rounded-md bg-[#ffa31a]/90 px-3 py-1 text-sm font-black text-[#1a1206] sm:text-lg">{stats.score} {tx("pts")}</span>
+              </div>
+              <div className="pointer-events-none absolute right-2 top-2 z-30 w-44 space-y-1 sm:right-3 sm:top-3 sm:w-56">
+                {feed.filter((f) => now - f.at < 4500 || phase === "done").slice(-4).map((f) => (
+                  <div key={f.id} className="flex items-center justify-end gap-1.5 rounded bg-black/55 px-2 py-0.5 text-[10px] font-bold backdrop-blur sm:text-xs">
+                    <span className="text-[#7ff0b8]">{tx("You")}</span>
+                    <span className="text-white/60">{WEAPONS[f.weapon].name.split(" ")[0]}</span>
+                    {f.head && <Crosshair size={11} className="text-[#ff5c5c]" />}
+                    <span className={f.gold ? "text-[#f6d477]" : "text-[#ff8a8a]"}>BOT {String(f.tag).padStart(2, "0")}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="pointer-events-none absolute bottom-2 left-2 z-30 rounded-lg bg-black/55 px-3 py-2 backdrop-blur sm:bottom-3 sm:left-3">
+                <div className="flex items-center gap-2"><Heart size={16} className={hp <= 30 ? "fill-[#ff5c5c] text-[#ff5c5c]" : "fill-white text-white"} /><span className={`font-mono text-xl font-black tabular-nums sm:text-3xl ${hp <= 30 ? "text-[#ff5c5c]" : "text-white"}`}>{hp}</span></div>
+                <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-white/15 sm:w-32"><div className="h-full rounded-full transition-[width]" style={{ width: `${hp}%`, background: hp <= 30 ? "#ff5c5c" : "#7ff0b8" }} /></div>
+              </div>
+              <div className="absolute bottom-2 right-2 z-30 rounded-lg bg-black/55 px-3 py-2 text-right backdrop-blur sm:bottom-3 sm:right-3">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-white/55 sm:text-xs">{reloading ? tx("Reloading…") : spec.name}</div>
+                <div className="font-mono text-xl font-black tabular-nums sm:text-3xl"><span className={ammo[weapon] <= Math.ceil(spec.mag / 4) && !reloading ? "text-[#ff5c5c]" : "text-white"}>{reloading ? "—" : ammo[weapon]}</span><span className="text-sm text-white/45 sm:text-base"> / {spec.mag}</span></div>
+                <div className="mt-1 flex justify-end gap-1">
+                  {ORDER.map((w) => (
+                    <button key={w} type="button" onPointerDown={(e) => { e.stopPropagation(); switchTo(w); }} className={`rounded px-1.5 py-0.5 text-[10px] font-black ${w === weapon ? "bg-[#ffa31a] text-[#1a1206]" : "bg-white/10 text-white/60 hover:bg-white/20"}`}>{WEAPONS[w].key}</button>
+                  ))}
+                  {touch && playing && <button type="button" onPointerDown={(e) => { e.stopPropagation(); reload(); }} className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-black text-white/70">R</button>}
+                  {touch && playing && weapon === "sniper" && <button type="button" onPointerDown={(e) => { e.stopPropagation(); setScope(!scopedRef.current); }} className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-black text-white/70">{tx("Scope")}</button>}
+                </div>
+              </div>
+            </>
+          )}
+
           {/* crosshair (mouse only) */}
-          <div ref={crossRef} className={`pointer-events-none absolute left-0 top-0 z-30 ${playing && !touch ? "" : "hidden"}`}>
+          <div ref={crossRef} className={`pointer-events-none absolute left-0 top-0 z-40 ${playing && !touch ? "" : "hidden"}`}>
             <div className="relative -translate-x-1/2 -translate-y-1/2">
-              <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-                {[["M17 2 V12"], ["M17 22 V32"], ["M2 17 H12"], ["M22 17 H32"]].map(([d]) => <path key={d} d={d} stroke="#000" strokeOpacity=".6" strokeWidth="4" />)}
-                {[["M17 2 V12"], ["M17 22 V32"], ["M2 17 H12"], ["M22 17 H32"]].map(([d]) => <path key={`c${d}`} d={d} stroke="#7dff9b" strokeWidth="2" />)}
-                <circle cx="17" cy="17" r="1.6" fill="#7dff9b" />
-              </svg>
+              {!scoped && (
+                <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+                  {(() => {
+                    const gap = 4 + Math.min(10, spray.current * 1.2) + (weapon === "sniper" ? 8 : 0);
+                    const lines = [`M20 ${20 - gap} V4`, `M20 ${20 + gap} V36`, `M${20 - gap} 20 H4`, `M${20 + gap} 20 H36`];
+                    return lines.map((d) => <g key={d}><path d={d} stroke="#000" strokeOpacity=".6" strokeWidth="4" /><path d={d} stroke="#7dff9b" strokeWidth="2" /></g>);
+                  })()}
+                  <circle cx="20" cy="20" r="1.5" fill="#7dff9b" />
+                </svg>
+              )}
               <div ref={markerRef} className="absolute inset-0 opacity-0" style={{ color: "#fff" }}>
-                <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M8 8 L13 13 M26 8 L21 13 M8 26 L13 21 M26 26 L21 21" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg>
+                <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M10 10 L15 15 M30 10 L25 15 M10 30 L15 25 M30 30 L25 25" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg>
               </div>
             </div>
           </div>
 
-          {phase === "countdown" && <div className="absolute inset-0 z-30 grid place-items-center"><motion.span key={count} initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="display text-8xl font-black text-[#ffa31a]">{count || tx("Go!")}</motion.span></div>}
+          {phase === "countdown" && <div className="absolute inset-0 z-50 grid place-items-center bg-black/25"><motion.span key={count} initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="display text-8xl font-black text-[#ffa31a] drop-shadow-[0_4px_12px_rgba(0,0,0,.8)]">{count || tx("Go!")}</motion.span></div>}
 
           {phase === "idle" && (
-            <div className="absolute inset-0 z-30 grid place-items-center bg-[#0d0e14]/55 p-6 text-center backdrop-blur-[2px]">
-              <div className="max-w-sm">
-                <div className="mx-auto h-24 w-fit"><BotFigure gold={false} /></div>
-                <h2 className="display mt-2 text-4xl font-black">{tx("Target rush")}</h2>
-                <p className="mt-2 text-white/65">{tx("Training bots pop up from behind cover for 30 seconds. Shoot them before they duck: headshots count double and gold bots are worth more.")}</p>
-                <p className="mt-2 text-sm text-white/45">{tx("{0}-round magazine · press R or keep shooting when empty to reload", [AIM_MAG])}</p>
-                <button type="button" disabled={!hydrated} onPointerDown={(e) => e.stopPropagation()} onClick={begin} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#ffa31a] px-7 py-3 text-lg font-black text-[#1a1206] shadow-[0_0_30px_rgba(255,163,26,.35)] transition hover:bg-[#ffb84d] disabled:opacity-50"><Play size={19} />{tx("Play — free")}</button>
+            <div className="absolute inset-0 z-50 grid place-items-center overflow-y-auto bg-[#0d0e14]/75 p-4 text-center backdrop-blur-[2px] sm:p-6">
+              <div className="max-w-xl">
+                <p className="text-[10px] font-black uppercase tracking-[.3em] text-[#ffa31a] sm:text-xs">{tx("Training range · bots only")}</p>
+                <h2 className="display text-4xl font-black sm:text-6xl">{tx("Target rush")}</h2>
+                <p className="mt-1 hidden text-white/70 sm:block">{tx("Bots peek from windows, doors and cover — and they shoot back. Take them down before they take you down: headshots are worth double.")}</p>
+                <div className="mt-3 hidden grid-cols-3 gap-2 text-left text-xs sm:grid">
+                  {ORDER.map((w) => (
+                    <div key={w} className="rounded-lg border border-white/10 bg-black/40 p-2.5">
+                      <div className="font-black text-[#ffa31a]">[{WEAPONS[w].key}] {WEAPONS[w].name}</div>
+                      <div className="text-white/55">{w === "pistol" ? tx("Precise, 12 rounds") : w === "rifle" ? tx("Automatic, 30 rounds · pull down against the recoil") : tx("One shot, one bot · right-click to scope")}</div>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-2 text-[11px] text-white/45 sm:text-xs">{tx("Click to shoot · 1/2/3 weapons · R reload · right-click scope")}</p>
+                <button type="button" disabled={!hydrated} onPointerDown={(e) => e.stopPropagation()} onClick={begin} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#ffa31a] px-7 py-3 text-lg font-black text-[#1a1206] shadow-[0_0_30px_rgba(255,163,26,.35)] transition hover:bg-[#ffb84d] disabled:opacity-50"><Play size={19} />{tx("Play — free")}</button>
               </div>
             </div>
           )}
 
           {phase === "done" && result && (
-            <div className="absolute inset-0 z-30 grid place-items-center bg-[#0d0e14]/80 p-6 text-center backdrop-blur-sm">
-              <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="max-w-sm">
-                <p className="text-xs font-black uppercase tracking-[.2em] text-white/50">{tx("Round over")}</p>
-                <div className="display text-7xl font-black text-[#ffa31a]">{stats.score}</div>
-                <p className="text-white/60">{tx("{0} bots down · {1} headshots · {2}% accuracy · best combo ×{3}", [stats.hits, stats.heads, accuracy, stats.best])}</p>
+            <div className="absolute inset-0 z-50 grid place-items-center overflow-y-auto bg-[#0d0e14]/85 p-4 text-center backdrop-blur-sm">
+              <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="max-w-md">
+                <p className={`flex items-center justify-center gap-1.5 text-xs font-black uppercase tracking-[.2em] ${died ? "text-[#ff5c5c]" : "text-white/50"}`}>{died ? <><Skull size={14} />{tx("You were taken down")}</> : tx("Round over")}</p>
+                <div className="display text-6xl font-black text-[#ffa31a] sm:text-7xl">{stats.score}</div>
+                <p className="text-sm text-white/60">{tx("{0} bots down · {1} headshots · {2}% accuracy · best streak ×{3}", [stats.kills, stats.heads, accuracy, stats.best])}</p>
                 {result.best && <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#f6d477]/15 px-3 py-1 text-sm font-bold text-[#f6d477]"><Trophy size={14} />{tx("New personal best!")}</p>}
-                <p className="mt-3 text-lg font-bold">
+                <div className="mt-3">
                   {result.rewarded
-                    ? result.reward > 0 ? tx("+{0} demo balance", [formatMoney(result.reward)]) : tx("No reward this time: reach {0} points for the first one.", [aimTiers[aimTiers.length - 1].min])
-                    : tx("Rewarded rounds used up for today — playing for your best score.")}
-                </p>
-                {result.rewarded && <p className="text-sm text-white/45">{tx("{0} rewarded rounds left today", [result.runsLeft])}</p>}
-                <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={begin} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#ffa31a] px-6 py-3 font-black text-[#1a1206] hover:bg-[#ffb84d]"><RotateCcw size={17} />{tx("Play again")}</button>
+                    ? result.reward.basic || result.reward.gold
+                      ? <div className="flex items-center justify-center gap-3">
+                          {result.reward.basic > 0 && <span className="flex items-center gap-1.5 text-lg font-black"><WheelIcon size={30} />×{result.reward.basic}</span>}
+                          {result.reward.gold > 0 && <span className="flex items-center gap-1.5 text-lg font-black text-[#f6d477]"><WheelIcon gold size={30} />×{result.reward.gold}</span>}
+                        </div>
+                      : <p className="font-bold">{tx("No reward this time: reach {0} points for your first spin.", [aimTiers[aimTiers.length - 1].min])}</p>
+                    : <p className="font-bold">{tx("Rewarded rounds used up for today — playing for your best score.")}</p>}
+                  {result.rewarded && <p className="text-sm text-white/45">{tx("{0} rewarded rounds left today", [result.runsLeft])}</p>}
+                </div>
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={begin} className="inline-flex items-center gap-2 rounded-xl bg-[#ffa31a] px-6 py-3 font-black text-[#1a1206] hover:bg-[#ffb84d]"><RotateCcw size={17} />{tx("Play again")}</button>
+                  {(result.reward.basic > 0 || result.reward.gold > 0) && <Link href="/wheel" onPointerDown={(e) => e.stopPropagation()} className="inline-flex items-center gap-2 rounded-xl border border-[#f6d477]/50 bg-[#f6d477]/10 px-6 py-3 font-black text-[#f6d477] hover:bg-[#f6d477]/20"><WheelIcon gold size={20} />{tx("Spin the wheels")}</Link>}
+                </div>
               </motion.div>
             </div>
           )}
         </div>
       </div>
 
-      <aside className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-3">
         <div className="rounded-2xl border border-white/10 bg-[#171923] p-5">
           <h3 className="font-black">{tx("Rewards per round")}</h3>
-          <p className="mb-3 text-sm text-white/50">{tx("Fixed by score — no luck involved. The first {0} rounds each day pay out.", [AIM_REWARDED_RUNS])}</p>
-          <table className="w-full text-sm">
-            <tbody>
-              {[...aimTiers].reverse().map((t) => (
-                <tr key={t.min} className={`border-t border-white/[.06] ${stats.score >= t.min && phase !== "idle" ? "text-[#ffa31a]" : ""}`}>
-                  <td className="py-2">{tx("{0}+ points", [t.min])}</td>
-                  <td className="py-2 text-right font-bold tabular-nums">{formatMoney(t.reward)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <p className="mb-3 text-sm text-white/50">{tx("Fixed by score — no luck involved. The first {0} rounds each day pay out in prize-wheel spins.", [AIM_REWARDED_RUNS])}</p>
+          <table className="w-full text-sm"><tbody>
+            {[...aimTiers].reverse().map((t) => (
+              <tr key={t.min} className={`border-t border-white/[.06] ${stats.score >= t.min && phase !== "idle" ? "text-[#ffa31a]" : ""}`}>
+                <td className="py-2">{tx("{0}+ points", [t.min])}</td>
+                <td className={`py-2 text-right font-bold ${t.gold ? "text-[#f6d477]" : ""}`}>{tierNote(t)}</td>
+              </tr>
+            ))}
+          </tbody></table>
         </div>
         <div className="rounded-2xl border border-white/10 bg-[#171923] p-5">
-          <h3 className="mb-2 flex items-center gap-2 font-black"><Crosshair size={16} className="text-[#ffa31a]" />{tx("Points")}</h3>
+          <h3 className="mb-2 flex items-center gap-2 font-black"><Crosshair size={16} className="text-[#ffa31a]" />{tx("Points per bot")}</h3>
           <table className="w-full text-sm"><tbody>
-            {([["Bot · body", AIM_POINTS.body], ["Bot · head", AIM_POINTS.head], ["Gold bot · body", AIM_POINTS.gold], ["Gold bot · head", AIM_POINTS.goldHead]] as const).map(([label, pts]) => (
+            {([["Bot · body", AIM_POINTS.body], ["Bot · headshot", AIM_POINTS.head], ["Gold bot · body", AIM_POINTS.gold], ["Gold bot · headshot", AIM_POINTS.goldHead]] as const).map(([label, pts]) => (
               <tr key={label} className="border-t border-white/[.06]"><td className="py-1.5">{tx(label)}</td><td className="py-1.5 text-right font-bold tabular-nums text-[#ffa31a]">+{pts}</td></tr>
             ))}
           </tbody></table>
-          <p className="mt-2 text-xs text-white/45">{tx("Cover stops bullets. A bot that ducks before you hit it breaks your combo.")}</p>
+          <p className="mt-2 text-xs text-white/45">{tx("Bots shoot back while they're in sight; gold bots don't. At 0 health the round ends with the points you have.")}</p>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-xl border border-white/10 bg-[#171923] p-4"><div className="text-[11px] font-bold uppercase tracking-wider text-white/40">{tx("Personal best")}</div><div className="text-2xl font-black tabular-nums">{hydrated ? aim.best : "—"}</div></div>
-          <div className="rounded-xl border border-white/10 bg-[#171923] p-4"><div className="text-[11px] font-bold uppercase tracking-wider text-white/40">{tx("Paid rounds left")}</div><div className="text-2xl font-black tabular-nums">{hydrated ? `${runsLeft}/${AIM_REWARDED_RUNS}` : "—"}</div></div>
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-xl border border-white/10 bg-[#171923] p-4"><div className="text-[11px] font-bold uppercase tracking-wider text-white/40">{tx("Personal best")}</div><div className="text-2xl font-black tabular-nums">{hydrated ? aim.best : "—"}</div></div>
+            <div className="rounded-xl border border-white/10 bg-[#171923] p-4"><div className="text-[11px] font-bold uppercase tracking-wider text-white/40">{tx("Paid rounds left")}</div><div className="text-2xl font-black tabular-nums">{hydrated ? `${runsLeft}/${AIM_REWARDED_RUNS}` : "—"}</div></div>
+          </div>
+          <Link href="/wheel" className="flex items-center gap-3 rounded-xl border border-[#f6d477]/30 bg-[#f6d477]/[.07] p-4 hover:bg-[#f6d477]/[.12]"><WheelIcon gold size={34} /><div><div className="font-black text-[#f6d477]">{tx("Prize wheels")}</div><div className="text-sm text-white/55">{tx("You have {0} spins to use", [spins])}</div></div></Link>
+          <p className="px-1 text-xs text-white/40">{tx("Free to play, no entry cost. The targets are training bots, not players. Rewards are prize-wheel spins with demo prizes of no real value.")}</p>
         </div>
-        <p className="px-1 text-xs text-white/40">{tx("Free to play, no entry cost. The targets are training bots, not players. Rewards are demo balance with no real value. With an account, your best score appears in the player ranking.")}</p>
-      </aside>
+      </div>
     </div>
   );
 }

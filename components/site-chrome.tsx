@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpCircle, Box, ChevronDown, Crown, Crosshair, Gift, Layers, LogIn, Plus, Swords, Trophy, User, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowUpCircle, Box, ChevronDown, Crown, Crosshair, Disc3, Gift, Layers, LogIn, Plus, Swords, Trophy, User, Volume2, VolumeX, X } from "lucide-react";
 import { useAccount } from "@/components/account";
 import { onSoundChange, setSoundEnabled, sfx, soundEnabled } from "@/components/fx";
 import { formatMoney } from "@/lib/economy";
@@ -23,6 +23,7 @@ export const nav = [
   { href: "/collection", label: "Collection", icon: Layers, mobile: true, primary: true },
   { href: "/rewards", label: "Rewards", icon: Gift, mobile: false, primary: false },
   { href: "/arcade", label: "Arcade", icon: Crosshair, mobile: false, primary: false },
+  { href: "/wheel", label: "Wheels", icon: Disc3, mobile: false, primary: false },
   { href: "/ranking", label: "Ranking", icon: Trophy, mobile: false, primary: false },
   { href: "/profile", label: "Profile", icon: User, mobile: true, primary: false }
 ];
@@ -238,7 +239,7 @@ export function Toasts() {
 
 const footerLinks: [string, [string, string][]][] = [
   ["Play", [["/", "Cases"], ["/battles", "Battles"], ["/upgrade", "Upgrade"], ["/arcade", "Arcade"], ["/compare", "Compare cases"]]],
-  ["Community", [["/ranking", "Ranking"], ["/pass", "Battle pass"], ["/rewards", "Rewards"], ["/collection", "Collection"], ["/account", "Account"]]],
+  ["Community", [["/ranking", "Ranking"], ["/pass", "Battle pass"], ["/wheel", "Prize wheels"], ["/rewards", "Rewards"], ["/collection", "Collection"], ["/account", "Account"]]],
   ["Company", [["/how-it-works", "How it works"], ["/privacy", "Privacy policy"], ["/terms", "Terms of use"]]]
 ];
 

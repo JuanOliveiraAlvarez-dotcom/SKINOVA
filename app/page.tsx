@@ -145,7 +145,7 @@ const modes = [
   { href: "/upgrade#contracts", title: "Contracts", note: "10 skins in, 1 higher rarity out", icon: FileSignature, color: "#a670ff" },
   { href: "/rewards", title: "Free rewards", note: "Daily bonus, missions and levels", icon: Gift, color: "#ffa31a" },
   { href: "#bonus-cases", title: "Bonus cases", note: "68% bonus hit · rare CS2 item jackpots", icon: CircleDollarSign, color: "#56d5c7" },
-  { href: "/arcade", title: "Arcade", note: "Target rush · free reflex minigame", icon: Crosshair, color: "#f6d477" },
+  { href: "/arcade", title: "Arcade", note: "Tactical shooter vs bots · win wheel spins", icon: Crosshair, color: "#f6d477" },
   { href: "/pass", title: "Battle pass", note: "Free season pass · 30 tiers of rewards", icon: Crown, color: "#c9a7ff" }
 ];
 
