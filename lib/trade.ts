@@ -67,27 +67,21 @@ export function upgradeChance(input: number, target: number) {
  * Wheel layout. One roll in [0, 100) is the needle position (0 = 12 o'clock, clockwise):
  *   win      centred on 12 o'clock: [100 - chance/2, 100) and [0, chance/2)
  *   Boost    right after the win zone: [chance/2, chance/2 + 3) → next upgrade gets ×1.2 chance
- *   Defuse   small fixed zone at 6 o'clock: [48, 52) → automatic upgrade: your upgrade is re-spun at the same
- *            chance; if it hits, the weapon keeps climbing with automatic 50 % spins (each win swaps it for a
- *            pricier version, ≈ ×1.4: better wear of the same skin first, then the same weapon). The first miss
- *            stops the climb and you keep the last item won (at most 10 climbs).
+ *   Defuse   small fixed zone at 6 o'clock: [48, 52) → you keep your items and earn a defuse kit, an extra life:
+ *            the next upgrade that misses (or lands on Boost) spends it and your items come back. A kit covers
+ *            stakes up to the value it was earned with, so it can't be earned cheaply and spent on a big upgrade.
  *   rest     lose
- * The zones never overlap (chance ≤ 75 → win + Boost end by 40.5). Long-run return ≈ 96–97 % of the stake.
+ * The zones never overlap (chance ≤ 75 → win + Boost end by 40.5). Long-run return stays below 100 % (≈ 98.5 % at most).
  */
 /** Wheel spin length; the prize is credited when it ends. */
 export const UPGRADE_SPIN_MS = 3400;
-/** Length of each automatic Defuse streak spin. */
-export const UPGRADE_STREAK_SPIN_MS = 1500;
 export const UPGRADE_BOOST_ZONE = 3;
 export const UPGRADE_DEFUSE_ZONE = 4;
 /** Centre of the Defuse zone: the bottom of the wheel. */
 export const UPGRADE_DEFUSE_AT = 50;
 export const UPGRADE_BOOST_MULT = 1.2;
-/** Chance of each automatic climb step after the Defuse re-spin hits. */
-export const UPGRADE_STREAK_CHANCE = 50;
-/** Each climb step aims at an item worth about this much more. */
-export const UPGRADE_CLIMB_MULT = 1.4;
-export const UPGRADE_STREAK_MAX = 10;
+/** Most defuse kits held at once. */
+export const UPGRADE_MAX_KITS = 3;
 export type UpgradeOutcome = "win" | "boost" | "defuse" | "lose";
 
 export const inWinZone = (pos: number, chance: number) => pos < chance / 2 || pos >= 100 - chance / 2;
@@ -108,45 +102,15 @@ export function upgradeOutcome(pos: number, chance: number): UpgradeOutcome {
   return "lose";
 }
 
-export type ClimbItem = { skinId: string; wear: Wear | null; value: number };
-/** The Defuse auto-upgrade: needle positions, the chance of each spin and the item each spin aims at. */
-export type DefuseClimb = { rolls: number[]; chances: number[]; items: ClimbItem[] };
-
-/** Next rung of the climb: ×1.3–2 the value, same skin (better wear) first, then the same weapon, closest to ×1.4. */
-export function nextClimb(cur: ClimbItem): ClimbItem | null {
-  const weapon = skins.find((s) => s.id === cur.skinId)?.weapon;
-  const goal = cur.value * UPGRADE_CLIMB_MULT;
-  const pool = targetVariants.filter((t) => t.value >= cur.value * 1.3 && t.value <= cur.value * 2);
-  if (!pool.length) return null;
-  const rank = (t: (typeof pool)[number]) => (t.skin.id === cur.skinId ? 0 : t.skin.weapon === weapon ? 1 : 2);
-  const best = [...pool].sort((a, b) => rank(a) - rank(b) || Math.abs(a.value - goal) - Math.abs(b.value - goal))[0];
-  return { skinId: best.skin.id, wear: best.wear, value: best.value };
+/**
+ * A defuse kit is stored as the stake (in cents) it was earned with: it can only save a stake up to that value.
+ * Returns the kit to spend for `stake` — the smallest one that covers it — or -1 when none does.
+ */
+export function pickKit(kits: number[], stake: number): number {
+  let best = -1;
+  kits.forEach((cover, i) => { if (cover >= stake && (best < 0 || cover < kits[best])) best = i; });
+  return best;
 }
-
-/** Decides the whole Defuse auto-upgrade up front: re-spin at `chance`, then 50 % climbs until the first miss. */
-export function defuseClimb(target: ClimbItem, chance: number, rng: () => number = Math.random): DefuseClimb {
-  const out: DefuseClimb = { rolls: [], chances: [], items: [] };
-  let aim: ClimbItem | null = target;
-  let c = chance;
-  while (aim && out.rolls.length <= UPGRADE_STREAK_MAX) {
-    const pos = rng() * 100;
-    out.rolls.push(pos); out.chances.push(c); out.items.push(aim);
-    if (!inWinZone(pos, c)) break;
-    aim = nextClimb(aim);
-    c = UPGRADE_STREAK_CHANCE;
-  }
-  return out;
-}
-
-/** The item kept at the end of a climb: the last one won (null if the re-spin missed). */
-export function climbPrize(cl: { rolls: number[]; chances: number[]; items: ClimbItem[] }): ClimbItem | null {
-  let prize: ClimbItem | null = null;
-  cl.rolls.forEach((p, i) => { if (inWinZone(p, cl.chances[i])) prize = cl.items[i]; });
-  return prize;
-}
-
-/** Average value of a climb relative to the first item won (50 % steps of ×1.4, capped). */
-export const CLIMB_FACTOR = Array.from({ length: UPGRADE_STREAK_MAX }, (_, k) => 0.5 ** (k + 1) * UPGRADE_CLIMB_MULT ** k).reduce((a, x) => a + x, 0) + 0.5 ** UPGRADE_STREAK_MAX * UPGRADE_CLIMB_MULT ** UPGRADE_STREAK_MAX;
 
 export function boostedChance(chance: number) {
   return Math.min(MAX_UPGRADE_CHANCE, chance * UPGRADE_BOOST_MULT);

@@ -7,11 +7,11 @@ import { AlertTriangle, ArrowUpCircle, Check, ChevronsUp, FastForward, Info, Rot
 import { inventoryValue, skinById, useDemo } from "@/components/demo-store";
 import { confetti, sfx } from "@/components/fx";
 import { rarityColor } from "@/components/price";
-import { BOOST, DEFUSE, UpgradeWheel, WIN, type WheelSpin } from "@/components/upgrade-wheel";
+import { BOOST, DEFUSE, DefuseKit, SAVED, UpgradeWheel, WIN, type WheelSpin } from "@/components/upgrade-wheel";
 import { formatMoney, itemValue } from "@/lib/economy";
 import {
   MAX_UPGRADE_CHANCE, MAX_UPGRADE_INPUTS, UPGRADE_BOOST_MULT, UPGRADE_BOOST_ZONE, UPGRADE_DEFUSE_ZONE, UPGRADE_EDGE,
-  UPGRADE_STREAK_CHANCE, UPGRADE_CLIMB_MULT, CLIMB_FACTOR, boostedChance, inWinZone, upgradeChance, upgradeTargets, upgradeZones
+  UPGRADE_MAX_KITS, boostedChance, pickKit, upgradeChance, upgradeTargets, upgradeZones
 } from "@/lib/trade";
 import type { Skin } from "@/types/catalog";
 import { WEARS, wearName, type Wear } from "@/lib/wear";
@@ -155,7 +155,7 @@ export function Upgrader() {
     if ("error" in res) { setError(res.error); return; }
     setStaked({ items: selected, value: inputValue });
     setInputs([]);
-    setSpin({ ...res, done: false, step: -1 });
+    setSpin({ ...res, done: false });
   };
   // Leaving the page mid-spin still pays the prize (the store also settles it on reload).
   const spinRef = useRef<WheelSpin | null>(null);
@@ -165,17 +165,8 @@ export function Upgrader() {
   // Empty deps: runs only on unmount (settleReveal is a new function on every render).
   useEffect(() => () => { const s = spinRef.current; if (s && !s.done) settleRef.current(s.revealId); }, []);
 
-  /** One wheel animation ended. A Defuse landing chains the automatic 50 % spins, the rest finish the upgrade. */
-  const advance = () => {
-    if (!spin || spin.done) return;
-    if (spin.outcome === "defuse" && spin.step + 1 < spin.streak.length) {
-      if (spin.step < 0) { sfx.coin(); confetti([DEFUSE, "#fff1a8", "#ffffff"], 50); }
-      else sfx.reveal(2); // a streak win: spin again
-      setSpin({ ...spin, step: spin.step + 1 });
-      return;
-    }
-    finish();
-  };
+  /** The wheel animation ended. */
+  const advance = () => finish();
 
   /** The wheel stopped (or was skipped): pay the prize now, so the result, collection and balance agree. */
   const finish = () => {
@@ -184,6 +175,7 @@ export function Upgrader() {
     if (spin.outcome === "win") { sfx.win(); confetti([WIN, "#a8ffd6", "#ffffff"], 140); }
     else if (spin.outcome === "boost") { sfx.reveal(3); confetti([BOOST, "#a9d0ff", "#ffffff"], 70); }
     else if (spin.outcome === "defuse") { sfx.coin(); confetti([DEFUSE, "#fff1a8", "#ffffff"], 70); }
+    else if (spin.saved) { sfx.reveal(2); confetti([SAVED, "#ffd9a0", "#ffffff"], 50); }
     else sfx.lose();
     setSpin({ ...spin, done: true });
   };
@@ -199,23 +191,26 @@ export function Upgrader() {
     );
   }
 
-  const shownTargetBase = spin ? spin.target : target?.skin ?? null;
+  const shownTarget = spin ? spin.target : target?.skin ?? null;
   const shownChance = spin ? spin.chance : chance;
-  // During the Defuse climb the target card follows the item being aimed at.
-  const climbAim = spin && spin.outcome === "defuse" && !spin.done && spin.step > 0 ? spin.streakItems[spin.step] : spin && spin.outcome === "defuse" && spin.done && spin.prize ? spin.prize : null;
-  const shownWear = climbAim ? climbAim.wear : spin ? spin.targetWear ?? null : target?.wear ?? null;
-  const shownTarget = climbAim ? skinById.get(climbAim.skinId) ?? shownTargetBase : shownTargetBase;
-  const shownValue = climbAim ? climbAim.value : spin ? spin.targetValue ?? itemValue(spin.target.id) : target?.value ?? 0;
+  const shownWear = spin ? spin.targetWear ?? null : target?.wear ?? null;
+  const shownValue = spin ? spin.targetValue ?? itemValue(spin.target.id) : target?.value ?? 0;
+  // Defuse kits (extra lives) and whether one covers the current stake.
+  const kits = hydrated ? state.defuseKits ?? [] : [];
+  const kitCovers = inputValue > 0 && pickKit(kits, inputValue) >= 0;
+  // While the wheel turns, the counter shows the kits held before the spin, so it can't give the result away.
+  const kitCount = spin && !spin.done ? spin.kitsLeft - (spin.kitEarned ? 1 : 0) + (spin.saved ? 1 : 0) : kits.length;
   const tColor = shownTarget ? rarityColor(shownTarget) : WIN;
   const mult = target && inputValue ? target.value / inputValue : 0;
   // What can happen, shown before confirming. Zones: [0, win) win · then Boost · then Defuse · rest loses.
 
   const loseChance = Math.max(0, 100 - chance - UPGRADE_BOOST_ZONE - UPGRADE_DEFUSE_ZONE);
-  const expectedBack = target ? (chance / 100) * target.value + (UPGRADE_DEFUSE_ZONE / 100) * (chance / 100) * target.value * CLIMB_FACTOR : 0;
+  // Win, plus the Defuse zone: the items come back now and the kit can give them back once more later.
+  const expectedBack = target ? (chance / 100) * target.value + 2 * (UPGRADE_DEFUSE_ZONE / 100) * inputValue : 0;
   const notEnough = selected.length > 0 && targets.length === 0;
   const left = spin && staked ? staked.items : selected;
   const leftValue = spin && staked ? staked.value : inputValue;
-  const burnt = !!spin?.done;
+  const burnt = !!spin?.done && spin.outcome !== "defuse" && !spin.saved;
 
   return (
     <div className="space-y-4">
@@ -276,8 +271,14 @@ export function Upgrader() {
             <div className="mt-3 flex flex-wrap justify-center gap-1.5 text-[10px] font-black uppercase tracking-wide">
               <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: WIN }}><span className="h-2 w-2 rounded-full" style={{ background: WIN }} />{tx("Win ")}{shownChance > 0 ? `${shownChance.toFixed(2)}%` : "—"}</span>
               <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: BOOST }} title={tx("Next upgrade ×{0} chance", [UPGRADE_BOOST_MULT])}><span className="h-2 w-2 rounded-full" style={{ background: BOOST }} />{tx("Boost ")}{UPGRADE_BOOST_ZONE}%</span>
-              <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: DEFUSE }} title={tx("Bottom zone: your upgrade is re-spun automatically; if it hits, the weapon keeps climbing with {0}% spins (≈×{1} each) until the first miss, and you keep the last item won", [UPGRADE_STREAK_CHANCE, UPGRADE_CLIMB_MULT])}><span className="h-2 w-2 rounded-full" style={{ background: DEFUSE }} />{tx("Defuse ")}{UPGRADE_DEFUSE_ZONE}%</span>
+              <span className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-1" style={{ color: DEFUSE }} title={tx("Bottom zone: you keep your items and earn a defuse kit — an extra life for a later miss")}><span className="h-2 w-2 rounded-full" style={{ background: DEFUSE }} />{tx("Defuse ")}{UPGRADE_DEFUSE_ZONE}%</span>
             </div>
+            <div className="mt-2 flex items-center gap-2 rounded-xl border px-3 py-1.5" style={{ borderColor: kitCount ? `${SAVED}66` : "rgba(255,255,255,.08)", background: kitCount ? `${SAVED}14` : "rgba(0,0,0,.25)" }} title={kitCount && !(spin && !spin.done) ? tx("Each kit saves one miss for a stake up to: {0}", [kits.map((k) => formatMoney(k)).join(", ")]) : tx("Land on the Defuse zone to earn a kit")}>
+              <DefuseKit className={`h-6 w-6 ${kitCount ? "" : "opacity-40 grayscale"}`} blink={kitCount > 0} />
+              <span className="text-xs font-black uppercase tracking-wide" style={{ color: kitCount ? SAVED : "rgba(255,255,255,.45)" }}>{tx("Defuse kit {0}", [kitCount])}</span>
+              <span className="text-[10px] font-bold text-white/40">/ {UPGRADE_MAX_KITS}</span>
+            </div>
+            {kits.length > 0 && inputValue > 0 && !spin && <p className="mt-1 text-center text-[10px] font-bold" style={{ color: kitCovers ? SAVED : "rgba(255,255,255,.45)" }}>{kitCovers ? tx("If this upgrade misses, a kit keeps your items.") : tx("Your kits cover stakes up to {0} — this one is bigger.", [formatMoney(Math.max(...kits))])}</p>}
           </div>
         </div>
 
@@ -287,13 +288,13 @@ export function Upgrader() {
             {spin?.done ? (
               <motion.div key="result" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-center">
                 {spin.outcome === "win" && <><div className="display text-3xl font-black" style={{ color: WIN }}>{tx("Upgrade won!")}</div><p className="text-sm text-white/55">{spin.target.weapon} | {spin.target.name}{spin.targetWear ? ` (${wearName[spin.targetWear]})` : ""} · {formatMoney(spin.targetValue ?? itemValue(spin.target.id))}{tx(" — added to your collection.")}</p></>}
-                {spin.outcome === "boost" && <><div className="display text-3xl font-black" style={{ color: BOOST }}>{tx("Boost!")}</div><p className="text-sm text-white/55">{tx("The items are gone, but your next upgrade gets ×")}{UPGRADE_BOOST_MULT}{tx(" chance (max ")}{MAX_UPGRADE_CHANCE}%).</p></>}
-                {spin.outcome === "defuse" && <><div className="display text-3xl font-black" style={{ color: DEFUSE }}>{tx("Defuse kit!")}</div><p className="text-sm text-white/55">{spin.prize ? (() => { const ps = skinById.get(spin.prize.skinId)!; const ups = spin.streak.filter((p, i) => inWinZone(p, spin.streakChances[i])).length - 1; return <>{tx("The automatic re-spin hit")}{ups > 0 ? <>{tx(" and the weapon climbed ")}{ups}{tx(" time")}{ups === 1 ? "" : "s"}</> : null}: <b className="text-white">{ps.weapon} | {ps.name}{spin.prize.wear ? ` (${wearName[spin.prize.wear]})` : ""}</b> · {formatMoney(spin.prize.value)}{tx(" — added to your collection.")}</>; })() : <>{tx("The automatic re-spin of your upgrade missed. The items used were lost.")}</>}</p></>}
-                {spin.outcome === "lose" && <><div className="display text-3xl font-black text-white/85">{tx("Not this time")}</div><p className="text-sm text-white/50">{tx("The needle stopped at ")}{spin.roll.toFixed(2)}{tx(" — outside every zone. The items used were lost.")}</p></>}
+                {spin.outcome === "boost" && !spin.saved && <><div className="display text-3xl font-black" style={{ color: BOOST }}>{tx("Boost!")}</div><p className="text-sm text-white/55">{tx("The items are gone, but your next upgrade gets ×")}{UPGRADE_BOOST_MULT}{tx(" chance (max ")}{MAX_UPGRADE_CHANCE}%).</p></>}
+                {spin.outcome === "defuse" && <><div className="display text-3xl font-black" style={{ color: DEFUSE }}>{tx("Defuse kit!")}</div><p className="text-sm text-white/55">{spin.kitEarned ? tx("Your items are back and you earned a defuse kit: the next upgrade that misses won't cost you anything ({0} kits now).", [spin.kitsLeft]) : tx("Your items are back.")}</p></>}
+                {spin.saved && <><div className="display text-3xl font-black" style={{ color: SAVED }}>{tx("Defuse kit used!")}</div><p className="text-sm text-white/55">{tx("The upgrade missed, but a defuse kit saved it: your items are back in your collection. Kits left: {0}.", [spin.kitsLeft])}</p></>}
+                {spin.outcome === "lose" && !spin.saved && <><div className="display text-3xl font-black text-white/85">{tx("Not this time")}</div><p className="text-sm text-white/50">{tx("The needle stopped at ")}{spin.roll.toFixed(2)}{tx(" — outside every zone. The items used were lost.")}</p></>}
                 {spin.boosted && <p className="mt-1 text-[11px] text-[#4e9dff]">{tx("This spin used your Boost.")}</p>}
                 <p className="mx-auto mt-2 max-w-md rounded-lg bg-black/30 px-3 py-1.5 text-[11px] tabular-nums text-white/50">
                   {(() => { const z = upgradeZones(spin.chance); return <>{tx("Roll ")}<b className="text-white">{spin.roll.toFixed(2)}</b>{tx(" · win ")}{z.winFrom.toFixed(2)}{tx("–100 and 0–")}{z.winTo.toFixed(2)}{tx(" · boost ")}{z.boostFrom.toFixed(2)}–{z.boostTo.toFixed(2)}{tx(" · defuse ")}{z.defuseFrom}–{z.defuseTo}{tx(" · lose elsewhere")}</>; })()}
-                  {spin.streak.length > 0 && <><br />{tx("Auto upgrade (win zone centred on 0): ")}{spin.streak.map((p, i) => { const ok = inWinZone(p, spin.streakChances[i]); return <span key={i} className={ok ? "text-[#ffd23f]" : "text-red-300"}>{i ? ", " : ""}{p.toFixed(2)} @ {spin.streakChances[i].toFixed(spin.streakChances[i] < 10 ? 2 : 0)}% → {formatMoney(spin.streakItems[i].value)}{ok ? " ✓" : " ✗"}</span>; })}</>}
                 </p>
                 <button type="button" onClick={() => { setSpin(null); setStaked(null); }} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-white/15 px-5 py-2.5 text-sm font-black uppercase tracking-wide hover:border-white/40"><RotateCcw size={15} />{tx(" New upgrade")}</button>
               </motion.div>
@@ -317,8 +318,8 @@ export function Upgrader() {
                       {[
                         { c: WIN, label: "Win", p: chance, note: `${formatMoney(target.value)} item` },
                         { c: BOOST, label: "Boost", p: UPGRADE_BOOST_ZONE, note: `next ×${UPGRADE_BOOST_MULT} chance` },
-                        { c: DEFUSE, label: "Defuse kit", p: UPGRADE_DEFUSE_ZONE, note: `auto re-spin + ${UPGRADE_STREAK_CHANCE}% climbs` },
-                        { c: "#ff6b6b", label: "Lose", p: loseChance, note: "items are used" }
+                        { c: DEFUSE, label: "Defuse kit", p: UPGRADE_DEFUSE_ZONE, note: "items back + extra life" },
+                        { c: "#ff6b6b", label: "Lose", p: loseChance, note: kitCovers ? "a kit keeps your items" : "items are used" }
                       ].map((o) => (
                         <div key={o.label} className="rounded-lg bg-white/[.03] px-2 py-1.5" style={{ boxShadow: `inset 0 2px 0 ${o.c}` }}>
                           <div className="flex items-baseline justify-between gap-1"><span className="font-bold" style={{ color: o.c }}>{tx(o.label)}</span><span className="font-black tabular-nums">{o.p.toFixed(2)}%</span></div>
@@ -383,7 +384,7 @@ export function Upgrader() {
         </section>
       </div>
 
-      <p className="flex items-start gap-1.5 text-xs text-white/45"><Info size={13} className="mt-0.5 shrink-0" />{tx("Win chance = your value ÷ target value × ")}{UPGRADE_EDGE}{tx(" (max ")}{MAX_UPGRADE_CHANCE}{tx("%). The green zone is centred at the top; the bonus zones sit in the losing part so they never lower your win chance: Boost (")}{UPGRADE_BOOST_ZONE}{tx("%, right after the green zone) and the striped Defuse zone at the bottom (")}{UPGRADE_DEFUSE_ZONE}{tx("%) — it re-spins your upgrade automatically; if it hits, the weapon keeps climbing with ")}{UPGRADE_STREAK_CHANCE}{tx("% spins (better wear of the same skin first, ≈×")}{UPGRADE_CLIMB_MULT}{tx(" each) until the first miss, and you keep the last item won. On average you get back about 96–97% of what you put in. Demo dollars only.")}</p>
+      <p className="flex items-start gap-1.5 text-xs text-white/45"><Info size={13} className="mt-0.5 shrink-0" />{tx("Win chance = your value ÷ target value × ")}{UPGRADE_EDGE}{tx(" (max ")}{MAX_UPGRADE_CHANCE}{tx("%). The green zone is centred at the top; the bonus zones sit in the losing part so they never lower your win chance: Boost (")}{UPGRADE_BOOST_ZONE}{tx("%, right after the green zone) and the striped Defuse zone at the bottom (")}{UPGRADE_DEFUSE_ZONE}{tx("%): landing there gives your items back and earns a defuse kit, an extra life (max ")}{UPGRADE_MAX_KITS}{tx("). When an upgrade misses or lands on Boost and you hold a kit, the kit is spent and your items come back. A kit only covers stakes up to the value it was earned with. On average you get back about 98% of what you put in, never more than 100%. Demo dollars only.")}</p>
     </div>
   );
 }

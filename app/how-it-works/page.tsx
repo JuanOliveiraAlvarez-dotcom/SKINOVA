@@ -32,7 +32,7 @@ const blocks = [
   {
     icon: ArrowUpCircle,
     title: "Upgrader",
-    body: "Put in up to 5 items and pick a pricier target. Your chance is your value ÷ target value × {0}, capped at {1}%, and it is shown before you start. The green zone is centred at the top. Two bonus zones sit inside the losing part: Boost (3 %, right after the green zone: your next upgrade gets ×1.2 chance) and the striped Defuse zone at the bottom of the wheel (4 %): your upgrade is re-spun automatically at the same chance and, if it hits, the weapon keeps climbing with automatic 50 % spins (a better wear of the same skin first, about ×1.4 each) until the first miss — you keep the last item won. Anywhere else, the items you put in are gone. On average the upgrader gives back about 96–97 % of what you put in.", v: [UPGRADE_EDGE, MAX_UPGRADE_CHANCE]
+    body: "Put in up to 5 items and pick a pricier target. Your chance is your value ÷ target value × {0}, capped at {1}%, and it is shown before you start. The green zone is centred at the top. Two bonus zones sit inside the losing part: Boost (3 %, right after the green zone: your next upgrade gets ×1.2 chance) and the striped Defuse zone at the bottom of the wheel (4 %): you keep your items and earn a defuse kit, an extra life (up to 3). When a later upgrade misses or lands on Boost and you hold a kit that covers that stake, the kit is spent and your items come back. Anywhere else, the items you put in are gone. On average the upgrader gives back about 98 % of what you put in, never more than 100 %.", v: [UPGRADE_EDGE, MAX_UPGRADE_CHANCE]
   },
   {
     icon: FileSignature,

@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpCircle, Box, ChevronDown, Crown, Crosshair, Disc3, Gift, Layers, LogIn, Plus, Swords, Trophy, User, Volume2, VolumeX, X } from "lucide-react";
 import { useAccount } from "@/components/account";
 import { onSoundChange, setSoundEnabled, sfx, soundEnabled } from "@/components/fx";
-import { formatMoney } from "@/lib/economy";
+import { formatMoney, formatMoneyShort } from "@/lib/economy";
 import { useDemo } from "@/components/demo-store";
 import { rarityHex } from "@/components/skin-art";
 import { recentBotActivity, BOT_SLOT_MS } from "@/lib/demo-activity";
@@ -130,18 +130,18 @@ export function TopBar() {
           })}
           <MoreMenu path={path} />
         </nav>
-        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+        <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
           <LangSwitch className="hidden sm:flex lg:hidden xl:flex" />
           <span className="hidden sm:block lg:hidden xl:block"><SoundToggle /></span>
           <AccountButton />
-          <div className="flex h-10 items-stretch overflow-hidden rounded-lg border border-white/10 bg-[#151720]">
-            <Link href="/profile" className="flex flex-col justify-center px-3 text-right" title={tx("Fictional demo-dollar balance — no cash value")}>
+          <div className="flex h-10 min-w-0 items-stretch overflow-hidden rounded-lg border border-white/10 bg-[#151720]">
+            <Link href="/profile" className="flex min-w-0 flex-col justify-center px-2.5 text-right sm:px-3" title={tx("Fictional demo-dollar balance — no cash value")}>
               <span className="block text-[9px] font-bold uppercase tracking-[.14em] text-white/40"><span className="hidden sm:inline">{tx("Demo ")}</span>{tx("balance")}</span>
-              <span className="block text-sm font-black tabular-nums text-[#ffa31a]">{hydrated ? formatMoney(state.coins) : "—"}</span>
+              <span className="block truncate text-sm font-black tabular-nums text-[#ffa31a]">{hydrated ? <><span className="sm:hidden">{formatMoneyShort(state.coins)}</span><span className="hidden sm:inline" title={formatMoney(state.coins)}>{state.coins < 100_000_000 ? formatMoney(state.coins) : formatMoneyShort(state.coins)}</span></> : "—"}</span>
             </Link>
-            <Link href="/rewards" aria-label={tx("Get free demo balance")} title={tx("Free demo balance")} className="grid w-10 place-items-center bg-[#ffa31a] text-[#1a1206] transition hover:bg-[#ffb84d]"><Plus size={18} strokeWidth={3} /></Link>
+            <Link href="/rewards" aria-label={tx("Get free demo balance")} title={tx("Free demo balance")} className="grid w-9 shrink-0 place-items-center bg-[#ffa31a] sm:w-10 text-[#1a1206] transition hover:bg-[#ffb84d]"><Plus size={18} strokeWidth={3} /></Link>
           </div>
-          <Link href="/profile" className="relative grid h-10 w-10 place-items-center rounded-lg border border-white/10 bg-gradient-to-br from-[#262a3c] to-[#151720] transition hover:border-white/25" aria-label={tx("Your profile, level {0}", [hydrated ? level.level : ""])}>
+          <Link href="/profile" className="relative grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-white/10 bg-gradient-to-br from-[#262a3c] to-[#151720] transition hover:border-white/25" aria-label={tx("Your profile, level {0}", [hydrated ? level.level : ""])}>
             <User size={18} className="text-white/70" />
             <span className="absolute -bottom-1.5 -right-1 grid h-5 min-w-5 place-items-center rounded-md bg-[#ffa31a] px-1 text-[10px] font-black text-[#1a1206]">{hydrated ? level.level : "–"}</span>
             <span className="absolute inset-x-1 bottom-0.5 h-0.5 overflow-hidden rounded-full bg-white/10"><span className="block h-full bg-[#ffa31a]" style={{ width: `${pct}%` }} /></span>

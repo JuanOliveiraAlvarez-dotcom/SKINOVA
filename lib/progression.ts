@@ -86,7 +86,7 @@ export const weeklyChallenges: { id: WeeklyId; title: string; note: string; goal
   { id: "event-open", title: "Open 10 cases from this week's live events", note: "Only the 2 live event themes count", goal: 10, reward: 1500 },
   { id: "classified-plus", title: "Get 3 Classified drops or better", note: "Cases, multi-opens and battles count", goal: 3, reward: 1000 },
   { id: "battle-win", title: "Win 2 case battles", note: "Against simulated bots", goal: 2, reward: 1200 },
-  { id: "upgrade-win", title: "Win 3 upgrades", note: "A Defuse climb that ends with an item counts", goal: 3, reward: 1000 }
+  { id: "upgrade-win", title: "Win 3 upgrades", note: "Only the green zone counts", goal: 3, reward: 1000 }
 ];
 /** Key of the current challenge week (its Monday). */
 export function weekKey(now = new Date()) {

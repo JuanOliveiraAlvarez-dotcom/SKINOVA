@@ -65,6 +65,13 @@ export const coinsToUsd = (coins: number) => coins / COINS_PER_USD;
 
 /** Format an amount of fictional demo dollars stored in cents. */
 export const formatMoney = (cents: number) => formatUsd(Math.round(cents) / 100);
+/** Short form for tight spots: $12,345 → $12.3K, $1,234,567 → $1.23M (below $10,000 it is the full amount). */
+export const formatMoneyShort = (cents: number) => {
+  const d = Math.round(cents) / 100;
+  if (Math.abs(d) < 10_000) return formatMoney(cents);
+  if (Math.abs(d) < 1_000_000) return `$${(d / 1000).toFixed(d < 100_000 ? 1 : 0)}K`;
+  return `$${(d / 1_000_000).toFixed(2)}M`;
+};
 
 export function sumValue(ids: string[]) {
   return ids.reduce((a, id) => a + itemValue(id), 0);
