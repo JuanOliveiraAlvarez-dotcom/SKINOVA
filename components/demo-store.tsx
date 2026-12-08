@@ -354,7 +354,7 @@ export type BonusCaseResult = (BonusOutcome & { revealId: string }) | { error: s
 export type UpgradeResult = { won: boolean; chance: number; roll: number; target: Skin; outcome: UpgradeOutcome; boosted: boolean; defuseAmount: number; revealId: string; inputValue: number; streak: number[]; streakChances: number[]; streakItems: ClimbItem[]; prize: ClimbItem | null; targetWear: Wear | null; targetValue: number } | { error: string };
 export type ContractResult = { skin: Skin; wear?: Wear; float?: number } | { error: string };
 export type BattleOutcome = BattleResult | { error: string };
-export type AimResult = { reward: { basic: number; gold: number }; rewarded: boolean; best: boolean; runsLeft: number };
+export type AimResult = { reward: { basic: number; gold: number; coins: number }; rewarded: boolean; best: boolean; runsLeft: number };
 export type WheelResult = { index: number; win: WheelWin } | { error: string };
 /** Changes an administrator can make to their own demo profile from the command console. */
 export type AdminOp =
@@ -638,11 +638,12 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const today = dayKey();
     const aim = s.aim?.day === today ? s.aim : { best: s.aim?.best ?? 0, day: today, rewarded: 0, plays: 0 };
     const rewarded = aim.rewarded < AIM_REWARDED_RUNS;
-    const reward = rewarded ? aimReward(clean) : { basic: 0, gold: 0 };
+    const reward = rewarded ? aimReward(clean) : { basic: 0, gold: 0, coins: 0 };
     const best = clean > aim.best;
     commit((cur, notes) => {
       let next: DemoState = { ...cur, aim: { best: Math.max(aim.best, clean), day: today, rewarded: aim.rewarded + (rewarded ? 1 : 0), plays: aim.plays + 1 } };
       next = bump(next, "aim-1");
+      if (reward.coins) { next = addCoins(next, reward.coins, `Target rush: ${clean} points`); notes.push(`Target rush: +${formatMoney(reward.coins)} demo balance`); }
       if (reward.basic) next = addSpins(next, "basic", reward.basic);
       if (reward.gold) next = addSpins(next, "gold", reward.gold);
       next = passBump(next, passXp.aimRound, notes);

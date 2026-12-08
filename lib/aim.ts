@@ -9,8 +9,10 @@ export const AIM_POINTS = { body: 1, head: 2, gold: 3, goldHead: 5 } as const;
 export const AIM_HP = 100;
 /** Highest score accepted (well above what is humanly possible in one round). */
 export const aimScoreCap = 300;
+/** Demo balance (cents) paid per point in a rewarded round, on top of the spins. */
+export const AIM_COINS_PER_POINT = 20;
 
-/** Score → prize-wheel spins (basic and gold). */
+/** Score → prize-wheel spins (basic and gold). Every point also pays AIM_COINS_PER_POINT. */
 export const aimTiers = [
   { min: 60, basic: 2, gold: 1 },
   { min: 45, basic: 3, gold: 0 },
@@ -20,5 +22,5 @@ export const aimTiers = [
 
 export const aimReward = (score: number) => {
   const t = aimTiers.find((x) => score >= x.min);
-  return { basic: t?.basic ?? 0, gold: t?.gold ?? 0 };
+  return { basic: t?.basic ?? 0, gold: t?.gold ?? 0, coins: score * AIM_COINS_PER_POINT };
 };

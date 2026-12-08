@@ -4,13 +4,14 @@
 // doors and cover and shoot back; you have a pistol, a rifle and a precision rifle. The reward — prize-wheel
 // spins — depends only on the score, following the table shown before playing: no entry cost, no luck.
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import { motion } from "framer-motion";
-import { Crosshair, Heart, Play, RotateCcw, Skull, Trophy } from "lucide-react";
+import { Coins, Crosshair, Heart, Play, RotateCcw, Skull, Sparkles, Trophy } from "lucide-react";
 import { useDemo, type AimResult } from "@/components/demo-store";
 import { sfx } from "@/components/fx";
 import { WheelIcon } from "@/components/battle-pass";
-import { AIM_DURATION_MS, AIM_HP, AIM_POINTS, AIM_REWARDED_RUNS, aimTiers } from "@/lib/aim";
+import { AIM_COINS_PER_POINT, AIM_DURATION_MS, AIM_HP, AIM_POINTS, AIM_REWARDED_RUNS, aimReward, aimTiers } from "@/lib/aim";
+import { formatMoney } from "@/lib/economy";
 import { dayKey } from "@/lib/progression";
 import { useT } from "@/components/i18n";
 
@@ -292,6 +293,13 @@ export function TargetRush() {
   const aim = state.aim?.day === today ? state.aim : { best: state.aim?.best ?? 0, rewarded: 0, plays: 0 };
   const runsLeft = Math.max(0, AIM_REWARDED_RUNS - aim.rewarded);
   const spins = hydrated ? (state.spins?.basic ?? 0) + (state.spins?.gold ?? 0) : 0;
+  // Live reward tracking: the round pays if it started with rewarded rounds left (finishAim only updates the count at the end).
+  const paying = runsLeft > 0;
+  const nextTier = [...aimTiers].reverse().find((t) => stats.score < t.min);
+  const curTier = aimTiers.find((t) => stats.score >= t.min);
+  const prevMin = curTier?.min ?? 0;
+  const tierPct = nextTier ? Math.max(0, Math.min(100, ((stats.score - prevMin) / (nextTier.min - prevMin)) * 100)) : 100;
+  const liveReward = aimReward(stats.score);
 
   const cancelReload = () => {
     if (reloadTimer.current) window.clearTimeout(reloadTimer.current);
@@ -600,9 +608,24 @@ export function TargetRush() {
           {/* HUD */}
           {phase !== "idle" && (
             <>
-              <div className="pointer-events-none absolute left-1/2 top-2 z-30 flex -translate-x-1/2 items-center gap-2 text-white sm:top-3">
-                <span className="rounded-md bg-black/55 px-3 py-1 font-mono text-lg font-black tabular-nums backdrop-blur sm:text-2xl">{Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}</span>
-                <span className="rounded-md bg-[#ffa31a]/90 px-3 py-1 text-sm font-black text-[#1a1206] sm:text-lg">{stats.score} {tx("pts")}</span>
+              <div className="pointer-events-none absolute left-1/2 top-2 z-30 flex -translate-x-1/2 flex-col items-center gap-1 text-white sm:top-3">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-md bg-black/55 px-3 py-1 font-mono text-lg font-black tabular-nums backdrop-blur sm:text-2xl">{Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}</span>
+                  <span className="rounded-md bg-[#ffa31a]/90 px-3 py-1 text-sm font-black text-[#1a1206] sm:text-lg">{stats.score} {tx("pts")}</span>
+                  {paying && <span className="flex items-center gap-1 rounded-md bg-black/55 px-2 py-1 text-sm font-black tabular-nums text-[#7ff0b8] backdrop-blur sm:text-lg"><Coins size={15} />+{formatMoney(stats.score * AIM_COINS_PER_POINT)}</span>}
+                  {paying && (liveReward.basic > 0 || liveReward.gold > 0) && (
+                    <motion.span key={curTier?.min} initial={{ scale: 1.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="flex items-center gap-1 rounded-md bg-black/55 px-2 py-0.5 text-sm font-black backdrop-blur sm:text-lg">
+                      {liveReward.basic > 0 && <><WheelIcon size={20} />×{liveReward.basic}</>}
+                      {liveReward.gold > 0 && <span className="ml-1 flex items-center gap-1 text-[#f6d477]"><WheelIcon gold size={20} />×{liveReward.gold}</span>}
+                    </motion.span>
+                  )}
+                </div>
+                {paying ? (
+                  <div className="w-56 rounded-md bg-black/55 px-2 py-1 backdrop-blur sm:w-72">
+                    <div className="flex justify-between text-[10px] font-bold sm:text-xs"><span className="text-white/60">{nextTier ? tx("Next reward") : tx("Top reward reached!")}</span>{nextTier && <span className={nextTier.gold ? "text-[#f6d477]" : "text-[#ffa31a]"}>{tx("{0} pts", [nextTier.min])} → {tierNote(nextTier)}</span>}</div>
+                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${tierPct}%`, background: nextTier?.gold || !nextTier ? "linear-gradient(90deg,#ffa31a,#f6d477)" : "#ffa31a" }} /></div>
+                  </div>
+                ) : <span className="rounded-md bg-black/55 px-2 py-0.5 text-[10px] font-bold text-white/60 sm:text-xs">{tx("Practice round · rewarded rounds used up today")}</span>}
               </div>
               <div className="pointer-events-none absolute right-2 top-2 z-30 w-44 space-y-1 sm:right-3 sm:top-3 sm:w-56">
                 {feed.filter((f) => now - f.at < 4500 || phase === "done").slice(-4).map((f) => (
@@ -668,6 +691,15 @@ export function TargetRush() {
                   ))}
                 </div>
                 <p className="mt-2 text-[11px] text-white/45 sm:text-xs">{tx("Click to shoot · 1/2/3 weapons · R reload · right-click scope")}</p>
+                <div className="mt-3 rounded-xl border border-[#f6d477]/30 bg-black/45 p-3">
+                  <div className="flex items-center justify-center gap-2 text-xs font-black uppercase tracking-wider text-[#f6d477]"><Sparkles size={14} />{hydrated && runsLeft > 0 ? tx("{0} of {1} rewarded rounds left today", [runsLeft, AIM_REWARDED_RUNS]) : tx("Rewarded rounds used up for today")}</div>
+                  <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-xs font-bold sm:text-sm">
+                    <span className="flex items-center gap-1 rounded-lg bg-[#7ff0b8]/10 px-2 py-1 text-[#7ff0b8]"><Coins size={14} />{tx("{0} per point", [formatMoney(AIM_COINS_PER_POINT)])}</span>
+                    {[...aimTiers].reverse().map((t) => (
+                      <span key={t.min} className={`flex items-center gap-1 rounded-lg px-2 py-1 ${t.gold ? "bg-[#f6d477]/15 text-[#f6d477]" : "bg-white/10"}`}>{t.min}+ <WheelIcon gold={!!t.gold} size={16} />×{t.basic + t.gold}</span>
+                    ))}
+                  </div>
+                </div>
                 <button type="button" disabled={!hydrated} onPointerDown={(e) => e.stopPropagation()} onClick={begin} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#ffa31a] px-7 py-3 text-lg font-black text-[#1a1206] shadow-[0_0_30px_rgba(255,163,26,.35)] transition hover:bg-[#ffb84d] disabled:opacity-50"><Play size={19} />{tx("Play — free")}</button>
               </div>
             </div>
@@ -680,20 +712,32 @@ export function TargetRush() {
                 <div className="display text-6xl font-black text-[#ffa31a] sm:text-7xl">{stats.score}</div>
                 <p className="text-sm text-white/60">{tx("{0} bots down · {1} headshots · {2}% accuracy · best streak ×{3}", [stats.kills, stats.heads, accuracy, stats.best])}</p>
                 {result.best && <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#f6d477]/15 px-3 py-1 text-sm font-bold text-[#f6d477]"><Trophy size={14} />{tx("New personal best!")}</p>}
-                <div className="mt-3">
-                  {result.rewarded
-                    ? result.reward.basic || result.reward.gold
-                      ? <div className="flex items-center justify-center gap-3">
-                          {result.reward.basic > 0 && <span className="flex items-center gap-1.5 text-lg font-black"><WheelIcon size={30} />×{result.reward.basic}</span>}
-                          {result.reward.gold > 0 && <span className="flex items-center gap-1.5 text-lg font-black text-[#f6d477]"><WheelIcon gold size={30} />×{result.reward.gold}</span>}
-                        </div>
-                      : <p className="font-bold">{tx("No reward this time: reach {0} points for your first spin.", [aimTiers[aimTiers.length - 1].min])}</p>
-                    : <p className="font-bold">{tx("Rewarded rounds used up for today — playing for your best score.")}</p>}
-                  {result.rewarded && <p className="text-sm text-white/45">{tx("{0} rewarded rounds left today", [result.runsLeft])}</p>}
+                <div className="mt-4">
+                  {result.rewarded ? (
+                    <>
+                      <p className="mb-2 text-xs font-black uppercase tracking-[.2em] text-[#f6d477]">{tx("Your rewards")}</p>
+                      <div className="flex flex-wrap justify-center gap-2">
+                        {[
+                          result.reward.coins > 0 && { k: "c", icon: <Coins size={34} className="text-[#7ff0b8]" />, big: `+${formatMoney(result.reward.coins)}`, sub: tx("demo balance"), color: "#7ff0b8" },
+                          result.reward.basic > 0 && { k: "b", icon: <WheelIcon size={40} />, big: `×${result.reward.basic}`, sub: tx("Prize wheel"), color: "#ffa31a" },
+                          result.reward.gold > 0 && { k: "g", icon: <WheelIcon gold size={40} />, big: `×${result.reward.gold}`, sub: tx("Gold wheel"), color: "#f6d477" }
+                        ].filter((c): c is { k: string; icon: ReactElement; big: string; sub: string; color: string } => !!c).map((c, i) => (
+                          <motion.div key={c.k} initial={{ y: 24, opacity: 0, rotateX: 80 }} animate={{ y: 0, opacity: 1, rotateX: 0 }} transition={{ delay: 0.25 + i * 0.22, type: "spring", stiffness: 260, damping: 18 }} className="flex w-28 flex-col items-center gap-1 rounded-xl border-2 bg-black/50 px-3 py-3 sm:w-32" style={{ borderColor: c.color, boxShadow: `0 0 28px ${c.color}40` }}>
+                            {c.icon}
+                            <div className="display text-2xl font-black" style={{ color: c.color }}>{c.big}</div>
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-white/55">{c.sub}</div>
+                          </motion.div>
+                        ))}
+                      </div>
+                      {!result.reward.basic && !result.reward.gold && <p className="mt-2 font-bold">{tx("No spins this time: reach {0} points for your first spin.", [aimTiers[aimTiers.length - 1].min])}</p>}
+                      {nextTier && <p className="mt-2 text-sm text-white/60">{tx("{0} more points and you'd have won {1}.", [nextTier.min - stats.score, tierNote(nextTier)])}</p>}
+                      <p className="mt-1 text-sm text-white/45">{tx("{0} rewarded rounds left today", [result.runsLeft])}</p>
+                    </>
+                  ) : <p className="font-bold">{tx("Rewarded rounds used up for today — playing for your best score.")}</p>}
                 </div>
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
                   <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={begin} className="inline-flex items-center gap-2 rounded-xl bg-[#ffa31a] px-6 py-3 font-black text-[#1a1206] hover:bg-[#ffb84d]"><RotateCcw size={17} />{tx("Play again")}</button>
-                  {(result.reward.basic > 0 || result.reward.gold > 0) && <Link href="/wheel" onPointerDown={(e) => e.stopPropagation()} className="inline-flex items-center gap-2 rounded-xl border border-[#f6d477]/50 bg-[#f6d477]/10 px-6 py-3 font-black text-[#f6d477] hover:bg-[#f6d477]/20"><WheelIcon gold size={20} />{tx("Spin the wheels")}</Link>}
+                  {(result.reward.basic > 0 || result.reward.gold > 0) && <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: [0.8, 1.08, 1], opacity: 1 }} transition={{ delay: 0.9 }}><Link href="/wheel" onPointerDown={(e) => e.stopPropagation()} className="inline-flex items-center gap-2 rounded-xl bg-[#f6d477] px-6 py-3 font-black text-[#1a1206] shadow-[0_0_30px_rgba(246,212,119,.45)] hover:bg-[#ffe39a]"><WheelIcon gold size={20} />{tx("Spin now ({0})", [spins])}</Link></motion.div>}
                 </div>
               </motion.div>
             </div>
@@ -704,7 +748,7 @@ export function TargetRush() {
       <div className="grid gap-4 md:grid-cols-3">
         <div className="rounded-2xl border border-white/10 bg-[#171923] p-5">
           <h3 className="font-black">{tx("Rewards per round")}</h3>
-          <p className="mb-3 text-sm text-white/50">{tx("Fixed by score — no luck involved. The first {0} rounds each day pay out in prize-wheel spins.", [AIM_REWARDED_RUNS])}</p>
+          <p className="mb-3 text-sm text-white/50">{tx("Fixed by score — no luck involved. The first {0} rounds each day pay {1} per point plus prize-wheel spins.", [AIM_REWARDED_RUNS, formatMoney(AIM_COINS_PER_POINT)])}</p>
           <table className="w-full text-sm"><tbody>
             {[...aimTiers].reverse().map((t) => (
               <tr key={t.min} className={`border-t border-white/[.06] ${stats.score >= t.min && phase !== "idle" ? "text-[#ffa31a]" : ""}`}>
