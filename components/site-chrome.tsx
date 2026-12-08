@@ -134,10 +134,10 @@ export function TopBar() {
           <LangSwitch className="hidden sm:flex lg:hidden xl:flex" />
           <span className="hidden sm:block lg:hidden xl:block"><SoundToggle /></span>
           <AccountButton />
-          <div className="flex h-10 min-w-0 items-stretch overflow-hidden rounded-lg border border-white/10 bg-[#111c15]">
-            <Link href="/profile" className="flex min-w-0 flex-col justify-center px-2.5 text-right sm:px-3" title={tx("Fictional demo-dollar balance — no cash value")}>
-              <span className="block text-[9px] font-bold uppercase tracking-[.14em] text-white/40"><span className="hidden sm:inline">{tx("Demo ")}</span>{tx("balance")}</span>
-              <span className="block truncate text-sm font-black tabular-nums text-[#e8ad3e]">{hydrated ? <><span className="sm:hidden">{formatMoneyShort(state.coins)}</span><span className="hidden sm:inline" title={formatMoney(state.coins)}>{state.coins < 100_000_000 ? formatMoney(state.coins) : formatMoneyShort(state.coins)}</span></> : "—"}</span>
+          <div className="flex h-10 shrink-0 items-stretch overflow-hidden rounded-lg border border-white/10 bg-[#111c15]">
+            <Link href="/profile" className="flex shrink-0 flex-col justify-center whitespace-nowrap px-2.5 text-right sm:px-3" title={tx("Fictional demo-dollar balance — no cash value")}>
+              <span className="block whitespace-nowrap text-[9px] font-bold uppercase leading-tight tracking-[.14em] text-white/40"><span className="hidden sm:inline">{tx("Demo ")}</span>{tx("balance")}</span>
+              <span className="block whitespace-nowrap text-sm font-black leading-tight tabular-nums text-[#e8ad3e]">{hydrated ? <><span className="xl:hidden" title={formatMoney(state.coins)}>{formatMoneyShort(state.coins)}</span><span className="hidden xl:inline" title={formatMoney(state.coins)}>{state.coins < 100_000_000 ? formatMoney(state.coins) : formatMoneyShort(state.coins)}</span></> : "—"}</span>
             </Link>
             <Link href="/rewards" aria-label={tx("Get free demo balance")} title={tx("Free demo balance")} className="grid w-9 shrink-0 place-items-center bg-[#e8ad3e] sm:w-10 text-[#1a1306] transition hover:bg-[#f2c264]"><Plus size={18} strokeWidth={3} /></Link>
           </div>

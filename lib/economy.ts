@@ -69,7 +69,11 @@ export const formatMoney = (cents: number) => formatUsd(Math.round(cents) / 100)
 export const formatMoneyShort = (cents: number) => {
   const d = Math.round(cents) / 100;
   if (Math.abs(d) < 10_000) return formatMoney(cents);
-  if (Math.abs(d) < 1_000_000) return `$${(d / 1000).toFixed(d < 100_000 ? 1 : 0)}K`;
+  // Rounded first, so $99,960 reads $100K (not $100.0K) and $999,999 reads $1.00M (not $1000K).
+  const k1 = Math.round(d / 100) / 10;
+  if (Math.abs(k1) < 100) return `$${k1.toFixed(1)}K`;
+  const k0 = Math.round(d / 1000);
+  if (Math.abs(k0) < 1000) return `$${k0}K`;
   return `$${(d / 1_000_000).toFixed(2)}M`;
 };
 
