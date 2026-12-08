@@ -2,21 +2,87 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpCircle, Coins, Package, Search, Star, Swords, X } from "lucide-react";
+import { ArrowUpCircle, Coins, Crown, Gem, Layers, Package, Search, Star, Swords, X } from "lucide-react";
 import { CatalogueBrowser } from "@/components/catalogue-browser";
 import { caseById, inventoryValue, skinById, useDemo } from "@/components/demo-store";
 import { sfx } from "@/components/fx";
 import { CoinsWithUsd, ItemTile, PriceNote } from "@/components/price";
 import { ItemThumb } from "@/components/skin-art";
+import { skins as catalogue } from "@/lib/data/catalog";
+import type { Skin } from "@/types/catalog";
 import { skinCategories, weaponCategory } from "@/lib/data/categories";
 import { formatMoney, itemValue } from "@/lib/economy";
-import { tierOf, tierRank, tiers } from "@/lib/odds";
+import { tierColor, tierOf, tierRank, tiers } from "@/lib/odds";
 import { collectionSets } from "@/lib/progression";
 import { useT } from "@/components/i18n";
 
 type Tab = "mine" | "sets" | "catalogue";
 
-const sourceLabel = { case: "", level: "Level reward", upgrade: "Upgrader", contract: "Trade-up contract", battle: "Case battle" } as const;
+const sourceLabel = { case: "", level: "Level reward", upgrade: "Upgrader", contract: "Trade-up contract", battle: "Case battle", admin: "Admin gift" } as const;
+
+const catalogueSize = catalogue.length;
+
+/** Summary of the collection: totals, the three most valuable items and the rarity mix (click a rarity to filter). */
+function Overview({ items, favourites, tier, onTier }: { items: { uid: string; skin: Skin; value: number; wear?: import("@/lib/wear").Wear }[]; favourites: number; tier: string; onTier: (t: string) => void }) {
+  const tx = useT();
+  const unique = new Set(items.map((i) => i.skin.id)).size;
+  const top = [...items].sort((a, b) => b.value - a.value).slice(0, 3);
+  const counts = tiers.map((t) => ({ ...t, n: items.filter((i) => tierOf(i.skin) === t.tier).length }));
+  const counted = counts.reduce((a, c) => a + c.n, 0) || 1;
+  const stat = (icon: React.ReactNode, label: string, value: React.ReactNode, note?: React.ReactNode) => (
+    <div className="rounded-xl border border-white/10 bg-[#171923] p-4">
+      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/45">{icon}{label}</div>
+      <div className="mt-1 text-2xl font-black tabular-nums">{value}</div>
+      {note && <div className="text-xs text-white/45">{note}</div>}
+    </div>
+  );
+  return (
+    <div className="mb-5 space-y-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {stat(<Package size={13} />, tx("Items"), items.length)}
+        {stat(<Layers size={13} />, tx("Different skins"), unique, tx("{0}% of the catalogue", [((unique / catalogueSize) * 100).toFixed(1)]))}
+        {stat(<Gem size={13} />, tx("Most valuable"), top[0] ? formatMoney(top[0].value) : "—", top[0] ? `${top[0].skin.weapon} | ${top[0].skin.name}` : undefined)}
+        {stat(<Star size={13} />, tx("Favourites"), favourites, tx("kept out of bulk sells"))}
+      </div>
+
+      {top.length > 0 && (
+        <section className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#1d1a2b] via-[#171923] to-[#171923] p-4">
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-black uppercase tracking-wider text-white/70"><Crown size={15} className="text-[#f6d477]" />{tx("Showcase")}</h2>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {top.map((i, n) => {
+              const t = tierOf(i.skin);
+              const color = t ? tierColor(t) : "#8b93a7";
+              return (
+                <div key={i.uid} className="relative overflow-hidden rounded-xl border bg-[#12141c] p-3" style={{ borderColor: `${color}55`, boxShadow: `0 0 30px -12px ${color}` }}>
+                  <span className="absolute left-3 top-2 display text-3xl font-black text-white/15">#{n + 1}</span>
+                  <span className="absolute inset-x-0 bottom-0 h-[3px]" style={{ background: color }} />
+                  <div className="grid place-items-center py-1"><ItemThumb skin={i.skin} className="h-24 w-36" /></div>
+                  <div className="truncate text-[11px] text-white/45">{i.skin.weapon}</div>
+                  <div className="truncate font-bold">{i.skin.name}</div>
+                  <div className="mt-0.5 flex items-center justify-between text-sm"><span style={{ color }} className="text-xs font-bold">{t ? tx(tiers.find((x) => x.tier === t)!.label) : i.skin.rarity}</span><span className="font-black tabular-nums">{formatMoney(i.value)}</span></div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <section className="rounded-2xl border border-white/10 bg-[#171923] p-4">
+        <div className="mb-2 flex items-center justify-between text-sm"><span className="font-black">{tx("Rarity mix")}</span><span className="text-xs text-white/45">{tx("Tap a rarity to filter")}</span></div>
+        <div className="flex h-3 overflow-hidden rounded-full bg-white/5">
+          {counts.filter((c) => c.n).map((c) => <span key={c.tier} style={{ width: `${(c.n / counted) * 100}%`, background: c.color }} title={`${c.label}: ${c.n}`} />)}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {counts.map((c) => (
+            <button key={c.tier} type="button" aria-pressed={tier === c.tier} onClick={() => onTier(tier === c.tier ? "all" : c.tier)} className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${tier === c.tier ? "bg-white/10" : "hover:bg-white/5"}`} style={{ borderColor: tier === c.tier ? c.color : "rgba(255,255,255,.1)" }}>
+              <span className="h-2 w-2 rounded-full" style={{ background: c.color }} />{tx(c.label)}<span className="tabular-nums text-white/50">{c.n}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
 
 export default function CollectionPage() {
   const tx = useT();
@@ -54,6 +120,8 @@ export default function CollectionPage() {
     return list;
   }, [state.inventory, query, type, tier, sort, favOnly, favorites]);
 
+  const allItems = useMemo(() => state.inventory.map((i) => ({ uid: i.uid, skin: skinById.get(i.skinId)!, value: itemValue(i.skinId, i.wear), wear: i.wear })), [state.inventory]);
+
   // Drop selections for items that are gone (sold, upgraded…).
   useEffect(() => setSelected((sel) => sel.filter((id) => state.inventory.some((i) => i.uid === id))), [state.inventory]);
 
@@ -88,6 +156,7 @@ export default function CollectionPage() {
 
       {tab === "mine" && (
         <section className="pb-20">
+          {hydrated && state.inventory.length > 0 && <Overview items={allItems} favourites={favorites.size} tier={tier} onTier={setTier} />}
           <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_auto_auto_auto_auto]">
             <label className="relative"><span className="sr-only">{tx("Search your items")}</span><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" /><input className="field w-full pl-9" placeholder={tx("Search your items…")} value={query} onChange={(e) => setQuery(e.target.value)} /></label>
             <select aria-label={tx("Type")} className="field" value={type} onChange={(e) => setType(e.target.value)}><option value="all">{tx("All types")}</option>{skinCategories.map((c) => <option key={c}>{c}</option>)}</select>
@@ -158,16 +227,20 @@ export default function CollectionPage() {
       {tab === "sets" && (
         <section id="sets" className="space-y-3">
           <p className="text-sm text-white/55">{tx("Collect every non-gold item of a set to claim its one-time reward. Missing items are shown faded.")}</p>
-          {collectionSets.map((set) => {
+          {[...collectionSets].map((set) => {
             const have = set.itemIds.filter((id) => owned.has(id)).length;
             const claimed = state.claimedSets.includes(set.id);
+            return { set, have, claimed, order: claimed ? 2 : have === set.itemIds.length ? -1 : 1 - have / set.itemIds.length };
+          }).sort((a, b) => a.order - b.order).map(({ set, have, claimed }) => {
             const done = have === set.itemIds.length;
             return (
               <div key={set.id} className="rounded-xl border bg-[#171923] p-3" style={{ borderColor: `${set.accent}44` }}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div><span className="font-bold">{set.name}</span> <span className="text-sm text-white/50">{have}/{set.itemIds.length}{tx(" · reward ")}{formatMoney(set.reward)}</span></div>
+                  <span className="text-xs text-white/45">{claimed ? "" : done ? tx("Complete!") : tx("{0} missing", [set.itemIds.length - have])}</span>
                   <button type="button" onClick={() => claimSet(set.id)} disabled={!done || claimed} className="rounded-lg bg-[#ffa31a] px-3 py-1.5 text-sm font-bold text-[#1a1206] disabled:bg-white/10 disabled:text-white/40">{claimed ? tx("Claimed") : done ? tx("Claim reward") : tx("Incomplete")}</button>
                 </div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/5"><div className="h-full rounded-full transition-[width]" style={{ width: `${(have / set.itemIds.length) * 100}%`, background: claimed ? "#3fd18c" : set.accent }} /></div>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {set.itemIds.map((id) => { const s = skinById.get(id)!; return <div key={id} title={`${s.weapon} | ${s.name}${owned.has(id) ? "" : " (missing)"}`} className={owned.has(id) ? "" : "opacity-30 grayscale"}><ItemThumb skin={s} className="h-12 w-14" /></div>; })}
                 </div>

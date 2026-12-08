@@ -50,7 +50,33 @@ function tone(freq: number, dur: number, { type = "sine", gain = 0.08, delay = 0
   osc.stop(t + dur + 0.02);
 }
 
+/** Short filtered noise burst (shots, mechanical clicks). */
+function noise(dur: number, { gain = 0.12, freq = 1800, delay = 0 }: { gain?: number; freq?: number; delay?: number } = {}) {
+  const a = audio();
+  if (!a) return;
+  const t = a.currentTime + delay;
+  const len = Math.max(1, Math.floor(a.sampleRate * dur));
+  const buf = a.createBuffer(1, len, a.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2;
+  const src = a.createBufferSource();
+  src.buffer = buf;
+  const filter = a.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = freq;
+  const g = a.createGain();
+  g.gain.value = gain;
+  src.connect(filter).connect(g).connect(a.destination);
+  src.start(t);
+}
+
 export const sfx = {
+  /** Range pistol shot. */
+  shot: () => { noise(0.16, { gain: 0.22, freq: 2600 }); tone(150, 0.09, { type: "square", gain: 0.05, slide: -90 }); },
+  hit: () => tone(1150, 0.05, { type: "square", gain: 0.03 }),
+  headshot: () => { tone(1500, 0.05, { type: "square", gain: 0.04 }); tone(2300, 0.09, { type: "triangle", gain: 0.045, delay: 0.04 }); },
+  empty: () => tone(950, 0.025, { type: "square", gain: 0.03 }),
+  reload: () => { noise(0.05, { gain: 0.09, freq: 3200 }); noise(0.07, { gain: 0.12, freq: 2400, delay: 0.6 }); tone(520, 0.04, { type: "square", gain: 0.03, delay: 0.85 }); },
   tick: () => tone(1800, 0.03, { type: "square", gain: 0.025 }),
   click: () => tone(600, 0.05, { type: "triangle", gain: 0.05 }),
   coin: () => { tone(1320, 0.08, { type: "triangle", gain: 0.06 }); tone(1760, 0.12, { type: "triangle", gain: 0.05, delay: 0.07 }); },

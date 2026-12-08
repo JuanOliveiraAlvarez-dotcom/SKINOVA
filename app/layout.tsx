@@ -6,6 +6,7 @@ import { DemoProvider } from "@/components/demo-store";
 import { ActivityTicker, MobileNav, SiteFooter, Toasts, TopBar } from "@/components/site-chrome";
 import { LangProvider, T } from "@/components/i18n";
 import { AccountProvider, AccountSync } from "@/components/account";
+import { AdminConsole } from "@/components/admin-console";
 
 export const metadata: Metadata = {
   title: "SKINOVA — Simulador gratuito de cajas de CS2",
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <SiteFooter />
           <MobileNav />
           <Toasts />
+          <AdminConsole />
         </AccountProvider>
         </DemoProvider>
         </LangProvider>
