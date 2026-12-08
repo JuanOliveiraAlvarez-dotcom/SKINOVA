@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { achievements, type AchievementProgress } from "@/lib/achievements";
 import { cases, skins } from "@/lib/data/catalog";
 import { AIM_REWARDED_RUNS, aimReward, aimScoreCap } from "@/lib/aim";
-import { PASS_TIERS, passTier, passTitles, passXp, seasonKey, seasonNumber, seasonRewards } from "@/lib/battle-pass";
+import { PASS_TIERS, PASS_XP_PER_TIER, passTier, passTitles, passXp, seasonKey, seasonNumber, seasonRewards } from "@/lib/battle-pass";
 import { bonusCaseJackpotChance, bonusCaseSkin, bonusCases } from "@/lib/data/bonus-cases";
 import { formatMoney, itemValue } from "@/lib/economy";
 import { rollCase, tierOf, tierRank, type CaseRoll, type Tier } from "@/lib/odds";
@@ -14,14 +14,14 @@ import { floatFor, isWear, rollWear, wearFromName, type Wear } from "@/lib/wear"
 import { referencePrices } from "@/lib/data/prices";
 import {
   EVENT_XP_MULTIPLIER, REFILL_AMOUNT, REFILL_THRESHOLD, STARTING_COINS, OLD_STARTING_COINS, checkInReward, collectionSets, dayKey, eventRotation,
-  isYesterday, levelCoinReward, levelFromXp, levelItemRewards, missions, xpForDrop, type MissionId, weeklyChallenges, weekKey, type WeeklyId } from "@/lib/progression";
+  isYesterday, levelCoinReward, levelFromXp, levelItemRewards, missions, xpForDrop, xpToNext, type MissionId, weeklyChallenges, weekKey, type WeeklyId } from "@/lib/progression";
 import {
   BATTLE_MAX_ROUNDS, CONTRACT_SIZE, MAX_UPGRADE_INPUTS, contractTier, rollContract, simulateBattle, upgradeChance, type BattleMode, type BattleResult, BATTLE_BORROW_STEPS, battleStake, UPGRADE_SPIN_MS, UPGRADE_STREAK_SPIN_MS, defuseClimb, climbPrize, type ClimbItem, boostedChance, upgradeOutcome, type UpgradeOutcome } from "@/lib/trade";
 import type { CaseItem, Skin } from "@/types/catalog";
 
 const STORAGE_KEY = "skinova-demo-profile-v1";
 
-export type ItemSource = "case" | "level" | "upgrade" | "contract" | "battle";
+export type ItemSource = "case" | "level" | "upgrade" | "contract" | "battle" | "admin";
 export type InventoryItem = { uid: string; skinId: string; caseId: string | null; source: ItemSource; at: number; wear?: Wear; float?: number };
 export type CoinEntry = { at: number; amount: number; reason: string; balance: number };
 export type DropRecord = { uid: string; skinId: string; caseId: string; at: number; outcome: "kept" | "sold"; wear?: Wear; float?: number };
@@ -344,6 +344,17 @@ export type UpgradeResult = { won: boolean; chance: number; roll: number; target
 export type ContractResult = { skin: Skin; wear?: Wear; float?: number } | { error: string };
 export type BattleOutcome = BattleResult | { error: string };
 export type AimResult = { reward: number; rewarded: boolean; best: boolean; runsLeft: number };
+/** Changes an administrator can make to their own demo profile from the command console. */
+export type AdminOp =
+  | { kind: "coins"; amount: number }
+  | { kind: "setCoins"; amount: number }
+  | { kind: "xp"; amount: number }
+  | { kind: "level"; level: number }
+  | { kind: "items"; skinIds: string[] }
+  | { kind: "freeCase"; caseId: string; count: number }
+  | { kind: "pass"; tier: number }
+  | { kind: "resetDaily" }
+  | { kind: "title"; title: string };
 
 type DemoApi = {
   state: DemoState;
@@ -381,6 +392,8 @@ type DemoApi = {
   claimPass: (tier: number | "all") => void;
   /** Shows a battle pass title on the profile (null hides it). */
   setTitle: (title: string | null) => void;
+  /** Admin console: applies a change to this profile (the console is only shown to administrators). */
+  adminRun: (op: AdminOp) => void;
   /** The current profile, as saved. */
   snapshot: () => DemoState;
 };
@@ -702,6 +715,35 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       return next;
     }),
     setTitle: (title) => commit((s) => ({ ...s, title: title && (s.titles ?? []).includes(title) ? title : null })),
+    adminRun: (op) => commit((s, notes) => {
+      switch (op.kind) {
+        case "coins": return addCoins(s, op.amount, "Admin: demo balance", false);
+        case "setCoins": return addCoins(s, op.amount - s.coins, "Admin: demo balance", false);
+        case "xp": return addXp(s, op.amount, notes);
+        case "level": {
+          let xp = 0;
+          for (let l = 1; l < op.level; l++) xp += xpToNext(l);
+          return { ...s, xp };
+        }
+        case "items": return addItems(s, op.skinIds.filter((id) => skinById.has(id)).map((skinId) => ({ skinId, caseId: null, source: "admin" as const })));
+        case "freeCase": {
+          const freeCases = { ...s.freeCases, [op.caseId]: Math.max(0, (s.freeCases?.[op.caseId] ?? 0) + op.count) };
+          if (!freeCases[op.caseId]) delete freeCases[op.caseId];
+          return { ...s, freeCases };
+        }
+        case "pass": {
+          const season = seasonKey();
+          const p = s.pass?.season === season ? s.pass : { season, xp: 0, claimed: [] };
+          return { ...s, pass: { ...p, xp: op.tier * PASS_XP_PER_TIER, claimed: p.claimed.filter((t) => t <= op.tier) } };
+        }
+        case "resetDaily": {
+          const today = dayKey();
+          return { ...s, daily: freshDaily(), aim: s.aim ? { ...s.aim, day: today, rewarded: 0 } : s.aim, // Today's check-in is undone, so checking in again keeps the streak.
+            streak: s.streak.last === today ? { last: dayKey(new Date(Date.now() - 86_400_000)), count: Math.max(0, s.streak.count - 1) } : s.streak };
+        }
+        case "title": return { ...s, titles: [...new Set([...(s.titles ?? []), op.title])], title: op.title };
+      }
+    }),
     snapshot: () => ref.current
   }), [state, hydrated, toasts, openCase, openMany, upgrade, contract, battle, commit, finishAim, replaceSave]);
 
