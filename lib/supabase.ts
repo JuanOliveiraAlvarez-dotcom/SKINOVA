@@ -1,9 +1,14 @@
 // Minimal Supabase client (Auth + REST over fetch, no extra dependency).
-// Accounts are optional: with no project configured, SKINOVA runs as before with a local guest profile.
+// Accounts are optional: guests keep playing with a local profile.
 // Only the public "anon" key is used here; row-level security in supabase/schema.sql keeps each save private.
 
-export const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, "");
-const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+// SKINOVA project (EU). The anon key is public by design: it ships in the page and only allows what the
+// row-level security rules in supabase/schema.sql permit. Environment variables override both (e.g. for tests).
+const PROJECT_URL = "https://cuawgcewnaivabtziabx.supabase.co";
+const PROJECT_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN1YXdnY2V3bmFpdmFidHppYWJ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MzU0MjQsImV4cCI6MjExMjMxMTQyNH0.KMaZ45OHqFWLAyNfXuxf0hjncYTJgefDsFRy0RA9ahg";
+
+export const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || PROJECT_URL).replace(/\/+$/, "");
+const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || PROJECT_ANON_KEY;
 
 export const accountsEnabled = !!(SUPABASE_URL && ANON_KEY);
 

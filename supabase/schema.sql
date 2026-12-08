@@ -35,6 +35,12 @@ drop policy if exists "leaderboard: update own" on public.leaderboard;
 create policy "leaderboard: insert own" on public.leaderboard for insert to authenticated with check ((select auth.uid()) = user_id);
 create policy "leaderboard: update own" on public.leaderboard for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
+-- API access (Supabase may not grant it to new tables automatically). Row-level security above still decides which rows.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update on public.profiles to authenticated;
+grant select on public.leaderboard to anon, authenticated;
+grant insert, update on public.leaderboard to authenticated;
+
 create index if not exists leaderboard_value_idx on public.leaderboard (collection_value desc);
 create index if not exists leaderboard_level_idx on public.leaderboard (level desc);
 create index if not exists leaderboard_aim_idx on public.leaderboard (aim_best desc);
