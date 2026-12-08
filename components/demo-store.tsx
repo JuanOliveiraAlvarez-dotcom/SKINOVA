@@ -18,6 +18,7 @@ import {
   isYesterday, levelCoinReward, levelFromXp, levelItemRewards, missions, xpForDrop, xpToNext, type MissionId, weeklyChallenges, weekKey, type WeeklyId } from "@/lib/progression";
 import {
   BATTLE_MAX_ROUNDS, CONTRACT_SIZE, MAX_UPGRADE_INPUTS, contractTier, rollContract, simulateBattle, upgradeChance, type BattleMode, type BattleResult, BATTLE_BORROW_STEPS, battleStake, UPGRADE_SPIN_MS, UPGRADE_STREAK_SPIN_MS, defuseClimb, climbPrize, type ClimbItem, boostedChance, upgradeOutcome, type UpgradeOutcome } from "@/lib/trade";
+import { STREAK_KIT_EVERY, STREAK_MAX_KITS, STREAK_MAX_WINS, STREAK_MULTS, spinChance, streakTarget, type StreakMult, type StreakRun, type StreakSpin } from "@/lib/streak";
 import type { CaseItem, Skin } from "@/types/catalog";
 
 const STORAGE_KEY = "skinova-demo-profile-v1";
@@ -50,6 +51,8 @@ export type DemoState = {
   stats: Stats;
   /** Won on the upgrader's Boost zone: the next upgrade gets ×1.2 chance. */
   upgradeBoost?: boolean;
+  /** Streak upgrader run in progress: the item climbing (out of the collection until you cash out or lose it). */
+  streakRun?: StreakRun | null;
   /** Set once the profile has the $2,500 starting balance (or got the top-up). */
   start2500?: boolean;
   /** Prizes decided but not yet shown (upgrader / bonus case spins). Settled when the animation ends, or on load. */
@@ -382,6 +385,9 @@ type DemoApi = {
   resolveDrop: (outcome: "kept" | "sold") => void;
   sellOwned: (itemUids: string[]) => void;
   upgrade: (itemUids: string[], targetId: string, targetWear?: Wear | null) => UpgradeResult;
+  streakStart: (itemUid: string, mult: StreakMult) => { run: StreakRun } | { error: string };
+  streakSpin: (toastDelayMs: number) => StreakSpin | { error: string };
+  streakCashOut: () => { ok: true } | { error: string };
   /** Opens `count` copies of a case at once; results wait in a reveal until the reels stop (settleReveal). */
   openMany: (item: CaseItem, count: number) => MultiOpenResult;
   /** Pays out a pending reveal (call when its animation ends). Safe to call more than once. */
@@ -547,6 +553,63 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     return { roll, uid: id };
   }, [commit]);
 
+  const streakStart = useCallback((itemUid: string, mult: StreakMult): { run: StreakRun } | { error: string } => {
+    const s = ref.current;
+    if (s.streakRun) return { error: "Finish your current streak first." };
+    if (!STREAK_MULTS.includes(mult)) return { error: "Choose a multiplier." };
+    const it = s.inventory.find((i) => i.uid === itemUid);
+    if (!it || !skinById.has(it.skinId)) return { error: "Choose an item from your collection." };
+    const item = { skinId: it.skinId, wear: it.wear ?? null, value: itemValue(it.skinId, it.wear) };
+    if (!streakTarget(item, mult, (id) => skinById.get(id)?.weapon)) return { error: "No item in the catalogue is worth enough for that multiplier." };
+    const run: StreakRun = { item, startValue: item.value, mult, wins: 0, kits: 0, toKit: STREAK_KIT_EVERY, spins: 0, kitsUsed: 0 };
+    commit((cur) => ({ ...cur, inventory: cur.inventory.filter((i) => i.uid !== itemUid), streakRun: run }));
+    return { run };
+  }, [commit]);
+
+  /** One spin, decided here before any animation; the toast waits for the wheel to stop. */
+  const streakSpin = useCallback((toastDelayMs: number): StreakSpin | { error: string } => {
+    const run = ref.current.streakRun;
+    if (!run) return { error: "Start a streak first." };
+    if (run.wins >= STREAK_MAX_WINS) return { error: "Top of the streak reached — cash out." };
+    const from = run.item;
+    const target = streakTarget(from, run.mult, (id) => skinById.get(id)?.weapon);
+    if (!target) return { error: "No pricier item left to aim at — cash out." };
+    const chance = spinChance(from, target, run.mult);
+    const roll = Math.random() * 100;
+    const hit = roll < chance;
+    let next: StreakRun | null;
+    let kitEarned = false;
+    if (hit) {
+      const toKit = run.toKit - 1;
+      kitEarned = toKit === 0 && run.kits < STREAK_MAX_KITS;
+      next = { ...run, item: target, wins: run.wins + 1, spins: run.spins + 1, toKit: toKit === 0 ? STREAK_KIT_EVERY : toKit, kits: toKit === 0 ? Math.min(STREAK_MAX_KITS, run.kits + 1) : run.kits };
+    } else if (run.kits > 0) next = { ...run, kits: run.kits - 1, kitsUsed: run.kitsUsed + 1, spins: run.spins + 1 };
+    else next = null;
+    const outcome = hit ? "win" : next ? "saved" : "lost";
+    commit((cur, notes) => {
+      let st: DemoState = { ...cur, streakRun: next };
+      st = stat(st, { upgrades: st.stats.upgrades + 1, upgradesWon: st.stats.upgradesWon + (hit ? 1 : 0) });
+      if (hit) { st = weekBump(st, "upgrade-win"); notes.push(`Streak ×${run.wins + 1}: ${formatMoney(target.value)}`); }
+      if (outcome === "saved") notes.push("Defuse kit used — streak saved");
+      if (outcome === "lost") { notes.push(`Streak over at ×${run.wins}`); st = passBump(bump(st, "trade-1"), passXp.upgrade, notes); }
+      return st;
+    }, toastDelayMs);
+    return { roll, chance, outcome, from, target, kitEarned, run: next };
+  }, [commit]);
+
+  const streakCashOut = useCallback((): { ok: true } | { error: string } => {
+    const run = ref.current.streakRun;
+    if (!run) return { error: "No streak to cash out." };
+    commit((cur, notes) => {
+      if (!cur.streakRun || !skinById.has(cur.streakRun.item.skinId)) return cur;
+      const it = cur.streakRun.item;
+      let st: DemoState = addItems({ ...cur, streakRun: null }, [{ skinId: it.skinId, caseId: null, source: "upgrade", ...(it.wear ? { wear: it.wear, float: floatFor(it.skinId, it.wear) } : {}) }]);
+      notes.push(`Streak cashed out: ${formatMoney(it.value)}`);
+      return passBump(bump(st, "trade-1"), passXp.upgrade, notes);
+    });
+    return { ok: true };
+  }, [commit]);
+
   const upgrade = useCallback((itemUids: string[], targetId: string, targetWear: Wear | null = null): UpgradeResult => {
     const s = ref.current;
     const inputs = s.inventory.filter((i) => itemUids.includes(i.uid));
@@ -669,6 +732,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     openBonusCase,
     openMany,
     upgrade,
+    streakStart,
+    streakSpin,
+    streakCashOut,
     settleReveal: (id) => commit((s, notes) => applyReveal(s, id, notes)),
     contract,
     battle,
@@ -777,7 +843,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       }
     }),
     snapshot: () => ref.current
-  }), [state, hydrated, toasts, openCase, openMany, upgrade, contract, battle, commit, finishAim, replaceSave]);
+  }), [state, hydrated, toasts, openCase, openMany, upgrade, streakStart, streakSpin, streakCashOut, contract, battle, commit, finishAim, replaceSave]);
 
   return <DemoContext.Provider value={api}>{children}</DemoContext.Provider>;
 }

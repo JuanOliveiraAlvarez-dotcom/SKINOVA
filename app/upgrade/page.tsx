@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowUpCircle, FileSignature } from "lucide-react";
+import { ArrowUpCircle, FileSignature, Flame } from "lucide-react";
 import { inventoryValue, skinById, useDemo } from "@/components/demo-store";
 import { confetti, sfx } from "@/components/fx";
 import { ItemTile, PriceNote, Usd, rarityColor , WearTag } from "@/components/price";
 import { SkinArt } from "@/components/skin-art";
 import { Upgrader } from "@/components/upgrader";
+import { StreakUpgrader } from "@/components/streak-upgrader";
 import { formatMoney, itemValue } from "@/lib/economy";
 import { formatChance, tierOf, tierRank, tiers, type Tier } from "@/lib/odds";
 import { CONTRACT_SIZE, NEXT_TIER, contractOutcomes } from "@/lib/trade";
@@ -15,12 +16,12 @@ import type { Skin } from "@/types/catalog";
 import type { Wear } from "@/lib/wear";
 import { useT } from "@/components/i18n";
 
-type Tab = "upgrader" | "contracts";
+type Tab = "upgrader" | "streak" | "contracts";
 
 export default function UpgradePage() {
   const tx = useT();
   const [tab, setTab] = useState<Tab>("upgrader");
-  useEffect(() => { if (window.location.hash === "#contracts") setTab("contracts"); }, []);
+  useEffect(() => { if (window.location.hash === "#contracts") setTab("contracts"); if (window.location.hash === "#streak") setTab("streak"); }, []);
   return (
     <div className="space-y-5">
       <div>
@@ -28,11 +29,11 @@ export default function UpgradePage() {
         <p className="text-sm text-white/55">{tx("Turn items from your collection into better ones — every chance is shown before you commit.")}</p>
       </div>
       <div className="flex gap-1 rounded-xl border border-white/10 bg-[#171923] p-1" role="tablist">
-        {([["upgrader", "Upgrader", ArrowUpCircle], ["contracts", "Trade-up contracts", FileSignature]] as const).map(([id, label, Icon]) => (
+        {([["upgrader", "Upgrader", ArrowUpCircle], ["streak", "Streak", Flame], ["contracts", "Trade-up contracts", FileSignature]] as const).map(([id, label, Icon]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${tab === id ? "bg-white/[.08] text-white" : "text-white/55 hover:text-white"}`}><Icon size={16} />{tx(label)}</button>
         ))}
       </div>
-      {tab === "upgrader" ? <Upgrader /> : <Contracts />}
+      {tab === "upgrader" ? <Upgrader /> : tab === "streak" ? <StreakUpgrader /> : <Contracts />}
       <PriceNote />
     </div>
   );
